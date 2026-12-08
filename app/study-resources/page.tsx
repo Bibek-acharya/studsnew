@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import StudyResourcesLanding from "@/components/studyResources/StudyResourcesLanding";
-import { carouselApi, extractCarouselSlides } from "@/services/carousel.api";
-import type { CarouselSlide } from "@/services/api";
-
-const CAROUSEL_PAGE = "study-resources";
+import {
+  normalizeStudyResourceList,
+  studyResourcesApi,
+  type StudyResource,
+} from "@/services/studyResourcesApi";
 
 export const metadata: Metadata = {
   title: {
@@ -23,29 +24,48 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
-async function getActiveStudyResourceSlides(): Promise<CarouselSlide[]> {
-  try {
-    const response = await carouselApi.getCarousels(CAROUSEL_PAGE, {
-      active: true,
-      revalidate: 300,
-    });
+const NOTES_SHOWCASE_SIZE = 20;
+const VIDEO_SHOWCASE_SIZE = 4;
 
-    return extractCarouselSlides(response)
-      .filter((slide) => slide.active === true)
-      .sort(
-        (first, second) =>
-          (first.order || 0) - (second.order || 0) || first.id - second.id,
-      );
-  } catch {
-    return [];
-  }
+/**
+ * The two live showcases on the landing.
+ *
+ * Both are optional decoration rather than the catalogue itself, so a failed
+ * collection hides its section instead of taking the page down: the landing
+ * still renders the hero, the six collection links and the banners from a cold
+ * or unreachable API. `allSettled` is what keeps one failure from cancelling
+ * the other.
+ *
+ * Notes are fetched wider than the five cards shown because the section picks
+ * the most downloaded ones; a single page of five would be "latest", not
+ * "popular".
+ */
+async function getLandingCollections(): Promise<{
+  notes: StudyResource[];
+  videos: StudyResource[];
+}> {
+  const [notes, videos] = await Promise.allSettled([
+    studyResourcesApi.listStudyResources(
+      { type: "study-notes", limit: NOTES_SHOWCASE_SIZE },
+      { revalidate: 300 },
+    ),
+    studyResourcesApi.listVideoLectures(
+      { limit: VIDEO_SHOWCASE_SIZE },
+      { revalidate: 300 },
+    ),
+  ]);
+
+  return {
+    notes:
+      notes.status === "fulfilled"
+        ? normalizeStudyResourceList(notes.value).items
+        : [],
+    videos: videos.status === "fulfilled" ? videos.value.items : [],
+  };
 }
 
 export default async function StudyResourcesRoutePage() {
-  const slides = await getActiveStudyResourceSlides();
+  const { notes, videos } = await getLandingCollections();
 
-  // The landing is the whole page: a carousel plus the six collection cards.
-  // Each card opens its own collection, so there is no second, generic
-  // catalogue underneath.
-  return <StudyResourcesLanding slides={slides} />;
+  return <StudyResourcesLanding notes={notes} videos={videos} />;
 }

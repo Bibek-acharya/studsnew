@@ -112,10 +112,18 @@ export default function StudyResourcesPage({
 
   // Search is autonomous: the input is the source of truth, `searchQuery` is
   // the debounced value the request actually uses.
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [courseFilter, setCourseFilter] = useState("");
-  const [yearFilter, setYearFilter] = useState("");
+  //
+  // Initial values come from the URL so a link can land on a filtered
+  // collection (the landing's hero search sends `?q=`, and course/year links
+  // use the same names as the API). Read once on mount: after that the panel's
+  // own state is the truth, and only `?affordable=` keeps following the URL.
+  const initialQuery = searchParams.get("q") ?? "";
+  const [searchInput, setSearchInput] = useState(initialQuery);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [courseFilter, setCourseFilter] = useState(
+    searchParams.get("course") ?? "",
+  );
+  const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
   const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);

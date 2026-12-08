@@ -1,168 +1,177 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import StudyResourcesLanding from "@/components/studyResources/StudyResourcesLanding";
-import { STUDY_RESOURCE_CATEGORIES } from "@/components/studyResources/studyResourceCategories";
+import type { StudyResource } from "@/services/studyResourcesApi";
 
-// The carousel is a self-contained client island; stub it so this test stays
-// about the landing's own layout contract.
-jest.mock("@/components/studyResources/StudyResourcesCarousel", () => ({
-  __esModule: true,
-  default: () => <div data-testid="carousel" />,
+// The hero search reads the router; the landing test is about markup, so the
+// navigation call is stubbed rather than mounted.
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn() }),
 }));
 
-const EXPECTED_CARDS = [
-  ["Study Notes", "/study-resources/study-notes"],
-  ["Past Questions", "/study-resources/past-questions"],
-  ["Model Questions", "/study-resources/model-questions"],
-  ["Syllabus", "/study-resources/syllabus"],
-  ["Video Lectures", "/study-resources/video-lectures"],
-  ["Mock Test", "/study-resources/mock-test"],
+// next/image needs the Next runtime for its optimizer; a plain img keeps the
+// static render faithful to the markup contract (src, alt, dimensions).
+jest.mock("next/image", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    const rest = { ...props };
+    delete rest.priority;
+    // eslint-disable-next-line @next/next/no-img-element
+    return (
+      <img
+        {...(rest as React.ImgHTMLAttributes<HTMLImageElement>)}
+        alt={(rest.alt as string) ?? ""}
+      />
+    );
+  },
+}));
+
+const EXPECTED_CATEGORIES = [
+  ["Study Notes", "/study-resources/study-notes", "Read notes"],
+  ["Past Questions", "/study-resources/past-questions", "View papers"],
+  ["Model Questions", "/study-resources/model-questions", "Practice now"],
+  ["Syllabus", "/study-resources/syllabus", "View syllabus"],
+  ["Video Lectures", "/study-resources/video-lectures", "Watch now"],
+  ["Mock Test", "/study-resources/mock-test", "Try now"],
 ];
 
-function renderLanding() {
-  return renderToStaticMarkup(<StudyResourcesLanding slides={[]} />);
+function resource(overrides: Partial<StudyResource>): StudyResource {
+  return {
+    id: 1,
+    title: "A resource",
+    description: "",
+    resource_type: "study-notes",
+    course: "BCA",
+    year: "2081",
+    file_name: "resource.pdf",
+    file_url: "/uploads/resource.pdf",
+    file_size: 2.4 * 1024 * 1024,
+    mime_type: "application/pdf",
+    downloads: 0,
+    created_at: "2026-11-28T10:00:00Z",
+    ...overrides,
+  };
 }
 
-describe("study resources landing layout contract", () => {
-  test("renders exactly the six collection cards, linked to their routes", () => {
+const NOTES = [
+  resource({
+    id: 1,
+    title: "Mechanics and Waves Complete Notes",
+    course: "Physics",
+    downloads: 12,
+  }),
+  resource({
+    id: 2,
+    title: "Organic Chemistry Quick Revision",
+    course: "Chemistry",
+    downloads: 300,
+  }),
+];
+
+const VIDEOS = [
+  resource({
+    id: 9,
+    title: "Newton's Laws of Motion Explained",
+    resource_type: "video-lectures",
+    course: "Physics",
+    duration_seconds: 2535,
+    views: 42,
+  }),
+];
+
+function renderLanding(
+  props: { notes?: StudyResource[]; videos?: StudyResource[] } = {},
+) {
+  return renderToStaticMarkup(
+    <StudyResourcesLanding
+      notes={props.notes ?? NOTES}
+      videos={props.videos ?? VIDEOS}
+    />,
+  );
+}
+
+describe("study resources landing", () => {
+  test("renders the hero with the prototype's headline", () => {
     const html = renderLanding();
 
-    EXPECTED_CARDS.forEach(([label, href]) => {
-      expect(html).toContain(`href="${href}"`);
+    expect(html).toContain("Study Smarter,");
+    expect(html).toContain("Score Higher");
+    expect(html).toContain("Notes. Past papers. Study guides. Quizzes.");
+    expect(html).toContain("Your all-in-one study hub");
+  });
+
+  test("the hero search offers every collection and the global search", () => {
+    const html = renderLanding();
+
+    expect(html).toContain('role="search"');
+    expect(html).toContain("All resources");
+    EXPECTED_CATEGORIES.forEach(([label]) => {
       expect(html).toContain(label);
     });
-
-    // The card grid is the only set of collection links on the page.
-    const collectionLinks = html.match(/href="\/study-resources\/[a-z-]+"/g) ?? [];
-    expect(collectionLinks).toHaveLength(6);
   });
 
-  test("the carousel slot is still rendered", () => {
-    expect(renderLanding()).toContain('data-testid="carousel"');
-  });
-
-  test("the landing has no desktop horizontal padding", () => {
-    const html = renderLanding();
-    // The container is the first max-w-350 wrapper; it must keep mobile
-    // padding and add none from `sm` upwards.
-    const container = html.match(
-      /class="([^"]*max-w-350[^"]*)"/,
-    )?.[1];
-
-    expect(container).toBeDefined();
-    expect(container).toContain("px-4");
-    // Padding is dropped at sm and nothing re-adds it at a larger breakpoint.
-    expect(container).toContain("sm:px-0");
-    expect(container).not.toMatch(/\b(sm|md|lg|xl|2xl):px-(?!0)/);
-  });
-
-  test("cards use the site's card treatment, not a per-category palette", () => {
+  test("renders the six collection cards with the prototype's action copy", () => {
     const html = renderLanding();
 
-    // House card shell: white, gray border, small radius, blue hover accent.
-    expect(html).toContain("rounded-xl border border-gray-200 bg-white");
-    expect(html).toContain("hover:border-blue-300");
-    // Focus states survive the restyle.
-    expect(html).toContain("focus-visible:ring-brand-blue");
-    // The invented visual system is gone: no gradient top bars, glow orbs,
-    // per-card colour classes or monospace ordinals.
-    expect(html).not.toContain("topBorderClass");
-    expect(html).not.toContain("blur-2xl");
-    expect(html).not.toMatch(/from-(emerald|violet|amber|rose|cyan)-/);
-    expect(html).not.toMatch(/text-(emerald|violet|amber|rose|cyan)-/);
-    expect(html).not.toContain("font-mono");
-  });
-
-  test("every card uses the same action copy", () => {
-    const html = renderLanding();
-    const actionLabels = html.match(/>View all</g) ?? [];
-
-    expect(actionLabels).toHaveLength(6);
-    expect(html).not.toContain("Download");
-    expect(html).not.toContain("Take test");
-  });
-
-  test("no availability badges are shown", () => {
-    const html = renderLanding();
-
-    expect(html).not.toContain("Available now");
-    expect(html).not.toContain("Coming soon");
-    expect(html).not.toContain("In planning");
-  });
-
-  test("the removed generic catalogue heading is not part of the landing", () => {
-    expect(renderLanding()).not.toContain("Past Questions &amp; Resources");
-  });
-
-  test("the section heading, its title and its lead paragraph are gone", () => {
-    const html = renderLanding();
-
-    expect(html).not.toContain("Curated study collections");
-    expect(html).not.toContain("Choose the resource that moves you forward.");
-    expect(html).not.toContain("Start with a focused collection");
-  });
-
-  test("one visible page title sits above the cards, in the Find College style", () => {
-    const html = renderLanding();
-
-    // Exactly one heading on the page, and it is a real visible h1 — not a
-    // screen-reader-only duplicate.
-    const headings = html.match(/<h1[^>]*>/g) ?? [];
-    expect(headings).toHaveLength(1);
-    expect(headings[0]).not.toContain("sr-only");
-
-    expect(html).toContain(
-      '<h1 class="mb-6 text-3xl font-bold text-gray-900 sm:mb-7">Study Resources</h1>',
-    );
-
-    // The title precedes the card grid.
-    expect(html.indexOf("Study Resources</h1>")).toBeLessThan(
-      html.indexOf('href="/study-resources/study-notes"'),
-    );
-  });
-
-  test("each card keeps icon, title and a right-side action in one row", () => {
-    const html = renderLanding();
-
-    // The row holding icon, title and action is a flex line; the title and the
-    // action share it, and the description follows in the content column.
-    expect(html).toContain("flex h-full items-start gap-3.5");
-    expect(html).toContain("flex items-start justify-between gap-3");
-    expect(html).toContain("min-w-0 flex-1");
-
-    // Icon stays in its house chip, action gets a right chevron, and the
-    // description sits under the title rather than under the icon.
-    expect(html).toContain("h-11 w-11 shrink-0");
-    expect(html).toContain("lucide-chevron-right");
-    expect(html).toContain("mt-2 text-[13px] leading-relaxed text-gray-500");
-
-    // The old stacked layout is gone.
-    expect(html).not.toContain("mb-4 flex h-11 w-11");
-    expect(html).not.toContain("mt-auto");
-  });
-
-  test("cards keep their accessible action labels and destinations", () => {
-    const html = renderLanding();
-
-    EXPECTED_CARDS.forEach(([label, href]) => {
+    EXPECTED_CATEGORIES.forEach(([label, href, action]) => {
       expect(html).toContain(`href="${href}"`);
-      expect(html).toContain(`aria-label="View all: ${label}"`);
+      expect(html).toContain(label);
+      expect(html).toContain(action);
     });
   });
 
-  test("the card grid is four across on desktop, tapering to one on phones", () => {
+  test("the content column is the site width with no horizontal padding", () => {
+    const html = renderLanding();
+    const containers = [...html.matchAll(/class="([^"]*max-w-350[^"]*)"/g)];
+
+    expect(containers.length).toBeGreaterThan(0);
+    containers.forEach(([, classes]) => {
+      expect(classes).not.toMatch(/\bpx-\d/);
+      expect(classes).not.toContain("max-w-[1200px]");
+    });
+  });
+
+  test("keeps the site font: no Poppins is loaded", () => {
     const html = renderLanding();
 
-    // One column on phones, two from `sm`, four on desktop.
-    expect(html).toContain("grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4");
-    // The old three-across desktop grid is gone.
-    expect(html).not.toContain("lg:grid-cols-3");
+    expect(html).not.toContain("Poppins");
+    expect(html).not.toContain("poppins");
+    expect(html).not.toContain("font-poppins");
   });
 
-  test("the config exposes an icon per collection and no palette fields", () => {
-    STUDY_RESOURCE_CATEGORIES.forEach((category) => {
-      expect(typeof category.icon).toBe("string");
-      expect(category).not.toHaveProperty("visual");
-    });
+  test("popular notes come from real data, most downloaded first", () => {
+    const html = renderLanding();
+
+    expect(html).toContain("Popular Subject Notes");
+    expect(html).toContain("Organic Chemistry Quick Revision");
+    expect(html).toContain("Mechanics and Waves Complete Notes");
+    expect(html).toContain("Physics");
+    expect(html).toContain("2.4 MB");
+    expect(html.indexOf("Organic Chemistry")).toBeLessThan(
+      html.indexOf("Mechanics and Waves"),
+    );
+  });
+
+  test("the notes section is absent when the collection is empty or failed", () => {
+    const html = renderLanding({ notes: [] });
+
+    expect(html).not.toContain("Popular Subject Notes");
+  });
+
+  test("video lectures come from real data with their runtime", () => {
+    const html = renderLanding();
+
+    expect(html).toContain("Focused lessons you can revisit at your own pace.");
+    expect(html).toContain("Newton&#x27;s Laws of Motion Explained");
+    // 2535 seconds is 42:15, formatted by the shared video helper.
+    expect(html).toContain("42:15");
+  });
+
+  test("the video section is absent when the collection is empty or failed", () => {
+    const html = renderLanding({ videos: [] });
+
+    expect(html).not.toContain(
+      "Focused lessons you can revisit at your own pace.",
+    );
   });
 });

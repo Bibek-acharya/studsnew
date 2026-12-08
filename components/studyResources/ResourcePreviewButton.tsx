@@ -44,8 +44,14 @@ export function isPreviewableResource(resource: StudyResource): boolean {
 
 export default function ResourcePreviewButton({
   resource,
+  className,
 }: {
   resource: StudyResource;
+  /**
+   * Optional button styling for callers with their own design (the landing's
+   * notes cards). Omitted, the button keeps the catalogue's outline treatment.
+   */
+  className?: string;
 }) {
   const [phase, setPhase] = useState<Phase>({ state: "closed" });
   const abortRef = useRef<AbortController | null>(null);
@@ -126,7 +132,10 @@ export default function ResourcePreviewButton({
         type="button"
         onClick={open}
         aria-label={`Preview the first pages of ${resource.title}`}
-        className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-50 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+        className={
+          className ??
+          "inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-50 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+        }
       >
         <Eye size={15} aria-hidden="true" />
         <span>Preview</span>

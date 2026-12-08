@@ -465,16 +465,20 @@ export const studyResourcesApi = {
    *
    * Pass `signal` to let the caller cancel a request it no longer needs — the
    * debounced search on the collection pages uses it to drop superseded
-   * requests. The request line is unchanged; only cancellation is added.
+   * requests. Server callers pass `revalidate` so the collection is cached.
+   * The request line is unchanged; only cancellation and caching are added.
    */
   async listStudyResources(
     params: StudyResourceFilters = {},
-    options: { signal?: AbortSignal } = {},
+    options: { signal?: AbortSignal; revalidate?: number } = {},
   ): Promise<StudyResourcesResponse> {
     const path = buildStudyResourceQuery(params);
-    return options.signal
-      ? apiRequest<StudyResourcesResponse>(path, { signal: options.signal })
-      : apiRequest<StudyResourcesResponse>(path);
+    const init: RequestInit = {};
+    if (options.signal) init.signal = options.signal;
+    if (options.revalidate !== undefined) {
+      init.next = { revalidate: options.revalidate };
+    }
+    return apiRequest<StudyResourcesResponse>(path, init);
   },
 
   /**

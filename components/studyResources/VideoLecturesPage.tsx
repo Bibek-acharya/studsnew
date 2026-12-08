@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, Loader2, PlayCircle, Search } from "lucide-react";
 import {
   studyResourcesApi,
@@ -45,10 +46,16 @@ export default function VideoLecturesPage({
     balance: CoinBalance | null;
   } | null>(null);
 
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [courseFilter, setCourseFilter] = useState("");
-  const [yearFilter, setYearFilter] = useState("");
+  const searchParams = useSearchParams();
+  // Seeded from the URL like the document collections, so the landing's hero
+  // search can deep-link into a filtered lecture list.
+  const initialQuery = searchParams.get("q") ?? "";
+  const [searchInput, setSearchInput] = useState(initialQuery);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [courseFilter, setCourseFilter] = useState(
+    searchParams.get("course") ?? "",
+  );
+  const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
   const [yearOptions, setYearOptions] = useState<string[]>(
     initialPage?.years ?? [],
   );
