@@ -9,6 +9,11 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 
+// The upload button reads the session to decide between the dialog and login.
+jest.mock("@/services/AuthContext", () => ({
+  useAuth: () => ({ user: null }),
+}));
+
 // next/image needs the Next runtime for its optimizer; a plain img keeps the
 // static render faithful to the markup contract (src, alt, dimensions).
 jest.mock("next/image", () => ({
@@ -174,4 +179,10 @@ describe("study resources landing", () => {
       "Focused lessons you can revisit at your own pace.",
     );
   });
+});
+
+test("both Upload notes calls to action open the upload dialog instead of a contact page", () => {
+  const html = renderLanding();
+  expect(html).not.toContain('href="/contact-us"');
+  expect((html.match(/<button[^>]*>\s*Upload notes/g) ?? []).length).toBe(2);
 });

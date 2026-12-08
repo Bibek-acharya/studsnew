@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import GlobalFilterSection from "@/components/ui/GlobalFilterSection";
+import FilterAccordion from "./FilterAccordion";
 import CourseCombobox from "./CourseCombobox";
 import FacetGroups from "./FacetGroups";
 import type { FacetGroupSpec } from "./facetConfig";
@@ -72,6 +72,8 @@ interface StudyResourceFilterPanelProps {
   onFacetClear?: (key: FacetKey) => void;
   date?: string;
   onDateChange?: (value: string) => void;
+  minRating?: number;
+  onMinRatingChange?: (value: number) => void;
   /** How many filters are active, for the badge beside the title. */
   activeCount?: number;
 }
@@ -106,6 +108,8 @@ export default function StudyResourceFilterPanel({
   onFacetClear,
   date,
   onDateChange,
+  minRating,
+  onMinRatingChange,
   activeCount = 0,
 }: StudyResourceFilterPanelProps) {
   // Both, or neither: a checkbox with no handler would be a control that lies.
@@ -116,10 +120,12 @@ export default function StudyResourceFilterPanel({
     <div className="relative w-full rounded-[14px] border border-[#E4E7F2] bg-white p-5">
       <div className="mb-1 flex items-center justify-between gap-3 border-b border-[#E4E7F2] pb-4">
         <div className="flex items-center gap-3">
-          <SlidersHorizontal size={18} className="text-[#0B1035]" aria-hidden="true" />
-          <h2 className="m-0 text-base font-bold text-[#0B1035]">
-            Filters
-          </h2>
+          <SlidersHorizontal
+            size={18}
+            className="text-[#0B1035]"
+            aria-hidden="true"
+          />
+          <h2 className="m-0 text-base font-bold text-[#0B1035]">Filters</h2>
           {activeCount > 0 && (
             <span
               className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2433F5] px-1.5 text-xs font-bold text-white"
@@ -151,7 +157,12 @@ export default function StudyResourceFilterPanel({
         </div>
       </div>
 
-      <FilterSection title="Course">
+      <FilterSection
+        title="Course"
+        count={courseFilter ? 1 : 0}
+        onClear={() => onCourseChange("")}
+        divider={false}
+      >
         <CourseCombobox
           value={courseFilter}
           onChange={onCourseChange}
@@ -162,7 +173,11 @@ export default function StudyResourceFilterPanel({
         />
       </FilterSection>
 
-      <FilterSection title="Year" hideDivider={!facetGroups?.length}>
+      <FilterSection
+        title="Year"
+        count={yearFilter ? 1 : 0}
+        onClear={() => onYearChange("")}
+      >
         <select
           value={yearFilter}
           onChange={(e) => onYearChange(e.target.value)}
@@ -178,17 +193,22 @@ export default function StudyResourceFilterPanel({
         </select>
       </FilterSection>
 
-      {facetGroups && facetGroups.length > 0 && onFacetToggle && onFacetClear && (
-        <FacetGroups
-          groups={facetGroups}
-          options={facetOptions}
-          selection={facetSelection}
-          onToggle={onFacetToggle}
-          onClear={onFacetClear}
-          date={date}
-          onDateChange={onDateChange}
-        />
-      )}
+      {facetGroups &&
+        facetGroups.length > 0 &&
+        onFacetToggle &&
+        onFacetClear && (
+          <FacetGroups
+            groups={facetGroups}
+            options={facetOptions}
+            selection={facetSelection}
+            onToggle={onFacetToggle}
+            onClear={onFacetClear}
+            date={date}
+            onDateChange={onDateChange}
+            minRating={minRating}
+            onMinRatingChange={onMinRatingChange}
+          />
+        )}
 
       {/*
         The third filter, in the panel's own `pb-4` closing rhythm so the card
@@ -202,13 +222,7 @@ export default function StudyResourceFilterPanel({
         No new colour, and nothing else in the panel shifts.
       */}
       {showAffordable && (
-        <div
-          className={
-            facetGroups?.length
-              ? "mt-4 border-t border-[#E4E7F2] pt-4"
-              : "pb-4"
-          }
-        >
+        <div className="border-t border-[#E4E7F2] py-4">
           <label className="group flex w-full cursor-pointer items-center gap-3">
             <input
               type="checkbox"
@@ -239,27 +253,32 @@ export default function StudyResourceFilterPanel({
   );
 }
 
-/** One collapsible group, built on the shared filter section. Open by default
- *  because the catalog has only two of them and neither is long. */
+/** One accordion section, open by default: course and year are short. */
 function FilterSection({
   title,
   children,
-  hideDivider = false,
+  count,
+  onClear,
+  divider = true,
 }: {
   title: string;
   children: React.ReactNode;
-  hideDivider?: boolean;
+  count: number;
+  onClear: () => void;
+  divider?: boolean;
 }) {
   const [open, setOpen] = useState(true);
 
   return (
-    <GlobalFilterSection
+    <FilterAccordion
       title={title}
-      isOpen={open}
+      open={open}
       onToggle={() => setOpen((previous) => !previous)}
-      hideDivider={hideDivider}
+      count={count}
+      onClear={onClear}
+      divider={divider}
     >
       {children}
-    </GlobalFilterSection>
+    </FilterAccordion>
   );
 }

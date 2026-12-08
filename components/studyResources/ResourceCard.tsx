@@ -38,12 +38,18 @@ import CoinBadge from "@/components/coins/CoinBadge";
 import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
 import ResourcePreviewButton from "./ResourcePreviewButton";
 import type { ResolvedResourceAccess } from "@/components/coins/useCoinState";
-import { stripHtml } from "@/services/api";
 import {
   isVideoStudyResourceType,
   type StudyResource,
 } from "@/services/studyResourcesApi";
 import { formatCount, formatDuration } from "./videoFormat";
+import { StarRow } from "./reviews/Stars";
+import {
+  DIFFICULTY_COLOURS,
+  facultyVisual,
+  initialsOf,
+  shortDate,
+} from "./cardVisuals";
 
 export type ResourceCardVariant = "document" | "video";
 
@@ -65,6 +71,8 @@ export interface ResourceCardProps {
   onSignIn: () => void;
   /** This card's own unlock request is in flight. */
   busy?: boolean;
+  /** Opens the ratings and reviews dialog; omit and the rating is plain text. */
+  onOpenReviews?: () => void;
 }
 
 function typeLabel(value: string): string {
@@ -82,13 +90,47 @@ function formatFileSize(bytes: number | string): string {
   return `${Math.round(size / 1024)} KB`;
 }
 
+type Kind = "notes" | "past" | "model" | "syllabus" | "video" | "other";
+
+function kindOf(type: string | undefined): Kind {
+  const t = (type ?? "").toLowerCase().replace(/[^a-z]+/g, "-");
+  if (t.includes("video")) return "video";
+  if (t.includes("past")) return "past";
+  if (t.includes("model")) return "model";
+  if (t.includes("syllabus")) return "syllabus";
+  if (t.includes("note")) return "notes";
+  return "other";
+}
+
+const PRIMARY_LABEL: Record<Kind, string> = {
+  notes: "Read",
+  past: "Read paper",
+  model: "View set",
+  syllabus: "View syllabus",
+  video: "Watch now",
+  other: "Read",
+};
+
+function MetaItem({
+  icon: Icon,
+  children,
+}: {
+  icon: typeof Calendar;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon size={14} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
 /**
- * The part both shapes share, so the coin state exists once.
- *
- * The badge goes in the header row beside the type pill, never in the footer:
- * the footer is `flex items-center justify-between`, and a price there either
- * wraps on a 360px screen or doubles the row's height (06 §9). The button label
- * carries the verb alone for the same reason.
+ * The canvas card, shared by every collection. Faculty sets the colour; the
+ * collection decides the cover badges, the meta line and the primary label.
+ * The coin badge sits on the subject row and the access dialog is the download
+ * action, so the coin state is still written once.
  */
 function CardBody({
   resource,
@@ -97,6 +139,7 @@ function CardBody({
   onPrimaryAction,
   onSignIn,
   busy,
+  onOpenReviews,
 }: {
   resource: StudyResource;
   variant: ResourceCardVariant;
@@ -104,121 +147,275 @@ function CardBody({
   onPrimaryAction: () => void;
   onSignIn: () => void;
   busy?: boolean;
+  onOpenReviews?: () => void;
 }) {
   const isVideo = isVideoStudyResourceType(resource.resource_type);
+  const kind = isVideo ? "video" : kindOf(resource.resource_type);
+  const visual = facultyVisual(resource.faculty);
+  const Icon = isVideo ? PlayCircle : visual.icon;
+  const subject =
+    resource.subject ||
+    resource.course ||
+    typeLabel(resource.resource_type || "");
+  const sub2 =
+    [resource.level, resource.faculty].filter(Boolean).join(" · ") ||
+    [resource.course !== subject ? resource.course : "", resource.year]
+      .filter(Boolean)
+      .join(" · ");
+  const date = shortDate(resource.created_at);
+  const fileType = (resource.file_name?.split(".").pop() ?? "").toUpperCase();
+  const sizeOrPages = resource.pages
+    ? `${resource.pages} pages`
+    : formatFileSize(resource.file_size);
+
+  let badge = resource.board ?? "";
+  let badge2 = resource.language ?? "";
+  if (kind === "past") {
+    badge = [resource.year, resource.exam_type].filter(Boolean).join(" · ");
+    badge2 = resource.board ?? "";
+  }
+
+  const meta: React.ReactNode[] = [];
+  if (kind === "model") {
+    if (resource.exam_minutes)
+      meta.push(
+        <MetaItem key="m" icon={Clock}>
+          {resource.exam_minutes} min
+        </MetaItem>,
+      );
+    meta.push(
+      <MetaItem key="s" icon={FileText}>
+        {sizeOrPages}
+      </MetaItem>,
+    );
+  } else if (kind === "syllabus") {
+    meta.push(
+      <MetaItem key="o" icon={Calendar}>
+        {["Official", resource.board, date && `updated ${date}`]
+          .filter(Boolean)
+          .join(" · ")}
+      </MetaItem>,
+    );
+  } else if (kind === "video") {
+    meta.push(
+      <MetaItem key="v" icon={Eye}>
+        <span className="sr-only">Views:</span>
+        {formatCount(resource.views ?? 0)} views{date ? ` · ${date}` : ""}
+      </MetaItem>,
+    );
+  } else {
+    meta.push(
+      <MetaItem key="d" icon={Calendar}>
+        {kind === "past" ? `Uploaded ${date}` : date || resource.year}
+      </MetaItem>,
+    );
+    meta.push(
+      <MetaItem key="s" icon={FileText}>
+        {[sizeOrPages, kind === "past" ? resource.language : fileType]
+          .filter(Boolean)
+          .join(" · ")}
+      </MetaItem>,
+    );
+  }
+  if (!isVideo) {
+    meta.push(
+      <MetaItem key="dl" icon={Download}>
+        {resource.downloads} downloads
+      </MetaItem>,
+    );
+  }
+  if (resource.year && kind !== "past" && !sub2.includes(resource.year)) {
+    meta.push(
+      <MetaItem key="y" icon={Calendar}>
+        {resource.year}
+      </MetaItem>,
+    );
+  }
+
+  const difficulty =
+    kind === "model" && resource.difficulty
+      ? DIFFICULTY_COLOURS[resource.difficulty]
+      : null;
+  const uploader = resource.uploader || "StudSphere";
+  const count = resource.reviews ?? 0;
+  const rated = count > 0 && (resource.rating ?? 0) > 0;
 
   return (
     <>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
-            isVideo ? "bg-rose-50 text-rose-500" : "bg-[#ECEEFF] text-[#2433F5]"
-          }`}
+      {kind !== "syllabus" && (
+        <div
+          className="relative flex aspect-video w-full items-center justify-center rounded-[10px]"
+          style={{ background: visual.bg, color: visual.fg }}
         >
-          {isVideo ? (
-            <PlayCircle className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <FileText className="h-5 w-5" aria-hidden="true" />
+          <Icon size={46} strokeWidth={1.5} aria-hidden="true" />
+          {badge && (
+            <span
+              className="absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold"
+              style={{ color: visual.fg }}
+            >
+              {badge}
+            </span>
           )}
-        </span>
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          {access && <CoinBadge access={access} />}
-          <span className="rounded bg-gray-100 px-2 py-1 text-[11px] font-bold text-gray-600">
-            {isVideo
-              ? formatDuration(resource.duration_seconds)
-              : typeLabel(resource.resource_type || "")}
-          </span>
+          {badge2 && (
+            <span className="absolute right-2.5 top-2.5 rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-semibold text-[#2E3450]">
+              {badge2}
+            </span>
+          )}
+          {isVideo && (
+            <span className="absolute bottom-2.5 right-2.5 rounded-md bg-[#0B1035]/80 px-2 py-0.5 text-xs font-semibold text-white">
+              {formatDuration(resource.duration_seconds)}
+            </span>
+          )}
         </div>
-      </div>
+      )}
 
-      <h3 className="mb-2 text-base font-semibold leading-[1.35] text-[#0B1035]">{resource.title}</h3>
-      <p className="mb-4 line-clamp-2 min-h-[40px] text-[13px] leading-relaxed text-gray-500">
-        {stripHtml(resource.description) || "—"}
-      </p>
-
-      <div
-        className={`flex flex-wrap items-center gap-3 text-xs text-gray-500 ${
-          variant === "video"
-            ? "mt-auto border-t border-gray-100 pt-3"
-            : "border-b border-[#E4E7F2] pb-4"
-        }`}
-      >
-        {resource.course && <span className="truncate">{resource.course}</span>}
-        {resource.year && (
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar size={12} aria-hidden="true" />
-            {resource.year}
-          </span>
-        )}
-        {isVideo ? (
-          <span className="inline-flex items-center gap-1.5">
-            <Clock size={12} aria-hidden="true" />
-            {formatDuration(resource.duration_seconds)}
-          </span>
-        ) : (
-          <span>{formatFileSize(resource.file_size)}</span>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 pt-4">
+      <div className="flex items-center gap-3">
         <span
-          className={`inline-flex items-center gap-1.5 text-xs text-gray-500 ${
-            variant === "video" ? "ml-auto" : ""
-          }`}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
+          style={{ background: visual.bg, color: visual.fg }}
         >
-          {isVideo ? (
-            <>
-              <Eye size={12} aria-hidden="true" />
-              <span className="sr-only">Views:</span>
-              {formatCount(resource.views ?? 0)}
-            </>
-          ) : (
-            <>
-              <Download size={13} aria-hidden="true" /> {resource.downloads} downloads
-            </>
-          )}
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
-
-        {/*
-          The video tile's control is SELECTION, not a second unlock: it loads
-          the lecture into the player, and the player is where playback is
-          authorized. A coin button nested inside it would be invalid HTML and
-          two competing actions. Its state is carried by the badge instead, so a
-          locked lecture is still honestly labelled before the tap — which is
-          what the old "Sign in to play" line was doing badly, at 2.56:1
-          contrast, in one place only.
-        */}
-        {variant === "document" && (
-          <div className="flex items-center gap-2">
-            {/*
-              The sample, beside the spend: PDFs only, self-contained, and not
-              a coin state — it renders the same whether the gate is on or
-              off, because the preview route serves its first-pages sample to
-              anyone and never the whole document.
-            */}
-            <ResourcePreviewButton resource={resource} />
-            <ResourceAccessDialog
-              access={access ?? UNGATED_ACCESS}
-              resource={resource}
-              resourceType={isVideo ? "video" : "study_resource"}
-              signInHref="/login"
-              enabled={access !== null}
-              busy={busy}
-              onSignIn={onSignIn}
-              onUnlocked={onPrimaryAction}
-              onPlainAction={onPrimaryAction}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span
+            className="truncate text-xs font-bold uppercase tracking-[0.06em]"
+            style={{ color: visual.fg }}
+          >
+            {subject}
+          </span>
+          {sub2 && (
+            <span className="truncate text-xs text-[#5B6178]">{sub2}</span>
+          )}
+        </div>
+        {access && <CoinBadge access={access} />}
+        {difficulty && (
+          <span
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+            style={{ background: difficulty.bg, color: difficulty.fg }}
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: difficulty.fg }}
             />
-          </div>
+            {resource.difficulty}
+          </span>
         )}
       </div>
+
+      <h3 className="m-0 line-clamp-2 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
+        {resource.title}
+      </h3>
+
+      {kind === "syllabus" && (
+        <dl className="m-0 grid grid-cols-2 gap-2 rounded-[10px] bg-[#F6F7FB] px-3.5 py-3">
+          <div className="flex flex-col">
+            <dd className="order-1 m-0 text-lg font-bold text-[#0B1035]">
+              {resource.pages || "—"}
+            </dd>
+            <dt className="order-2 text-xs text-[#5B6178]">Pages</dt>
+          </div>
+          <div className="flex flex-col">
+            <dd className="order-1 m-0 text-lg font-bold text-[#0B1035]">
+              {resource.academic_year || "—"}
+            </dd>
+            <dt className="order-2 text-xs text-[#5B6178]">Academic year</dt>
+          </div>
+        </dl>
+      )}
+
+      <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
+        {meta}
+      </div>
+
+      {kind !== "syllabus" && (
+        <>
+          <div className="h-px bg-[#E4E7F2]" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
+              {initialsOf(uploader)}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[11px] text-[#5B6178]">
+                {isVideo ? "Teacher" : "Uploaded by"}
+              </span>
+              <span className="truncate text-[13px] font-semibold text-[#0B1035]">
+                {uploader}
+              </span>
+            </div>
+            {onOpenReviews ? (
+              <button
+                type="button"
+                onClick={onOpenReviews}
+                aria-label={
+                  rated
+                    ? `Rated ${resource.rating?.toFixed(1)} out of 5 from ${count} ratings. Open ratings and reviews`
+                    : "Rate this resource"
+                }
+                className="flex shrink-0 flex-col items-end gap-0.5 rounded-lg border-0 bg-transparent px-1.5 py-1 text-[13px] text-[#5B6178] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
+              >
+                {rated && (
+                  <span className="inline-flex items-center gap-1">
+                    <StarRow
+                      value={1}
+                      size={13}
+                      className="[&>span:not(:first-child)]:hidden"
+                    />
+                    <strong className="text-[#0B1035]">
+                      {resource.rating?.toFixed(1)}
+                    </strong>
+                    ({count})
+                  </span>
+                )}
+                <span className="text-xs font-semibold text-[#2433F5] underline">
+                  Rate this
+                </span>
+              </button>
+            ) : (
+              rated && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[13px] text-[#5B6178]">
+                  <strong className="text-[#0B1035]">
+                    ★ {resource.rating?.toFixed(1)}
+                  </strong>
+                  ({count})
+                </span>
+              )
+            )}
+          </div>
+        </>
+      )}
+
+      {/*
+        The video tile is itself the selection button, so it carries no
+        actions of its own: the player is where playback is authorized.
+      */}
+      {variant === "document" && (
+        <div className="mt-auto flex items-center gap-2 [&>*]:min-w-0">
+          <ResourcePreviewButton
+            resource={resource}
+            label={PRIMARY_LABEL[kind]}
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border-0 bg-[#2433F5] px-4 text-sm font-semibold text-white hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+          />
+          <ResourceAccessDialog
+            access={access ?? UNGATED_ACCESS}
+            resource={resource}
+            resourceType={isVideo ? "video" : "study_resource"}
+            signInHref="/login"
+            enabled={access !== null}
+            busy={busy}
+            onSignIn={onSignIn}
+            onUnlocked={onPrimaryAction}
+            onPlainAction={onPrimaryAction}
+          />
+        </div>
+      )}
     </>
   );
 }
 
-/** The document catalogue tile: an `<article>` with an action in its footer. */
+/** The document catalogue tile: an `<article>` with its actions in the footer. */
 function DocumentResourceCard(props: ResourceCardProps) {
   return (
-    <article className="min-w-0 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
+    <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
       <CardBody
         resource={props.resource}
         variant="document"
@@ -226,6 +423,7 @@ function DocumentResourceCard(props: ResourceCardProps) {
         onPrimaryAction={props.onPrimaryAction}
         onSignIn={props.onSignIn}
         busy={props.busy}
+        onOpenReviews={props.onOpenReviews}
       />
     </article>
   );
@@ -252,10 +450,10 @@ function VideoResourceCard({
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        className={`group flex h-full w-full flex-col rounded-md border bg-white p-4 text-left transition-all ${
+        className={`group flex h-full w-full flex-col gap-3.5 rounded-[14px] border bg-white p-[18px] text-left transition-all ${
           selected
             ? "border-rose-300 shadow-[0_10px_30px_-20px_rgba(225,29,72,0.55)] ring-1 ring-rose-200"
-            : "border-gray-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-[0_14px_32px_-24px_rgba(15,23,42,0.5)]"
+            : "border-[#E4E7F2] hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-[0_14px_32px_-24px_rgba(15,23,42,0.5)]"
         }`}
       >
         <CardBody
@@ -266,6 +464,10 @@ function VideoResourceCard({
           onSignIn={onSignIn}
           busy={busy}
         />
+        <span className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] text-sm font-semibold text-white group-hover:bg-[#1726C4]">
+          <PlayCircle size={16} aria-hidden="true" />
+          {selected ? "Now playing" : "Watch now"}
+        </span>
       </button>
     </li>
   );

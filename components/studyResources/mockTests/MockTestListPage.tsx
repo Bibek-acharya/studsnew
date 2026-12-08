@@ -29,7 +29,12 @@ import {
   type PublicMockTest,
 } from "@/services/mockTestsApi";
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
+import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
+import { StarRow } from "@/components/studyResources/reviews/Stars";
+import { useAuth } from "@/services/AuthContext";
+import { useRouter } from "next/navigation";
 import FacetGroups from "@/components/studyResources/FacetGroups";
+import FilterAccordion from "@/components/studyResources/FilterAccordion";
 import { MOCK_TEST_FACET_GROUPS } from "@/components/studyResources/facetConfig";
 import type {
   FacetKey,
@@ -44,6 +49,7 @@ const PAGE_SIZE = 12;
 const SORT_OPTIONS: { value: MockTestSort; label: string }[] = [
   { value: "newest", label: "Newest" },
   { value: "popular", label: "Most popular" },
+  { value: "rating", label: "Highest rated" },
   { value: "shortest", label: "Shortest first" },
 ];
 const category = requireStudyResourceCategory("mock-test");
@@ -81,7 +87,13 @@ function durationLabel(minutes: number | null): string {
   return `${value} min`;
 }
 
-function TestCard({ test }: { test: PublicMockTest }) {
+function TestCard({
+  test,
+  onOpenReviews,
+}: {
+  test: PublicMockTest;
+  onOpenReviews: () => void;
+}) {
   return (
     <article className="flex h-full min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
       <div className="flex items-center gap-3">
@@ -150,6 +162,26 @@ function TestCard({ test }: { test: PublicMockTest }) {
       )}
 
       <div className="mt-auto h-px bg-[#E4E7F2]" />
+      <button
+        type="button"
+        onClick={onOpenReviews}
+        aria-label={
+          test.reviews > 0
+            ? `Rated ${test.rating.toFixed(1)} out of 5 from ${test.reviews} ratings. Open ratings and reviews`
+            : "Rate this test"
+        }
+        className="inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent px-0 text-xs font-semibold text-[#0B1035] hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
+      >
+        {test.reviews > 0 ? (
+          <>
+            <StarRow value={1} size={13} />
+            {test.rating.toFixed(1)}
+            <span className="font-normal text-[#5B6178]">({test.reviews})</span>
+          </>
+        ) : (
+          <span className="text-[#2433F5]">Rate this</span>
+        )}
+      </button>
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6178]">
           <LockKeyhole size={12} aria-hidden="true" />
@@ -186,6 +218,12 @@ export default function MockTestListPage({
   const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
+  const [minRating, setMinRating] = useState(0);
+  const [openCourse, setOpenCourse] = useState(true);
+  const [openYear, setOpenYear] = useState(true);
+  const [reviewTarget, setReviewTarget] = useState<PublicMockTest | null>(null);
+  const router = useRouter();
+  const { user } = useAuth();
   const [facetOptions, setFacetOptions] = useState<FacetOptions>({});
 
   useEffect(() => {
@@ -220,6 +258,7 @@ export default function MockTestListPage({
         course: courseFilter || undefined,
         year: yearFilter || undefined,
         facets: hasFacetSelection(facetSelection) ? facetSelection : undefined,
+        minRating: minRating || undefined,
         sort,
         page,
         limit: PAGE_SIZE,
@@ -240,7 +279,15 @@ export default function MockTestListPage({
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, courseFilter, yearFilter, facetSelection, sort, page]);
+  }, [
+    searchQuery,
+    courseFilter,
+    yearFilter,
+    facetSelection,
+    minRating,
+    sort,
+    page,
+  ]);
 
   useEffect(() => {
     // The server already delivered page 1; only refetch once filters change.
@@ -272,7 +319,8 @@ export default function MockTestListPage({
       searchQuery ||
       courseFilter ||
       yearFilter ||
-      hasFacetSelection(facetSelection)
+      hasFacetSelection(facetSelection) ||
+      minRating > 0
     )
       return null;
     const best = tests.reduce<PublicMockTest | null>(
@@ -280,7 +328,15 @@ export default function MockTestListPage({
       null,
     );
     return best && best.attempts > 0 ? best : null;
-  }, [tests, page, searchQuery, courseFilter, yearFilter, facetSelection]);
+  }, [
+    tests,
+    page,
+    searchQuery,
+    courseFilter,
+    yearFilter,
+    facetSelection,
+    minRating,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const showEmpty = !loading && !error && tests.length === 0;
@@ -291,6 +347,7 @@ export default function MockTestListPage({
     setCourseFilter("");
     setYearFilter("");
     setFacetSelection({});
+    setMinRating(0);
     setSort("newest");
     setPage(1);
   };
@@ -314,10 +371,17 @@ export default function MockTestListPage({
           Reset
         </button>
       </div>
-      <div className="flex flex-col gap-2 pt-[18px]">
-        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#0B1035]">
-          Course
-        </span>
+      <FilterAccordion
+        title="Course"
+        divider={false}
+        open={openCourse}
+        onToggle={() => setOpenCourse((v) => !v)}
+        count={courseFilter ? 1 : 0}
+        onClear={() => {
+          setCourseFilter("");
+          setPage(1);
+        }}
+      >
         <CourseCombobox
           value={courseFilter}
           onChange={(value) => {
@@ -329,11 +393,17 @@ export default function MockTestListPage({
           placeholder="All courses"
           inputClassName={inputClass}
         />
-      </div>
-      <div className="mt-[18px] flex flex-col gap-2 border-t border-[#E4E7F2] pt-[18px]">
-        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#0B1035]">
-          Year
-        </span>
+      </FilterAccordion>
+      <FilterAccordion
+        title="Year"
+        open={openYear}
+        onToggle={() => setOpenYear((v) => !v)}
+        count={yearFilter ? 1 : 0}
+        onClear={() => {
+          setYearFilter("");
+          setPage(1);
+        }}
+      >
         <select
           value={yearFilter}
           onChange={(e) => {
@@ -350,12 +420,17 @@ export default function MockTestListPage({
             </option>
           ))}
         </select>
-      </div>
+      </FilterAccordion>
       <FacetGroups
         groups={MOCK_TEST_FACET_GROUPS}
         options={facetOptions}
         selection={facetSelection}
         onToggle={toggleFacet}
+        minRating={minRating}
+        onMinRatingChange={(value) => {
+          setMinRating(value);
+          setPage(1);
+        }}
         onClear={(key) => {
           setFacetSelection((previous) => ({ ...previous, [key]: [] }));
           setPage(1);
@@ -561,7 +636,10 @@ export default function MockTestListPage({
             <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
               {tests.map((test) => (
                 <li key={test.id} className="min-w-0">
-                  <TestCard test={test} />
+                  <TestCard
+                    test={test}
+                    onOpenReviews={() => setReviewTarget(test)}
+                  />
                 </li>
               ))}
             </ul>
@@ -595,6 +673,30 @@ export default function MockTestListPage({
           )}
         </section>
       </div>
+      {reviewTarget && (
+        <ReviewDialog
+          open
+          onClose={() => setReviewTarget(null)}
+          target="mock-tests"
+          id={reviewTarget.id}
+          title={reviewTarget.title}
+          noun="mock test"
+          signedIn={Boolean(user)}
+          onSignIn={() => {
+            setReviewTarget(null);
+            router.push("/login");
+          }}
+          onChanged={(summary) =>
+            setTests((prev) =>
+              prev.map((t) =>
+                t.id === reviewTarget.id
+                  ? { ...t, rating: summary.average, reviews: summary.count }
+                  : t,
+              ),
+            )
+          }
+        />
+      )}
     </div>
   );
 }

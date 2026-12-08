@@ -235,6 +235,27 @@ export function addQuestion(draft: DraftTest): DraftTest {
   return { ...draft, questions: [...draft.questions, createDraftQuestion()] };
 }
 
+/** Appends questions parsed from an imported file, as ordinary editable drafts. */
+export function appendImportedQuestions(
+  draft: DraftTest,
+  imported: AdminMockTestQuestion[],
+): DraftTest {
+  const added = imported.map((question) =>
+    createDraftQuestion({
+      text: question.question_text ?? "",
+      explanation: question.explanation ?? "",
+      topic: question.topic ?? "",
+      options: (question.options ?? []).map((option) =>
+        createDraftOption({
+          text: option.option_text ?? "",
+          isCorrect: option.is_correct === true,
+        }),
+      ),
+    }),
+  );
+  return { ...draft, questions: [...draft.questions, ...added] };
+}
+
 export function removeQuestion(
   draft: DraftTest,
   clientId: string,

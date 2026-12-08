@@ -41,6 +41,14 @@ export interface StudyResource {
   duration_seconds?: number | null;
   /** Video lectures only: play counter. */
   views?: number;
+  /** Average stars (0 when unrated) and how many ratings it rests on. */
+  rating?: number;
+  reviews?: number;
+  /** "First L." of the uploader; empty for site-published material. */
+  uploader?: string;
+  /** Moderation state; only meaningful on the student's own uploads. */
+  approval_status?: "pending_review" | "approved" | "rejected";
+  reject_reason?: string;
   /** Catalogue facets; empty or absent means the resource is not tagged. */
   level?: string;
   faculty?: string;
@@ -91,6 +99,8 @@ export interface StudyResourceFilters {
   year?: string;
   /** Multi-value narrowing: OR within a facet, AND across facets. */
   facets?: FacetSelection;
+  /** Minimum average rating, e.g. 4 or 4.5. */
+  minRating?: number;
   /** Uploaded within: "week" | "month" | "3months" | "year". */
   date?: string;
   /** "newest" | "popular" | "pages" | "exam_year" | "subject" | "shortest" | "updated". */
@@ -263,6 +273,7 @@ function buildStudyResourceQuery(
   if (params.year) search.set("year", params.year);
   appendFacetParams(search, params.facets);
   if (params.date) search.set("date", params.date);
+  if (params.minRating) search.set("min_rating", String(params.minRating));
   if (params.sort) search.set("sort", params.sort);
   if (params.page) search.set("page", String(params.page));
   if (params.limit) search.set("limit", String(params.limit));
@@ -671,6 +682,57 @@ export const studyResourcesApi = {
       .map((n: string) => n.trim())
       .filter(Boolean);
     return Array.from(new Set(names)).sort();
+  },
+
+  // ─── Student uploads ────────────────────────────────────────────────────────
+
+  /** Submit a file for review. Arrives pending, unpublished and unpaid. */
+  async submitStudyResource(form: FormData): Promise<StudyResource> {
+    const res = await apiRequest<{ data?: StudyResource }>(
+      "/api/v1/study-resources",
+      { method: "POST", body: form },
+    );
+    return (res?.data ?? res) as StudyResource;
+  },
+
+  /** The signed-in student's own uploads, with their moderation state. */
+  async listMyUploads(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<StudyResource[]> {
+    const res = await apiRequest<{
+      data?: { study_resources?: StudyResource[] };
+    }>("/api/v1/study-resources/mine?limit=100", { signal: options.signal });
+    return res?.data?.study_resources ?? [];
+  },
+
+  /** Correct the details of a submission still in review. */
+  async editMyUpload(
+    id: number,
+    patch: Partial<
+      Pick<
+        StudyResource,
+        | "title"
+        | "description"
+        | "course"
+        | "year"
+        | "level"
+        | "faculty"
+        | "subject"
+        | "board"
+        | "language"
+        | "exam_type"
+        | "difficulty"
+        | "academic_year"
+        | "pages"
+        | "exam_minutes"
+      >
+    >,
+  ): Promise<StudyResource> {
+    const res = await apiRequest<{ data?: StudyResource }>(
+      `/api/v1/study-resources/${id}/mine`,
+      { method: "PUT", body: JSON.stringify(patch) },
+    );
+    return (res?.data ?? res) as StudyResource;
   },
 
   // ─── Admin (superadmin) ─────────────────────────────────────────────────────

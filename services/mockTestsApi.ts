@@ -46,6 +46,9 @@ export interface PublicMockTest {
   difficulty?: string;
   /** Named as the backend names it in the list DTO. */
   question_count: number;
+  /** Average stars (0 when unrated) and the number of ratings. */
+  rating: number;
+  reviews: number;
   /** What a perfect attempt scores: one mark per question, no negative marking. */
   total_marks: number;
   attempts: number;
@@ -68,12 +71,13 @@ export interface MockTestFilters {
   course?: string;
   year?: string;
   facets?: FacetSelection;
+  minRating?: number;
   page?: number;
   limit?: number;
   sort?: MockTestSort;
 }
 
-export type MockTestSort = "popular" | "newest" | "shortest";
+export type MockTestSort = "popular" | "newest" | "shortest" | "rating";
 
 export interface MockTestListOptions {
   revalidate?: number;
@@ -227,6 +231,13 @@ export interface MockTestPayload {
   questions: AdminMockTestQuestion[];
 }
 
+/** What the CSV import endpoint returns. */
+export interface MockTestImportResult {
+  questions: AdminMockTestQuestion[];
+  errors: { row: number; message: string }[];
+  skipped: number;
+}
+
 function superadminToken(): string | undefined {
   return (
     (typeof window !== "undefined"
@@ -241,6 +252,7 @@ function buildListPath(filters: MockTestFilters = {}): string {
   if (filters.course) search.set("course", filters.course);
   if (filters.year) search.set("year", filters.year);
   appendFacetParams(search, filters.facets);
+  if (filters.minRating) search.set("min_rating", String(filters.minRating));
   if (filters.page) search.set("page", String(filters.page));
   if (filters.limit) search.set("limit", String(filters.limit));
   if (filters.sort) search.set("sort", filters.sort);
@@ -268,6 +280,8 @@ export function toPublicMockTest(raw: unknown): PublicMockTest {
     board: String(item.board ?? ""),
     test_type: String(item.test_type ?? ""),
     difficulty: String(item.difficulty ?? ""),
+    rating: Number(item.rating ?? 0),
+    reviews: Number(item.reviews ?? 0),
     question_count: Number(item.question_count ?? 0),
     total_marks: Number(item.total_marks ?? item.question_count ?? 0),
     attempts: Number(item.attempts ?? 0),
@@ -426,6 +440,26 @@ export const mockTestsApi = {
       authToken: superadminToken(),
     });
     return unwrapData(response) as AdminMockTest;
+  },
+
+  /**
+   * Parses a CSV question bank on the server. Nothing is saved: the editor
+   * merges the returned questions into its draft and saves them with the test.
+   */
+  async importQuestions(file: File): Promise<MockTestImportResult> {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await apiRequest<unknown>("/api/v1/admin/mock-tests/import", {
+      method: "POST",
+      body: form,
+      authToken: superadminToken(),
+    });
+    const data = (unwrapData(response) ?? {}) as Partial<MockTestImportResult>;
+    return {
+      questions: Array.isArray(data.questions) ? data.questions : [],
+      errors: Array.isArray(data.errors) ? data.errors : [],
+      skipped: Number(data.skipped ?? 0),
+    };
   },
 
   async updateMockTest(

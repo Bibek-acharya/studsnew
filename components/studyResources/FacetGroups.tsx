@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import FilterAccordion from "./FilterAccordion";
 import { Search } from "lucide-react";
 import type {
   FacetKey,
@@ -19,6 +20,9 @@ interface FacetGroupsProps {
   /** "Uploaded within" is a single choice, so it is not part of the selection. */
   date?: string;
   onDateChange?: (value: string) => void;
+  /** Minimum average rating; 0 means any. Omit the handler to hide it. */
+  minRating?: number;
+  onMinRatingChange?: (value: number) => void;
 }
 
 interface ShownOption {
@@ -37,10 +41,16 @@ function shownOptions(
   fetched: FacetOption[] | undefined,
   picked: string[],
 ): ShownOption[] {
-  const counts = new Map((fetched ?? []).map((o) => [o.value.toLowerCase(), o.count]));
+  const counts = new Map(
+    (fetched ?? []).map((o) => [o.value.toLowerCase(), o.count]),
+  );
   let base: ShownOption[];
   if (group.labelled) {
-    base = group.labelled.map((o) => ({ value: o.value, label: o.label, count: null }));
+    base = group.labelled.map((o) => ({
+      value: o.value,
+      label: o.label,
+      count: null,
+    }));
   } else if (group.fixed) {
     base = group.fixed.map((value) => ({
       value,
@@ -48,11 +58,19 @@ function shownOptions(
       count: counts.get(value.toLowerCase()) ?? 0,
     }));
   } else {
-    base = (fetched ?? []).map((o) => ({ value: o.value, label: o.value, count: o.count }));
+    base = (fetched ?? []).map((o) => ({
+      value: o.value,
+      label: o.value,
+      count: o.count,
+    }));
   }
   picked.forEach((value) => {
     if (!base.some((o) => o.value.toLowerCase() === value.toLowerCase())) {
-      base.push({ value, label: value, count: counts.get(value.toLowerCase()) ?? 0 });
+      base.push({
+        value,
+        label: value,
+        count: counts.get(value.toLowerCase()) ?? 0,
+      });
     }
   });
   return base;
@@ -188,54 +206,91 @@ export default function FacetGroups({
   onClear,
   date = "",
   onDateChange,
+  minRating = 0,
+  onMinRatingChange,
 }: FacetGroupsProps) {
   const uid = useId();
+  // Which sections the student has opened or closed. A section they never
+  // touched follows the default: the first two groups, and any group with
+  // something ticked, are open, so an active filter is never hidden.
+  const [manual, setManual] = useState<Record<string, boolean>>({});
+  const isOpen = (id: string, fallback: boolean) => manual[id] ?? fallback;
+  const toggle = (id: string, fallback: boolean) =>
+    setManual((prev) => ({ ...prev, [id]: !(prev[id] ?? fallback) }));
 
   return (
-    <>
-      {groups.map((group) => {
+    <div className="mt-4">
+      {groups.map((group, index) => {
         const picked = selection[group.key] ?? [];
-        const headingId = `${uid}-${group.key}`;
+        const fallback = index < 2 || picked.length > 0;
         return (
-          <div
+          <FilterAccordion
             key={group.key}
-            role="group"
-            aria-labelledby={headingId}
-            className="mt-4 border-t border-[#E4E7F2] pt-4"
+            title={group.label}
+            open={isOpen(group.key, fallback)}
+            onToggle={() => toggle(group.key, fallback)}
+            count={picked.length}
+            onClear={() => onClear(group.key)}
           >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3
-                id={headingId}
-                className="m-0 text-[13px] font-bold uppercase tracking-[0.06em] text-[#0B1035]"
-              >
-                {group.label}
-              </h3>
-              {picked.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onClear(group.key)}
-                  className="min-h-8 border-0 bg-transparent px-1 text-xs font-semibold text-[#2433F5] hover:text-[#1726C4]"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
             <GroupBody
               group={group}
               shown={shownOptions(group, options[group.key], picked)}
               picked={picked}
               onToggle={(value) => onToggle(group.key, value)}
             />
-          </div>
+          </FilterAccordion>
         );
       })}
 
+      {onMinRatingChange && (
+        <FilterAccordion
+          title="Minimum rating"
+          open={isOpen("rating", minRating > 0)}
+          onToggle={() => toggle("rating", minRating > 0)}
+          count={minRating > 0 ? 1 : 0}
+          onClear={() => onMinRatingChange(0)}
+        >
+          <div
+            role="radiogroup"
+            aria-label="Minimum rating"
+            className="flex flex-col"
+          >
+            {[
+              { value: 4.5, label: "4.5 & up" },
+              { value: 4, label: "4.0 & up" },
+              { value: 0, label: "Any rating" },
+            ].map((choice) => (
+              <label
+                key={choice.value}
+                className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-[#2E3450]"
+              >
+                <input
+                  type="radio"
+                  name={`${uid}-rating`}
+                  checked={minRating === choice.value}
+                  onChange={() => onMinRatingChange(choice.value)}
+                  className="h-[18px] w-[18px] shrink-0 accent-[#2433F5]"
+                />
+                {choice.label}
+              </label>
+            ))}
+          </div>
+        </FilterAccordion>
+      )}
+
       {onDateChange && (
-        <fieldset className="m-0 mt-4 min-w-0 border-0 border-t border-[#E4E7F2] p-0 pt-4">
-          <legend className="float-left mb-2 w-full p-0 text-[13px] font-bold uppercase tracking-[0.06em] text-[#0B1035]">
-            Date uploaded
-          </legend>
-          <div className="clear-both flex flex-col">
+        <FilterAccordion
+          title="Date uploaded"
+          open={isOpen("date", date !== "")}
+          onToggle={() => toggle("date", date !== "")}
+          count={date ? 1 : 0}
+          onClear={() => onDateChange("")}
+        >
+          <div
+            role="radiogroup"
+            aria-label="Date uploaded"
+            className="flex flex-col"
+          >
             {DATE_CHOICES.map((choice) => (
               <label
                 key={choice.value || "any"}
@@ -252,8 +307,8 @@ export default function FacetGroups({
               </label>
             ))}
           </div>
-        </fieldset>
+        </FilterAccordion>
       )}
-    </>
+    </div>
   );
 }

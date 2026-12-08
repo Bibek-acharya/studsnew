@@ -354,3 +354,31 @@ describe("mockTestsApi superadmin endpoints", () => {
     );
   });
 });
+
+describe("mockTestsApi question import", () => {
+  test("posts the file as multipart to the admin import path and normalizes the result", async () => {
+    localStorage.setItem("superadmin_token", "tok-3");
+    try {
+      mockedApiRequest.mockResolvedValue({
+        data: {
+          questions: [{ question_text: "q", explanation: "", topic: "", options: [] }],
+          errors: [{ row: 3, message: "answer must be A, B, C or D" }],
+          skipped: 1,
+        },
+      });
+      const file = new File(["question,a,b,answer\n"], "q.csv", { type: "text/csv" });
+
+      const result = await mockTestsApi.importQuestions(file);
+
+      const [path, init] = mockedApiRequest.mock.calls[0];
+      expect(path).toBe("/api/v1/admin/mock-tests/import");
+      expect(init.method).toBe("POST");
+      expect(init.body).toBeInstanceOf(FormData);
+      expect(init.authToken).toBe("tok-3");
+      expect(result.skipped).toBe(1);
+      expect(result.errors[0].row).toBe(3);
+    } finally {
+      localStorage.removeItem("superadmin_token");
+    }
+  });
+});

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, Loader2, PlayCircle, Search } from "lucide-react";
@@ -17,6 +23,8 @@ import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi, type CoinBalance } from "@/services/coinsApi";
 import { requireStudyResourceCategory } from "./studyResourceCategories";
 import VideoLecturePlayer from "./VideoLecturePlayer";
+import UploadNotesButton from "./upload/UploadNotesButton";
+import { UploadCloud } from "lucide-react";
 
 const PAGE_SIZE = 12;
 const category = requireStudyResourceCategory("video-lectures");
@@ -92,9 +100,7 @@ export default function VideoLecturesPage({
       setYearOptions(Array.from(years));
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load video lectures",
+        err instanceof Error ? err.message : "Failed to load video lectures",
       );
       setResources([]);
       setTotal(0);
@@ -202,6 +208,13 @@ export default function VideoLecturesPage({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
             {category.description}
           </p>
+          <UploadNotesButton
+            kind="video-lectures"
+            className="mt-4 inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#C9CEFF] bg-white px-4 text-sm font-semibold text-[#2433F5] hover:bg-[#ECEEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+          >
+            <UploadCloud size={16} aria-hidden="true" />
+            Upload a video lecture
+          </UploadNotesButton>
         </section>
 
         {/* The stage sits above the list, so opening a lecture scrolls into view. */}

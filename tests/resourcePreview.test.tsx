@@ -59,8 +59,10 @@ function render(resource: StudyResource = pdfResource) {
 }
 
 function previewButton(container: HTMLElement): HTMLButtonElement | undefined {
+  // The card labels it "Read" / "Read paper" / … per collection; the accessible
+  // name always says it is a first-pages sample, so find it by that.
   return Array.from(container.querySelectorAll("button")).find((b) =>
-    /Preview/.test(b.textContent ?? ""),
+    /^Preview the first pages/.test(b.getAttribute("aria-label") ?? ""),
   );
 }
 

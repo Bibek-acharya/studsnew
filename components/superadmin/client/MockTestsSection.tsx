@@ -17,7 +17,9 @@ import { DIFFICULTIES, FACULTIES, LEVELS } from "@/services/catalogFacets";
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
 import RichTextEditor from "@/components/shared/RichTextEditor";
 import MockTestQuestionEditor from "./mockTests/MockTestQuestionEditor";
+import QuestionImportPanel from "./mockTests/QuestionImportPanel";
 import {
+  appendImportedQuestions,
   createDraftTest,
   draftFromAdminTest,
   setPublished,
@@ -443,6 +445,13 @@ export default function MockTestsSection() {
                 <h4 className="mb-2 text-sm font-semibold text-gray-800">
                   Questions ({draft.questions.length})
                 </h4>
+                <QuestionImportPanel
+                  onImported={(imported) =>
+                    setDraft((prev) =>
+                      prev ? appendImportedQuestions(prev, imported) : prev,
+                    )
+                  }
+                />
                 <MockTestQuestionEditor
                   draft={draft}
                   onChange={setDraft}

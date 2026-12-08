@@ -120,6 +120,7 @@ jest.mock("@/services/studyResourcesApi", () => ({
     // The panel's option lists come from their own endpoint; an empty answer
     // leaves the fixed vocabularies, which is all these tests need.
     getFacetOptions: () => Promise.resolve({}),
+    listMyUploads: () => Promise.resolve([]),
   },
   isVideoStudyResourceType: () => false,
   getStudyResourceStreamUrl: (id: number) => `/stream/${id}`,
@@ -368,12 +369,13 @@ describe("StudyResourcesPage has no resource-type control", () => {
       expect(aside.textContent).not.toContain("Resource type");
       expect(aside.textContent).not.toContain("Fixed by this page");
 
-      // Nor is there a whole section for it: the panel is Reset plus exactly
-      // the two filters that can narrow a collection.
-      const panelControls = Array.from(
-        aside.querySelectorAll<HTMLButtonElement>("button"),
-      ).map((b) => b.textContent?.trim());
-      expect(panelControls).toEqual(["Reset", "Course", "Year"]);
+      // Nor is there a whole section for it: every section is a narrowing
+      // filter (course, year, the catalogue facets), each an accordion.
+      const sections = Array.from(
+        aside.querySelectorAll<HTMLButtonElement>("button[aria-expanded]"),
+      ).map((b) => b.textContent?.trim() ?? "");
+      expect(sections.slice(0, 2)).toEqual(["Course", "Year"]);
+      expect(sections.some((t) => /resource type/i.test(t))).toBe(false);
     });
   });
 

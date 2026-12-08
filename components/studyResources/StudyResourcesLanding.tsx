@@ -28,6 +28,7 @@ import {
 import { formatCount, formatDuration, formatFileSize } from "./videoFormat";
 import ResourcePreviewButton from "./ResourcePreviewButton";
 import StudyResourcesHeroSearch from "./StudyResourcesHeroSearch";
+import UploadNotesButton from "./upload/UploadNotesButton";
 
 interface StudyResourcesLandingProps {
   /** Published notes, already fetched by the route. Empty hides the section. */
@@ -216,13 +217,12 @@ export default function StudyResourcesLanding({
               <p className="m-0 mb-2 text-[15px] leading-normal text-[#5B6178]">
                 Share your notes and guides with learners everywhere.
               </p>
-              <Link
-                href="/contact-us"
+              <UploadNotesButton
                 className={`${PRIMARY_BUTTON} h-[46px] px-5 text-sm`}
               >
                 Upload notes
                 <ArrowRight width={16} height={16} aria-hidden="true" />
-              </Link>
+              </UploadNotesButton>
             </div>
             <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[18px] bg-[#ECEEFF] text-[#2433F5]">
               <Upload width={34} height={34} aria-hidden="true" />
@@ -359,13 +359,12 @@ export default function StudyResourcesLanding({
               Upload your study notes and help students revise faster for every
               exam.
             </p>
-            <Link
-              href="/contact-us"
+            <UploadNotesButton
               className={`${PRIMARY_BUTTON} h-12 px-5 text-[15px]`}
             >
               Upload notes
               <ArrowRight width={16} height={16} aria-hidden="true" />
-            </Link>
+            </UploadNotesButton>
           </div>
         </div>
 

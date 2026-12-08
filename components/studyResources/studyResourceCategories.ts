@@ -225,6 +225,7 @@ export interface StudyResourceQueryInput {
   year?: string;
   facets?: FacetSelection;
   date?: string;
+  minRating?: number;
   sort?: string;
   page: number;
   limit?: number;
@@ -238,6 +239,7 @@ export function buildStudyResourceFilters({
   year,
   facets,
   date,
+  minRating,
   sort,
   page,
   limit = 20,
@@ -249,6 +251,7 @@ export function buildStudyResourceFilters({
     year: year?.trim() || undefined,
     facets,
     date: date || undefined,
+    minRating: minRating || undefined,
     sort: sort || undefined,
     page,
     limit,

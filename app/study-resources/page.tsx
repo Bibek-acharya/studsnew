@@ -46,7 +46,9 @@ async function getLandingCollections(): Promise<{
 }> {
   const [notes, videos] = await Promise.allSettled([
     studyResourcesApi.listStudyResources(
-      { type: "study-notes", limit: NOTES_SHOWCASE_SIZE },
+      // Server-side popularity, so the section ranks the whole collection
+      // rather than only its twenty newest rows.
+      { type: "study-notes", sort: "popular", limit: NOTES_SHOWCASE_SIZE },
       { revalidate: 300 },
     ),
     studyResourcesApi.listVideoLectures(
@@ -54,6 +56,14 @@ async function getLandingCollections(): Promise<{
       { revalidate: 300 },
     ),
   ]);
+
+  // A failed fetch hides its section, but never silently: without a log a dead
+  // API looks exactly like an empty catalogue.
+  for (const [name, result] of [["notes", notes], ["videos", videos]] as const) {
+    if (result.status === "rejected") {
+      console.error(`Study resources landing: could not load ${name}`, result.reason);
+    }
+  }
 
   return {
     notes:

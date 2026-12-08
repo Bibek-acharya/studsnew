@@ -98,18 +98,21 @@ export function sortOptionsFor(
       return [
         { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "rating", label: "Highest rated" },
         { value: "pages", label: "Most pages" },
       ];
     case "past-questions":
       return [
         { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "rating", label: "Highest rated" },
         { value: "exam_year", label: "Exam year" },
       ];
     case "model-questions":
       return [
         { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "rating", label: "Highest rated" },
         { value: "shortest", label: "Shortest first" },
       ];
     case "syllabus":
@@ -121,6 +124,7 @@ export function sortOptionsFor(
       return [
         { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "rating", label: "Highest rated" },
       ];
   }
 }

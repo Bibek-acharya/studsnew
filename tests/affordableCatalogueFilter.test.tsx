@@ -107,6 +107,7 @@ jest.mock("@/services/studyResourcesApi", () => ({
     // It returns the SAME envelope the real normalizer accepts, so every behavioural
     // assertion below still exercises the page rather than the mock.
     getFacetOptions: () => Promise.resolve({}),
+    listMyUploads: () => Promise.resolve([]),
     listStudyResourcesWithAccess: (p?: unknown) =>
       // Returns the NORMALIZED page, because that is what the real function returns —
       // `listStudyResources` hands back the raw envelope while

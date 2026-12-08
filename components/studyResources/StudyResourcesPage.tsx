@@ -8,6 +8,7 @@ import {
   Loader2,
   Search,
   SlidersHorizontal,
+  UploadCloud,
   X,
 } from "lucide-react";
 import {
@@ -22,6 +23,14 @@ import Pagination from "@/components/ui/Pagination";
 import Modal from "@/components/ui/Modal";
 import StudyResourceFilterPanel from "@/components/studyResources/StudyResourceFilterPanel";
 import ResourceCard from "@/components/studyResources/ResourceCard";
+import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
+import UploadDialog from "@/components/studyResources/upload/UploadDialog";
+import PendingUploadCard from "@/components/studyResources/upload/PendingUploadCard";
+import {
+  UPLOAD_KINDS,
+  isUploadKind,
+  sameType,
+} from "@/components/studyResources/upload/uploadConfig";
 import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi, type CoinBalance } from "@/services/coinsApi";
 import {
@@ -137,6 +146,15 @@ export default function StudyResourcesPage({
   // option lists (with counts) that the endpoint reports for this collection.
   const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
   const [dateRange, setDateRange] = useState("");
+  const [minRating, setMinRating] = useState(0);
+  const [reviewTarget, setReviewTarget] = useState<StudyResource | null>(null);
+  // The student's own uploads to this collection that are not live yet, shown
+  // only to them. `upload` is the dialog: null closed, or new / editing a row.
+  const [myUploads, setMyUploads] = useState<StudyResource[]>([]);
+  const [upload, setUpload] = useState<{
+    editing: StudyResource | null;
+  } | null>(null);
+  const uploadKind = isUploadKind(lockedType) ? lockedType : null;
   const facetGroups = useMemo(() => facetGroupsFor(lockedType), [lockedType]);
   const sortOptions = useMemo(() => sortOptionsFor(lockedType), [lockedType]);
   const [sort, setSort] = useState(sortOptions[0]?.value ?? "newest");
@@ -202,6 +220,7 @@ export default function StudyResourcesPage({
               ? facetSelection
               : undefined,
             date: dateRange,
+            minRating: minRating || undefined,
             sort: sort === "newest" ? undefined : sort,
             page,
           }),
@@ -257,6 +276,7 @@ export default function StudyResourcesPage({
     yearFilter,
     facetSelection,
     dateRange,
+    minRating,
     sort,
     page,
     lockedType,
@@ -287,6 +307,25 @@ export default function StudyResourcesPage({
       }),
     [yearOptions],
   );
+
+  // The signed-in student's pending and rejected uploads for this collection.
+  useEffect(() => {
+    if (!user || !uploadKind) return;
+    const controller = new AbortController();
+    studyResourcesApi
+      .listMyUploads({ signal: controller.signal })
+      .then((rows) =>
+        setMyUploads(
+          rows.filter(
+            (r) =>
+              sameType(r.resource_type, uploadKind) &&
+              r.approval_status !== "approved",
+          ),
+        ),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user, uploadKind]);
 
   // One wallet read for the whole grid, and only once a student is signed in.
   //
@@ -358,6 +397,7 @@ export default function StudyResourcesPage({
     setYearFilter("");
     setFacetSelection({});
     setDateRange("");
+    setMinRating(0);
     setSort(sortOptions[0]?.value ?? "newest");
     setPage(1);
     // Reset means every filter, and this one lives in the URL like the rest.
@@ -587,6 +627,18 @@ export default function StudyResourcesPage({
           },
         ]
       : []),
+    ...(minRating
+      ? [
+          {
+            id: "rating",
+            label: `${minRating.toFixed(1)}★ & up`,
+            remove: () => {
+              setMinRating(0);
+              setPage(1);
+            },
+          },
+        ]
+      : []),
     ...(dateRange
       ? [
           {
@@ -630,9 +682,15 @@ export default function StudyResourcesPage({
         setDateRange(value);
         setPage(1);
       }}
+      minRating={minRating}
+      onMinRatingChange={(value) => {
+        setMinRating(value);
+        setPage(1);
+      }}
       activeCount={
         countFacetSelection(facetSelection) +
         (dateRange ? 1 : 0) +
+        (minRating ? 1 : 0) +
         (courseFilter ? 1 : 0) +
         (yearFilter ? 1 : 0)
       }
@@ -679,6 +737,18 @@ export default function StudyResourcesPage({
               <p className="m-0 max-w-2xl text-base leading-normal text-[#5B6178]">
                 {description}
               </p>
+              {uploadKind && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    user ? setUpload({ editing: null }) : router.push("/login")
+                  }
+                  className="mt-2 inline-flex h-11 items-center gap-2 self-start rounded-[10px] border border-[#C9CEFF] bg-white px-4 text-sm font-semibold text-[#2433F5] hover:bg-[#ECEEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                >
+                  <UploadCloud size={16} aria-hidden="true" />
+                  {UPLOAD_KINDS[uploadKind].button}
+                </button>
+              )}
             </div>
 
             <div className="relative flex w-full max-w-140 flex-[1_1_440px] items-center gap-2 rounded-xl border border-[#CDD2E4] bg-white py-1.5 pl-4 pr-1.5 focus-within:border-[#2433F5]">
@@ -824,6 +894,23 @@ export default function StudyResourcesPage({
               </div>
             )}
 
+            {user && myUploads.length > 0 && (
+              <section aria-label="Your uploads" className="mb-6">
+                <h2 className="m-0 mb-3 text-sm font-bold text-[#0B1035]">
+                  Your uploads
+                </h2>
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                  {myUploads.map((mine) => (
+                    <PendingUploadCard
+                      key={mine.id}
+                      resource={mine}
+                      onEdit={() => setUpload({ editing: mine })}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section>
               {error ? (
                 <div className="rounded-md border border-red-200 bg-red-50 p-6 text-center">
@@ -925,6 +1012,7 @@ export default function StudyResourcesPage({
                               ? void handleWatch(resource)
                               : handleDownload(resource)
                           }
+                          onOpenReviews={() => setReviewTarget(resource)}
                           onSignIn={() => {
                             setModalResource({
                               resource,
@@ -959,6 +1047,45 @@ export default function StudyResourcesPage({
         those it declared `aria-modal` and then trapped keyboard users on the
         page behind it (06 §11.1).
       */}
+      {upload && uploadKind && (
+        <UploadDialog
+          kind={uploadKind}
+          editing={upload.editing}
+          onClose={() => setUpload(null)}
+          onSaved={(saved) =>
+            setMyUploads((prev) => [
+              saved,
+              ...prev.filter((r) => r.id !== saved.id),
+            ])
+          }
+        />
+      )}
+
+      {reviewTarget && (
+        <ReviewDialog
+          open
+          onClose={() => setReviewTarget(null)}
+          target="study-resources"
+          id={reviewTarget.id}
+          title={reviewTarget.title}
+          noun="resource"
+          signedIn={Boolean(user)}
+          onSignIn={() => {
+            setReviewTarget(null);
+            router.push("/login");
+          }}
+          onChanged={(summary) =>
+            setResources((prev) =>
+              prev.map((r) =>
+                r.id === reviewTarget.id
+                  ? { ...r, rating: summary.average, reviews: summary.count }
+                  : r,
+              ),
+            )
+          }
+        />
+      )}
+
       <Modal
         open={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}

@@ -45,8 +45,11 @@ export function isPreviewableResource(resource: StudyResource): boolean {
 export default function ResourcePreviewButton({
   resource,
   className,
+  label = "Preview",
 }: {
   resource: StudyResource;
+  /** Visible text; the accessible name always says it is a first-pages sample. */
+  label?: string;
   /**
    * Optional button styling for callers with their own design (the landing's
    * notes cards). Omitted, the button keeps the catalogue's outline treatment.
@@ -138,7 +141,7 @@ export default function ResourcePreviewButton({
         }
       >
         <Eye size={15} aria-hidden="true" />
-        <span>Preview</span>
+        <span>{label}</span>
       </button>
 
       {phase.state !== "closed" && (
