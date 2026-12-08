@@ -95,7 +95,7 @@ describe("mockTestsApi public endpoints", () => {
     expect(result.score_percent).toBe(100);
   });
 
-  test("the scored response exposes verdicts only, never an answer key", async () => {
+  test("the scored response keeps the review fields: your answer, the right one, and why", async () => {
     mockedApiRequest.mockResolvedValue({
       data: {
         score: 1,
@@ -105,7 +105,6 @@ describe("mockTestsApi public endpoints", () => {
           {
             question_id: 11,
             is_correct: false,
-            // A backend that grew an answer key would still not leak it here.
             correct_option_id: 102,
             selected_option_id: 101,
             explanation: "because",
@@ -118,9 +117,34 @@ describe("mockTestsApi public endpoints", () => {
       { question_id: 11, option_id: 101 },
     ]);
 
+    // The submit response is the review screen's data. The public paper detail
+    // still never carries these fields; see the public DTO tests.
+    expect(result.results).toEqual([
+      {
+        question_id: 11,
+        is_correct: false,
+        selected_option_id: 101,
+        correct_option_id: 102,
+        explanation: "because",
+      },
+    ]);
+  });
+
+  test("an attempt stored before the review fields existed still normalizes", async () => {
+    mockedApiRequest.mockResolvedValue({
+      data: {
+        score: 0,
+        total_questions: 1,
+        results: [{ question_id: 11, is_correct: false }],
+      },
+    });
+
+    const result = await mockTestsApi.submitMockTest(3, [
+      { question_id: 11, option_id: 101 },
+    ]);
+
+    // Absent, not zero/empty: the view tells "not recorded" from a real value.
     expect(result.results).toEqual([{ question_id: 11, is_correct: false }]);
-    expect(JSON.stringify(result)).not.toContain("correct_option_id");
-    expect(JSON.stringify(result)).not.toContain("explanation");
   });
 
   test("a missing score_percent is recomputed from the server's own numbers", async () => {

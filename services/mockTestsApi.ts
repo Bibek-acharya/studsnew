@@ -7,7 +7,9 @@ import { apiRequest } from "./api";
  * The public DTOs below are mapped field-by-field on purpose — the answer key
  * is never part of them, so nothing correct can leak into the browser even if a
  * response carries extra fields. The scored attempt response is the only place
- * a verdict appears, and it reports correctness per question — not the answer.
+ * the key appears: it is returned after the server graded a submission, and it
+ * also carries the student's own answer and the explanation so the result
+ * screen can review each question.
  */
 
 export interface MockTestOption {
@@ -64,15 +66,23 @@ export interface MockTestAnswer {
 }
 
 /**
- * One graded question from the submit response. This mirrors the backend
- * exactly: it reports whether the answer was right, and nothing else. The
- * answer key and per-question explanation are never part of this response, so
- * they are not part of this type either — the review screen shows the verdict
- * only, and never reconstructs a correct answer in the browser.
+ * One graded question from the submit response.
+ *
+ * The public paper detail never carries the answer key, so the review fields
+ * below exist only here: they arrive AFTER the server graded an attempt, and
+ * describe the questions that attempt answered. They stay optional because an
+ * attempt stored before they existed replays without them, and the review
+ * screen must tell "not recorded" from a real id rather than printing 0.
  */
 export interface MockTestQuestionResult {
   question_id: number;
   is_correct: boolean;
+  /** The option the student picked. */
+  selected_option_id?: number;
+  /** The option that was right; the review shows it only when the student was wrong. */
+  correct_option_id?: number;
+  /** The author's explanation, already rich-text sanitized by the backend. */
+  explanation?: string;
 }
 
 export interface MockTestAttemptResult {
@@ -98,10 +108,25 @@ export function normalizeMockTestAttemptResult(
   const rawResults = Array.isArray(payload.results) ? payload.results : [];
   const results: MockTestQuestionResult[] = rawResults.map((entry) => {
     const item = (entry ?? {}) as Record<string, unknown>;
-    return {
+    const result: MockTestQuestionResult = {
       question_id: Number(item.question_id ?? 0),
       is_correct: item.is_correct === true,
     };
+    // Optional review fields: only a positive id is a real option, and only a
+    // non-empty string is a real explanation. Everything else stays absent so
+    // the view can distinguish "not recorded" from a value.
+    const selected = Number(item.selected_option_id ?? 0);
+    if (Number.isFinite(selected) && selected > 0) {
+      result.selected_option_id = selected;
+    }
+    const correct = Number(item.correct_option_id ?? 0);
+    if (Number.isFinite(correct) && correct > 0) {
+      result.correct_option_id = correct;
+    }
+    if (typeof item.explanation === "string" && item.explanation.trim()) {
+      result.explanation = item.explanation;
+    }
+    return result;
   });
 
   const score = Number(payload.score ?? 0);

@@ -196,8 +196,14 @@ export default function MockTestRunner({
   const remaining = questions.length - answeredCount;
 
   return (
-    <div className="min-h-[70vh] bg-gray-50 py-8">
-      <div className="mx-auto w-full max-w-4xl px-4 pb-16">
+    <div
+      className={`min-h-[70vh] py-8 ${result ? "bg-white" : "bg-gray-50"}`}
+    >
+      <div
+        className={`mx-auto w-full px-4 pb-16 ${
+          result ? "max-w-7xl" : "max-w-4xl"
+        }`}
+      >
         <Link
           href="/study-resources/mock-test"
           className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-blue transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
