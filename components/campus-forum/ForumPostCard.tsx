@@ -47,7 +47,7 @@ const ImageGrid: React.FC<{ urls: string[] }> = ({ urls }) => {
   if (urls.length === 1) {
     return (
       <div className="mb-3 overflow-hidden rounded-md border border-gray-100">
-        <img src={urls[0]} alt="Post" className="w-full max-h-80 object-cover" />
+        <img src={urls[0]} alt="Post" className="w-full max-h-80 object-contain" />
       </div>
     );
   }
@@ -56,7 +56,7 @@ const ImageGrid: React.FC<{ urls: string[] }> = ({ urls }) => {
     return (
       <div className="mb-3 grid grid-cols-2 gap-1 overflow-hidden rounded-md">
         {urls.map((u, i) => (
-          <img key={i} src={u} alt={`Post ${i + 1}`} className="h-52 w-full object-cover" />
+          <img key={i} src={u} alt={`Post ${i + 1}`} className="h-52 w-full object-contain" />
         ))}
       </div>
     );
@@ -65,9 +65,9 @@ const ImageGrid: React.FC<{ urls: string[] }> = ({ urls }) => {
   if (urls.length === 3) {
     return (
       <div className="mb-3 grid grid-cols-[1fr_1fr] gap-1 overflow-hidden rounded-md h-52">
-        <img src={urls[0]} alt="Post 1" className="h-full w-full object-cover row-span-2" />
-        <img src={urls[1]} alt="Post 2" className="h-[102px] w-full object-cover" />
-        <img src={urls[2]} alt="Post 3" className="h-[102px] w-full object-cover" />
+        <img src={urls[0]} alt="Post 1" className="h-full w-full object-contain row-span-2" />
+        <img src={urls[1]} alt="Post 2" className="h-[102px] w-full object-contain" />
+        <img src={urls[2]} alt="Post 3" className="h-[102px] w-full object-contain" />
       </div>
     );
   }
@@ -78,7 +78,7 @@ const ImageGrid: React.FC<{ urls: string[] }> = ({ urls }) => {
     <div className="mb-3 grid grid-cols-2 gap-1 overflow-hidden rounded-md">
       {visible.map((u, i) => (
         <div key={i} className="relative h-36">
-          <img src={u} alt={`Post ${i + 1}`} className="h-full w-full object-cover" />
+          <img src={u} alt={`Post ${i + 1}`} className="h-full w-full object-contain" />
           {i === 3 && extra > 0 && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/50">
               <span className="text-2xl font-black text-white">+{extra}</span>
@@ -344,8 +344,10 @@ const ForumPostCard: React.FC<ForumPostCardProps> = ({
         </div>
       </div>
 
-      <h2 className="mb-2 text-base font-black leading-tight text-gray-900">{post.title}</h2>
-      {post.content && <p className="mb-3 text-[14px] leading-relaxed text-gray-600">{post.content}</p>}
+      {post.title && (
+        <h2 className="mb-2 text-base font-black leading-tight text-gray-900">{post.title}</h2>
+      )}
+      {post.content && <p className="mb-3 text-[14px] leading-relaxed text-gray-600 whitespace-pre-wrap">{post.content}</p>}
 
       <ImageGrid urls={imageUrls} />
 

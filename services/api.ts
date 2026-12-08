@@ -434,6 +434,7 @@ export const apiService = {
   updateForumCommunity: forumApi.updateForumCommunity.bind(forumApi),
   deleteForumCommunity: forumApi.deleteForumCommunity.bind(forumApi),
   getForumPosts: forumApi.getForumPosts.bind(forumApi),
+  getForumPost: forumApi.getForumPost.bind(forumApi),
   joinForumCommunity: forumApi.joinForumCommunity.bind(forumApi),
   getForumPostComments: forumApi.getForumPostComments.bind(forumApi),
   createForumComment: forumApi.createForumComment.bind(forumApi),

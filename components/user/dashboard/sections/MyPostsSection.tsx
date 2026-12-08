@@ -240,7 +240,7 @@ export default function MyPostsSection() {
                         placeholder="Post content"
                       />
                     ) : post.content ? (
-                      <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-4 mb-2">
+                      <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-4 whitespace-pre-wrap mb-2">
                         {post.content}
                       </p>
                     ) : null}
@@ -251,7 +251,7 @@ export default function MyPostsSection() {
                         <img
                           src={imageUrl(images[0])}
                           alt={post.title || "Post image"}
-                          className="w-full h-32 sm:h-44 object-cover"
+                          className="w-full h-32 sm:h-44 object-contain"
                         />
                       </div>
                     )}

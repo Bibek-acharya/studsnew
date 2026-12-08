@@ -296,8 +296,10 @@ const PostCardComponent: React.FC<{
         </div>
       </div>
 
-      <h2 className="text-base font-bold text-gray-900 mb-2 leading-snug">{post.title}</h2>
-      <p className="text-sm text-gray-700 leading-relaxed mb-3">
+      {post.title && (
+        <h2 className="text-base font-bold text-gray-900 mb-2 leading-snug">{post.title}</h2>
+      )}
+      <p className="text-sm text-gray-700 leading-relaxed mb-3 whitespace-pre-wrap">
         {displayContent}
         {shouldTruncate && (
           <span
@@ -314,7 +316,7 @@ const PostCardComponent: React.FC<{
           <img
             src={post.image_url}
             alt="Post attachment"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         </div>
       )}
@@ -511,8 +513,10 @@ const PollPostComponent: React.FC<{
         </div>
       </div>
 
-      <h2 className="text-base font-bold text-gray-900 mb-2 leading-snug">{post.title}</h2>
-      <p className="text-sm text-gray-700 leading-relaxed mb-3">{post.content}</p>
+      {post.title && (
+        <h2 className="text-base font-bold text-gray-900 mb-2 leading-snug">{post.title}</h2>
+      )}
+      <p className="text-sm text-gray-700 leading-relaxed mb-3 whitespace-pre-wrap">{post.content}</p>
 
       <div className="space-y-2 mb-4">
         {pollOptions.map((option, idx) => {

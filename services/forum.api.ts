@@ -61,6 +61,21 @@ export const forumApi = {
     const data = await response.json();
     return data.data || data;
   },
+  async getForumPost(postId: number, _token?: string): Promise<ForumPost> {
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/forum/posts/${postId}`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          ...(_token ? { Authorization: `Bearer ${_token}` } : {}),
+        },
+        credentials: "include",
+      },
+    );
+    if (!response.ok) throw new Error("Failed to fetch post");
+    const data = await response.json();
+    return data.data || data;
+  },
   async joinForumCommunity(_token: string, id: number): Promise<any> {
     const response = await fetch(
       `${API_BASE_URL}/api/v1/forum/communities/${id}/join`,

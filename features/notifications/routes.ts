@@ -47,19 +47,23 @@ const USER_LINK_REMAPS: Record<string, string> = {
 };
 
 // Public-template prefixes whose target routes exist in app/ — pass through
-// for any role. Two registry subpaths have no real page and are excluded:
-// `/campus-forum/post/<id>` (real post route is `/campus-forum/[id]`) and
-// `/user/dashboard/admit-card` (no such page; handled in the user branch).
+// for any role. `/user/dashboard/admit-card` has no real page and is excluded.
 const PASS_THROUGH_PREFIXES = [
   "/scholarship-pay/",
   "/campus-forum",
   "/careers",
 ];
 
-const DEAD_PREFIXES = ["/campus-forum/post/", "/user/dashboard/admit-card"];
+const DEAD_PREFIXES = ["/user/dashboard/admit-card"];
+
+// Old forum notifications stored `/campus-forum/post/<id>`, which has no
+// route. The feed now accepts `?post=<id>` and opens/highlights that post.
+const FORUM_POST_LINK = /^\/campus-forum\/post\/(\d+)/;
 
 export function resolveRoute(role: Role, link: string): string {
   if (!link) return ROLE_FALLBACK[role];
+  const forumPost = link.match(FORUM_POST_LINK);
+  if (forumPost) return `/campus-forum?post=${forumPost[1]}`;
   if (role === "provider" && PROVIDER_LEGACY_SLUGS.has(link)) {
     return PROVIDER_DASHBOARD;
   }

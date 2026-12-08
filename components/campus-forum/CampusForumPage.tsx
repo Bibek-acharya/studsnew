@@ -190,7 +190,7 @@ const PostCard: React.FC<{
       )}
 
       {post.content && (
-        <p className="text-sm text-gray-600 leading-relaxed mb-3">
+        <p className="text-sm text-gray-600 leading-relaxed mb-3 whitespace-pre-wrap">
           {displayContent}
           {shouldTruncate && (
             <span
@@ -207,7 +207,7 @@ const PostCard: React.FC<{
         <div className="w-full h-72 rounded-xl overflow-hidden mb-3 bg-gray-100">
           {images.length === 1 ? (
             <div className="relative cursor-pointer group h-full" onClick={() => onLightbox(imageUrl(images[0]), "image")}>
-              <img src={imageUrl(images[0])} alt={post.title ? `Image attached to post: ${post.title}` : "Forum post image"} className="w-full h-full object-cover" />
+              <img src={imageUrl(images[0])} alt={post.title ? `Image attached to post: ${post.title}` : "Forum post image"} className="w-full h-full object-contain" />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
                 <Maximize2 className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
@@ -216,7 +216,7 @@ const PostCard: React.FC<{
             <div className="grid grid-cols-2 gap-1 h-full">
               {images.slice(0, 4).map((url, i) => (
                 <div key={i} className="relative cursor-pointer group" onClick={() => onLightbox(imageUrl(url), "image")}>
-                  <img src={imageUrl(url)} alt={post.title ? `Image attached to post: ${post.title}` : "Forum post image"} className="w-full h-full object-cover" />
+                  <img src={imageUrl(url)} alt={post.title ? `Image attached to post: ${post.title}` : "Forum post image"} className="w-full h-full object-contain" />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
                     <Maximize2 className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
@@ -693,12 +693,20 @@ const CreatePostModal: React.FC<{
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const modalScrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (showPoll && modalScrollRef.current) {
       modalScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [showPoll]);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+  }, [content, isOpen]);
 
   const avatarLetter = user ? (user.first_name?.[0] || "U").toUpperCase() : "U";
 
@@ -765,10 +773,8 @@ const CreatePostModal: React.FC<{
       return;
     }
 
-    const hasPoll = showPoll && pollOptions.filter((o) => o.trim()).length >= 2;
-
-    if (!title.trim() && !content.trim() && images.length === 0 && !video && !hasPoll) {
-      setError("Please enter a title, post content, or add a poll.");
+    if (!title.trim()) {
+      setError("Title is required.");
       return;
     }
 
@@ -854,22 +860,24 @@ const CreatePostModal: React.FC<{
             </select>
           </div>
 
-          <div className="mb-4 sm:mb-6 space-y-2">
+          <div className="mb-4 sm:mb-6 space-y-3">
             <input
               type="text"
-              placeholder="Post title"
+              placeholder="Post title *"
+              aria-required="true"
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full bg-transparent text-base sm:text-lg font-semibold text-slate-800 placeholder-slate-400 outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 text-base sm:text-lg font-semibold text-slate-800 placeholder-slate-400 outline-none transition-all focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
             />
             <textarea
-              placeholder="Tell others about yourself..."
+              ref={contentRef}
+              placeholder="Share your thoughts... You can write multiple paragraphs."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="h-20 sm:h-28 w-full resize-none bg-transparent text-slate-700 placeholder-slate-400 outline-none"
+              className="min-h-[104px] w-full resize-none overflow-y-auto rounded-lg border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base text-slate-700 placeholder-slate-400 outline-none transition-all focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
 
@@ -1127,7 +1135,13 @@ const CampusForumPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("post");
+    const id = Number(raw);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  });
+  const requestedPostRef = useRef<number | null>(null);
 
   const token = apiService.getToken();
 
@@ -1151,11 +1165,15 @@ const CampusForumPage: React.FC = () => {
     else setIsLoading(true);
     try {
       const category = (!selectedCommunityId && token) ? "Feed" : undefined;
-      const data = await apiService.getForumPosts(20, token || undefined, selectedCommunityId || undefined, pageNum, category);
+      const data = await apiService.getForumPosts(10, token || undefined, selectedCommunityId || undefined, pageNum, category);
       const result = data as any;
       const list: ForumPost[] = result?.posts || (isArray(result) ? result : []);
       const more = result?.has_more ?? false;
-      setPosts((prev) => append ? [...prev, ...list] : list);
+      setPosts((prev) =>
+        append
+          ? [...prev, ...list.filter((p) => !prev.some((q) => q.id === p.id))]
+          : list,
+      );
       setHasMore(more);
       setPage(pageNum);
     } catch (e) {
@@ -1184,20 +1202,46 @@ const CampusForumPage: React.FC = () => {
     fetchPosts(1, false);
   }, [fetchPosts]);
 
+  // Deep link from a notification: /campus-forum?post=<id> opens the feed on
+  // that post, fetching it when it is not on the first page. The id is read in
+  // the state initializer above; this only scrubs it from the URL.
   useEffect(() => {
-    if (!loadMoreRef.current || !hasMore || loadingMore || isLoading) return;
-    const el = loadMoreRef.current;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          fetchPosts(page + 1, true);
-        }
-      },
-      { rootMargin: "200px" }
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("post")) return;
+    params.delete("post");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}`,
     );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, loadingMore, isLoading, page, fetchPosts]);
+  }, []);
+
+  useEffect(() => {
+    if (highlightedPostId === null || isLoading) return;
+    if (!posts.some((p) => p.id === highlightedPostId)) {
+      if (requestedPostRef.current === highlightedPostId) return;
+      requestedPostRef.current = highlightedPostId;
+      apiService
+        .getForumPost(highlightedPostId, token || undefined)
+        .then((post) =>
+          setPosts((prev) =>
+            prev.some((p) => p.id === post.id) ? prev : [post, ...prev],
+          ),
+        )
+        .catch(() => {});
+      return;
+    }
+    const el = document.getElementById(`forum-post-${highlightedPostId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setHighlightedPostId(null), 4000);
+    return () => clearTimeout(timer);
+  }, [highlightedPostId, posts, isLoading, token]);
+
+  const handleLoadMore = () => {
+    if (!hasMore || loadingMore) return;
+    fetchPosts(page + 1, true);
+  };
 
   const handleCommunityClick = (id: number) => {
     router.push(`/campus-forum/${id}`);
@@ -1257,8 +1301,8 @@ const CampusForumPage: React.FC = () => {
     poll: { question: string; options: PollOption[]; duration: string } | null;
     communityId: number;
   }) => {
-    if (!data.title.trim() && !data.content.trim() && data.images.length === 0 && !data.video && !data.poll) {
-      showToast("Please add a title, content, or media");
+    if (!data.title.trim()) {
+      showToast("Please add a title");
       return;
     }
     if (data.images.length > 10) {
@@ -1294,7 +1338,7 @@ const CampusForumPage: React.FC = () => {
       const newPost = await apiService.createForumPost(token, {
         community_id: data.communityId || selectedCommunityId || communities.find((c) => c.is_general)?.id || communities[0]?.id || 0,
         category: "General",
-        title: data.title || "Untitled",
+        title: data.title.trim(),
         content: data.content,
         poll_options: pollItems.length > 1 ? pollItems : undefined,
         is_poll: pollItems.length > 1,
@@ -1647,8 +1691,16 @@ const CampusForumPage: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-5">
                 {posts.map((post) => (
-                  <PostCard
+                  <div
                     key={post.id}
+                    id={`forum-post-${post.id}`}
+                    className={
+                      highlightedPostId === post.id
+                        ? "rounded-md ring-2 ring-blue-500 ring-offset-2 transition-shadow"
+                        : undefined
+                    }
+                  >
+                  <PostCard
                     post={post}
                     currentUser={user ? { first_name: user.first_name, last_name: user.last_name, image_url: user.image_url } : null}
                     onLike={handleLike}
@@ -1665,6 +1717,7 @@ const CampusForumPage: React.FC = () => {
                     onPollVote={handlePollVote}
                     onRequireLogin={() => showToast("Please login to comment")}
                   />
+                  </div>
                 ))}
 
                 {posts.length < 5 && communities.filter((c) => !c.is_general).length > 0 && (
@@ -1717,13 +1770,21 @@ const CampusForumPage: React.FC = () => {
                   </div>
                 )}
 
-                {loadingMore && (
-                  <div className="flex justify-center py-4">
-                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                {hasMore && (
+                  <div className="flex justify-center pt-2 pb-1">
+                    <button
+                      type="button"
+                      onClick={handleLoadMore}
+                      disabled={loadingMore}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {loadingMore && (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                      )}
+                      {loadingMore ? "Loading..." : "Load more"}
+                    </button>
                   </div>
                 )}
-
-                <div ref={loadMoreRef} className={hasMore && !loadingMore ? "h-1" : "hidden"} />
               </div>
             )}
           </section>

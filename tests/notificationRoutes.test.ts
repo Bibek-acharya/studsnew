@@ -39,9 +39,9 @@ describe("resolveRoute", () => {
       expect(resolveRoute("user", "/careers")).toBe("/careers");
     });
 
-    test("falls back when /campus-forum/post/<id> has no real route", () => {
+    test("rewrites legacy /campus-forum/post/<id> to the feed deep link", () => {
       expect(resolveRoute("user", "/campus-forum/post/42")).toBe(
-        "/notifications",
+        "/campus-forum?post=42",
       );
     });
 
