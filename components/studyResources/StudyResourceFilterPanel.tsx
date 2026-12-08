@@ -4,13 +4,20 @@ import React, { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import GlobalFilterSection from "@/components/ui/GlobalFilterSection";
 import CourseCombobox from "./CourseCombobox";
+import FacetGroups from "./FacetGroups";
+import type { FacetGroupSpec } from "./facetConfig";
+import type {
+  FacetKey,
+  FacetOptions,
+  FacetSelection,
+} from "@/services/catalogFacets";
 
 /**
  * The sidebar input treatment, matching the Find College filter card: neutral
  * slate fill, hairline border, and a focus ring in the page's brand blue.
  */
 export const FILTER_INPUT_CLASS =
-  "w-full rounded-md border border-gray-200 bg-[#f8fafc] px-3 py-2 text-[13.5px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-blue focus:ring-1 focus:ring-brand-blue";
+  "h-11 w-full rounded-lg border border-[#CDD2E4] bg-white px-3 text-sm text-[#0B1035] outline-none transition placeholder:text-[#8A90A8] focus:border-[#2433F5] focus:ring-1 focus:ring-[#2433F5]";
 
 interface StudyResourceFilterPanelProps {
   courseFilter: string;
@@ -53,6 +60,20 @@ interface StudyResourceFilterPanelProps {
   signedIn?: boolean;
   /** Passed inside the mobile drawer only, to render the close button. */
   onClose?: () => void;
+  /**
+   * The catalogue facets (level, faculty, subject and so on). Optional as a
+   * bundle: omit `facetGroups` and the panel is exactly the course/year card it
+   * was, which is what the type-less renders and the tests mount.
+   */
+  facetGroups?: FacetGroupSpec[];
+  facetOptions?: FacetOptions;
+  facetSelection?: FacetSelection;
+  onFacetToggle?: (key: FacetKey, value: string) => void;
+  onFacetClear?: (key: FacetKey) => void;
+  date?: string;
+  onDateChange?: (value: string) => void;
+  /** How many filters are active, for the badge beside the title. */
+  activeCount?: number;
 }
 
 /**
@@ -78,19 +99,35 @@ export default function StudyResourceFilterPanel({
   affordableAvailable = false,
   signedIn,
   onClose,
+  facetGroups,
+  facetOptions = {},
+  facetSelection = {},
+  onFacetToggle,
+  onFacetClear,
+  date,
+  onDateChange,
+  activeCount = 0,
 }: StudyResourceFilterPanelProps) {
   // Both, or neither: a checkbox with no handler would be a control that lies.
   const showAffordable =
     affordableAvailable && typeof onAffordableChange === "function";
 
   return (
-    <div className="relative w-full rounded-md border border-gray-200 bg-white p-6">
-      <div className="mb-2 flex items-center justify-between gap-3">
+    <div className="relative w-full rounded-[14px] border border-[#E4E7F2] bg-white p-5">
+      <div className="mb-1 flex items-center justify-between gap-3 border-b border-[#E4E7F2] pb-4">
         <div className="flex items-center gap-3">
-          <SlidersHorizontal size={18} className="text-black" aria-hidden="true" />
-          <h2 className="text-xl font-black tracking-tight text-slate-900">
+          <SlidersHorizontal size={18} className="text-[#0B1035]" aria-hidden="true" />
+          <h2 className="m-0 text-base font-bold text-[#0B1035]">
             Filters
           </h2>
+          {activeCount > 0 && (
+            <span
+              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2433F5] px-1.5 text-xs font-bold text-white"
+              aria-label={`${activeCount} active filters`}
+            >
+              {activeCount}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -107,7 +144,7 @@ export default function StudyResourceFilterPanel({
           <button
             type="button"
             onClick={onReset}
-            className="rounded-md bg-gray-100 px-3 py-1.5 text-[13px] font-semibold text-gray-900 transition-colors hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            className="min-h-10 border-0 bg-transparent px-1 text-[13px] font-semibold text-[#2433F5] transition-colors hover:text-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
           >
             Reset
           </button>
@@ -125,7 +162,7 @@ export default function StudyResourceFilterPanel({
         />
       </FilterSection>
 
-      <FilterSection title="Year" hideDivider>
+      <FilterSection title="Year" hideDivider={!facetGroups?.length}>
         <select
           value={yearFilter}
           onChange={(e) => onYearChange(e.target.value)}
@@ -141,6 +178,18 @@ export default function StudyResourceFilterPanel({
         </select>
       </FilterSection>
 
+      {facetGroups && facetGroups.length > 0 && onFacetToggle && onFacetClear && (
+        <FacetGroups
+          groups={facetGroups}
+          options={facetOptions}
+          selection={facetSelection}
+          onToggle={onFacetToggle}
+          onClear={onFacetClear}
+          date={date}
+          onDateChange={onDateChange}
+        />
+      )}
+
       {/*
         The third filter, in the panel's own `pb-4` closing rhythm so the card
         reads as one list rather than a form with something bolted on the end.
@@ -153,7 +202,13 @@ export default function StudyResourceFilterPanel({
         No new colour, and nothing else in the panel shifts.
       */}
       {showAffordable && (
-        <div className="pb-4">
+        <div
+          className={
+            facetGroups?.length
+              ? "mt-4 border-t border-[#E4E7F2] pt-4"
+              : "pb-4"
+          }
+        >
           <label className="group flex w-full cursor-pointer items-center gap-3">
             <input
               type="checkbox"

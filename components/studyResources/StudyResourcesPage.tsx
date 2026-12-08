@@ -4,11 +4,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  ChevronLeft,
   FolderOpen,
   Loader2,
   Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
   getStudyResourceStreamUrl,
@@ -25,6 +25,15 @@ import ResourceCard from "@/components/studyResources/ResourceCard";
 import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi, type CoinBalance } from "@/services/coinsApi";
 import {
+  countFacetSelection,
+  DATE_RANGES,
+  hasFacetSelection,
+  type FacetKey,
+  type FacetOptions,
+  type FacetSelection,
+} from "@/services/catalogFacets";
+import { facetGroupsFor, sortOptionsFor } from "./facetConfig";
+import {
   buildStudyResourceFilters,
   getStudyResourceCategoryByApiType,
   type ApiStudyResourceType,
@@ -37,8 +46,7 @@ import {
   matchesAffordableFilter,
 } from "./affordableFilter";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 /** Results per page, unchanged from the previous toolbar-based catalog. */
 const PAGE_SIZE = 20;
@@ -59,9 +67,6 @@ const SEARCH_DEBOUNCE_MS = 350;
 // Courses and years are no longer hardcoded: courses come from the shared
 // course list endpoint (via CourseCombobox) and years are aggregated from
 // the list response (data.years + item values).
-
-const searchInputClass =
-  "w-full rounded-md border border-gray-200 bg-white py-2.5 pl-9 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-blue focus:ring-1 focus:ring-brand-blue";
 
 /** What the login modal is asking for, so its copy names the real action. */
 type AccessTarget = {
@@ -128,6 +133,15 @@ export default function StudyResourcesPage({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
+  // The catalogue facets: what is ticked, the date range, the sort, and the
+  // option lists (with counts) that the endpoint reports for this collection.
+  const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
+  const [dateRange, setDateRange] = useState("");
+  const facetGroups = useMemo(() => facetGroupsFor(lockedType), [lockedType]);
+  const sortOptions = useMemo(() => sortOptionsFor(lockedType), [lockedType]);
+  const [sort, setSort] = useState(sortOptions[0]?.value ?? "newest");
+  const [facetOptions, setFacetOptions] = useState<FacetOptions>({});
+
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [watchingId, setWatchingId] = useState<number | null>(null);
@@ -182,6 +196,13 @@ export default function StudyResourcesPage({
             query: searchQuery,
             course: courseFilter,
             year: yearFilter,
+            // Omitted when empty or at the backend's own default, so an
+            // unfiltered request line is the one it always was.
+            facets: hasFacetSelection(facetSelection)
+              ? facetSelection
+              : undefined,
+            date: dateRange,
+            sort: sort === "newest" ? undefined : sort,
             page,
           }),
           { signal: controller.signal, signedIn: Boolean(user) },
@@ -230,7 +251,29 @@ export default function StudyResourcesPage({
     // `user` is in the deps because the fetch branches on it: a student who signs in
     // while this page is open should get access blocks on the next load, rather than
     // keeping the anonymous list until some unrelated filter happens to change.
-  }, [searchQuery, courseFilter, yearFilter, page, lockedType, user]);
+  }, [
+    searchQuery,
+    courseFilter,
+    yearFilter,
+    facetSelection,
+    dateRange,
+    sort,
+    page,
+    lockedType,
+    user,
+  ]);
+
+  // The option lists come from their own endpoint so a signed-in student, whose
+  // list is a different route, still sees the same vocabulary. Best-effort: the
+  // panel keeps working from its fixed lists if this fails.
+  useEffect(() => {
+    const controller = new AbortController();
+    studyResourcesApi
+      .getFacetOptions(lockedType, { signal: controller.signal })
+      .then(setFacetOptions)
+      .catch(() => {});
+    return () => controller.abort();
+  }, [lockedType]);
 
   const yearsSortedDesc = useMemo(
     () =>
@@ -291,11 +334,31 @@ export default function StudyResourcesPage({
     router.replace(query ? `${pathname}?${query}` : pathname);
   };
 
+  const toggleFacet = (key: FacetKey, value: string) => {
+    setFacetSelection((previous) => {
+      const current = previous[key] ?? [];
+      const has = current.some((v) => v.toLowerCase() === value.toLowerCase());
+      const next = has
+        ? current.filter((v) => v.toLowerCase() !== value.toLowerCase())
+        : [...current, value];
+      return { ...previous, [key]: next };
+    });
+    setPage(1);
+  };
+
+  const clearFacet = (key: FacetKey) => {
+    setFacetSelection((previous) => ({ ...previous, [key]: [] }));
+    setPage(1);
+  };
+
   const handleReset = () => {
     setSearchInput("");
     setSearchQuery("");
     setCourseFilter("");
     setYearFilter("");
+    setFacetSelection({});
+    setDateRange("");
+    setSort(sortOptions[0]?.value ?? "newest");
     setPage(1);
     // Reset means every filter, and this one lives in the URL like the rest.
     writeAffordableParam(false);
@@ -310,7 +373,9 @@ export default function StudyResourcesPage({
     setDownloadingId(resource.id);
     // Optimistically bump the displayed download count.
     setResources((prev) =>
-      prev.map((r) => r.id === resource.id ? { ...r, downloads: r.downloads + 1 } : r),
+      prev.map((r) =>
+        r.id === resource.id ? { ...r, downloads: r.downloads + 1 } : r,
+      ),
     );
     window.open(
       `${API_BASE_URL}/api/v1/study-resources/${resource.id}/download`,
@@ -375,7 +440,10 @@ export default function StudyResourcesPage({
   const CatalogHeading = lockedCategory || heading ? "h1" : "h2";
   const title = heading?.title ?? lockedCategory?.label ?? DEFAULT_TITLE;
   const description =
-    heading?.description ?? lockedCategory?.description ?? DEFAULT_DESCRIPTION;
+    heading?.description ??
+    lockedCategory?.pageDescription ??
+    lockedCategory?.description ??
+    DEFAULT_DESCRIPTION;
   /**
    * Both page-level renders have somewhere to return to, so both link back the
    * same way. The one that has no page-level identity is the one with no link.
@@ -414,7 +482,9 @@ export default function StudyResourcesPage({
     searchParams.get(AFFORDABLE_PARAM),
   );
   const visibleResources = affordableOnly
-    ? resources.filter((resource) => matchesAffordableFilter(accessFor(resource)))
+    ? resources.filter((resource) =>
+        matchesAffordableFilter(accessFor(resource)),
+      )
     : resources;
 
   /**
@@ -441,14 +511,12 @@ export default function StudyResourcesPage({
   const affordableAvailable = !loading && !isGateOffForItems(resources);
 
   // An empty page reports nothing rather than a backwards range like "1-0".
-  const showingFrom = visibleResources.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const showingFrom =
+    visibleResources.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const showingTo =
     visibleResources.length === 0
       ? 0
-      : Math.min(
-          (page - 1) * PAGE_SIZE + visibleResources.length,
-          total,
-        );
+      : Math.min((page - 1) * PAGE_SIZE + visibleResources.length, total);
 
   /**
    * What the tally can honestly claim.
@@ -485,6 +553,56 @@ export default function StudyResourcesPage({
   const filteredOutEverything =
     resources.length > 0 && visibleResources.length === 0;
 
+  // One removable chip per active filter, so the student sees what is narrowing
+  // the list without opening the panel.
+  const activeChips: { id: string; label: string; remove: () => void }[] = [
+    ...(Object.keys(facetSelection) as FacetKey[]).flatMap((key) =>
+      (facetSelection[key] ?? []).map((value) => ({
+        id: `${key}:${value}`,
+        label: value,
+        remove: () => toggleFacet(key, value),
+      })),
+    ),
+    ...(courseFilter
+      ? [
+          {
+            id: "course",
+            label: courseFilter,
+            remove: () => {
+              setCourseFilter("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+    ...(yearFilter
+      ? [
+          {
+            id: "year",
+            label: yearFilter,
+            remove: () => {
+              setYearFilter("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+    ...(dateRange
+      ? [
+          {
+            id: "date",
+            label:
+              DATE_RANGES.find((r) => r.value === dateRange)?.label ??
+              dateRange,
+            remove: () => {
+              setDateRange("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+  ];
+
   const filterPanel = (onClose?: () => void) => (
     <StudyResourceFilterPanel
       courseFilter={courseFilter}
@@ -502,6 +620,22 @@ export default function StudyResourcesPage({
       affordableAvailable={affordableAvailable}
       onAffordableChange={writeAffordableParam}
       signedIn={Boolean(user)}
+      facetGroups={facetGroups}
+      facetOptions={facetOptions}
+      facetSelection={facetSelection}
+      onFacetToggle={toggleFacet}
+      onFacetClear={clearFacet}
+      date={dateRange}
+      onDateChange={(value) => {
+        setDateRange(value);
+        setPage(1);
+      }}
+      activeCount={
+        countFacetSelection(facetSelection) +
+        (dateRange ? 1 : 0) +
+        (courseFilter ? 1 : 0) +
+        (yearFilter ? 1 : 0)
+      }
       onReset={() => {
         handleReset();
         onClose?.();
@@ -511,25 +645,69 @@ export default function StudyResourcesPage({
   );
 
   return (
-    <div className="min-h-[70vh] bg-gray-50 py-8">
-      <div className="mx-auto w-full max-w-350 px-4 pb-14 sm:px-0">
-        {/* Header */}
-        <section className="mb-7">
+    <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
+      {/* Header band: breadcrumb, title and the collection search */}
+      <section className="border-b border-[#E4E7F2] bg-white">
+        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-0">
           {backHref && (
-            <Link
-              href={backHref}
-              className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-blue transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+            <nav
+              aria-label="Breadcrumb"
+              className="flex flex-wrap items-center gap-2 text-[13px] text-[#5B6178]"
             >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              All study resources
-            </Link>
+              <Link
+                href="/"
+                className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+              >
+                Home
+              </Link>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={backHref}
+                className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+              >
+                All study resources
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-[#0B1035]">{title}</span>
+            </nav>
           )}
-          <CatalogHeading className="mb-2 text-3xl font-bold text-gray-900">
-            {title}
-          </CatalogHeading>
-          <p className="max-w-2xl text-base text-gray-500">{description}</p>
-        </section>
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1.5">
+              <CatalogHeading className="m-0 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-gray-900 sm:text-4xl">
+                {title}
+              </CatalogHeading>
+              <p className="m-0 max-w-2xl text-base leading-normal text-[#5B6178]">
+                {description}
+              </p>
+            </div>
 
+            <div className="relative flex w-full max-w-140 flex-[1_1_440px] items-center gap-2 rounded-xl border border-[#CDD2E4] bg-white py-1.5 pl-4 pr-1.5 focus-within:border-[#2433F5]">
+              <Search
+                size={18}
+                className="shrink-0 text-[#5B6178]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                placeholder="Search resources, courses..."
+                aria-label="Search study resources"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="h-10 min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[#0B1035] outline-none placeholder:text-[#8A90A8]"
+              />
+              {searching && (
+                <Loader2
+                  size={15}
+                  className="animate-spin text-[#5B6178]"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-350 px-4 pb-14 pt-7 sm:px-0">
         <div className="flex flex-col gap-6 lg:flex-row lg:flex-nowrap lg:gap-8">
           {/* Desktop filter sidebar */}
           <aside className="hidden w-full shrink-0 lg:block lg:w-75">
@@ -559,7 +737,7 @@ export default function StudyResourcesPage({
                 the right. */}
             <div className="mb-6 flex flex-col items-start justify-between gap-4 pb-2 sm:flex-row sm:items-center">
               <p
-                className="text-base text-gray-900"
+                className="m-0 text-[15px] text-[#5B6178]"
                 aria-live="polite"
                 aria-atomic="true"
               >
@@ -571,7 +749,7 @@ export default function StudyResourcesPage({
                   // big the collection is. No range — see `affordableTally`.
                   <>
                     {visibleResources.length}{" "}
-                    <span className="font-bold">
+                    <span className="font-bold text-[#0B1035]">
                       {visibleResources.length === 1 ? "Resource" : "Resources"}
                     </span>{" "}
                     you can unlock now
@@ -583,46 +761,68 @@ export default function StudyResourcesPage({
                 ) : (
                   <>
                     Showing {showingFrom}-{showingTo} of {tallyTotal}{" "}
-                    <span className="font-bold">Resources</span>
+                    <span className="font-bold text-[#0B1035]">Resources</span>
                   </>
                 )}
               </p>
 
-              <div className="flex w-full items-center gap-2 sm:w-95">
-                <div className="relative flex-1">
-                  <Search
-                    size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-                  <input
-                    type="search"
-                    placeholder="Search resources, courses..."
-                    aria-label="Search study resources"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    className={`${searchInputClass} ${
-                      searching ? "pr-9" : "pr-4"
-                    }`}
-                  />
-                  {searching && (
-                    <Loader2
-                      size={15}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-gray-400"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-
+              <div className="flex items-center gap-2">
+                {sortOptions.length > 1 && (
+                  <label className="flex items-center gap-2 text-sm text-[#5B6178]">
+                    Sort by
+                    <select
+                      value={sort}
+                      onChange={(e) => {
+                        setSort(e.target.value);
+                        setPage(1);
+                      }}
+                      className="h-11 rounded-lg border border-[#CDD2E4] bg-white px-2.5 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
+                    >
+                      {sortOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowMobileFilters(true)}
-                  className="flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-2.5 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 lg:hidden"
+                  className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[#CDD2E4] bg-white px-4 text-sm font-semibold text-[#0B1035] transition-colors hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5] lg:hidden"
                 >
                   <SlidersHorizontal size={14} aria-hidden="true" />
                   Filters
                 </button>
               </div>
             </div>
+
+            {activeChips.length > 0 && (
+              <div
+                className="-mt-3 mb-5 flex flex-wrap items-center gap-2"
+                aria-label="Active filters"
+              >
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={chip.remove}
+                    aria-label={`Remove ${chip.label}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#C9CEFF] bg-[#ECEEFF] pl-3 pr-2.5 text-[13px] font-semibold text-[#2433F5] hover:bg-[#E0E3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                  >
+                    {chip.label}
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="min-h-8 border-0 bg-transparent px-1.5 text-[13px] font-semibold text-[#5B6178] underline"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
 
             <section>
               {error ? (

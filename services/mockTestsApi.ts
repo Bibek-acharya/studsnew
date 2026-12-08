@@ -1,4 +1,10 @@
 import { apiRequest } from "./api";
+import {
+  appendFacetParams,
+  parseFacetOptions,
+  type FacetOptions,
+  type FacetSelection,
+} from "./catalogFacets";
 
 /**
  * Mock tests are their own nested domain: a test owns questions, each question
@@ -20,6 +26,8 @@ export interface MockTestOption {
 export interface MockTestQuestion {
   id: number;
   question_text: string;
+  /** Optional short label ("Kinematics"); empty when the author left it blank. */
+  topic: string;
   options: MockTestOption[];
 }
 
@@ -30,8 +38,16 @@ export interface PublicMockTest {
   course: string;
   year: string;
   duration_minutes: number | null;
+  level?: string;
+  faculty?: string;
+  subject?: string;
+  board?: string;
+  test_type?: string;
+  difficulty?: string;
   /** Named as the backend names it in the list DTO. */
   question_count: number;
+  /** What a perfect attempt scores: one mark per question, no negative marking. */
+  total_marks: number;
   attempts: number;
   created_at: string;
 }
@@ -51,9 +67,13 @@ export interface MockTestFilters {
   q?: string;
   course?: string;
   year?: string;
+  facets?: FacetSelection;
   page?: number;
   limit?: number;
+  sort?: MockTestSort;
 }
+
+export type MockTestSort = "popular" | "newest" | "shortest";
 
 export interface MockTestListOptions {
   revalidate?: number;
@@ -164,6 +184,8 @@ export interface AdminMockTestQuestion {
   id?: number;
   question_text: string;
   explanation: string;
+  /** Optional topic label; sent back on save so an edit never drops it. */
+  topic?: string;
   options: AdminMockTestOption[];
 }
 
@@ -175,6 +197,12 @@ export interface AdminMockTest {
   year: string;
   duration_minutes: number | null;
   is_published: boolean;
+  level?: string;
+  faculty?: string;
+  subject?: string;
+  board?: string;
+  test_type?: string;
+  difficulty?: string;
   attempts: number;
   /** Present on the list response; the detail response also carries questions. */
   question_count: number;
@@ -190,6 +218,12 @@ export interface MockTestPayload {
   year: string;
   duration_minutes: number | null;
   is_published: boolean;
+  level?: string;
+  faculty?: string;
+  subject?: string;
+  board?: string;
+  test_type?: string;
+  difficulty?: string;
   questions: AdminMockTestQuestion[];
 }
 
@@ -206,8 +240,10 @@ function buildListPath(filters: MockTestFilters = {}): string {
   if (filters.q) search.set("q", filters.q);
   if (filters.course) search.set("course", filters.course);
   if (filters.year) search.set("year", filters.year);
+  appendFacetParams(search, filters.facets);
   if (filters.page) search.set("page", String(filters.page));
   if (filters.limit) search.set("limit", String(filters.limit));
+  if (filters.sort) search.set("sort", filters.sort);
   const qs = search.toString();
   return `/api/v1/mock-tests${qs ? `?${qs}` : ""}`;
 }
@@ -226,7 +262,14 @@ export function toPublicMockTest(raw: unknown): PublicMockTest {
         ? null
         : Number(item.duration_minutes),
     // The list DTO counts questions as `question_count`.
+    level: String(item.level ?? ""),
+    faculty: String(item.faculty ?? ""),
+    subject: String(item.subject ?? ""),
+    board: String(item.board ?? ""),
+    test_type: String(item.test_type ?? ""),
+    difficulty: String(item.difficulty ?? ""),
     question_count: Number(item.question_count ?? 0),
+    total_marks: Number(item.total_marks ?? item.question_count ?? 0),
     attempts: Number(item.attempts ?? 0),
     created_at: String(item.created_at ?? ""),
   };
@@ -239,6 +282,7 @@ export function toPublicMockTestQuestion(raw: unknown): MockTestQuestion {
   return {
     id: Number(question.id ?? 0),
     question_text: String(question.question_text ?? question.text ?? ""),
+    topic: String(question.topic ?? "").trim(),
     options: options.map((option) => {
       const value = (option ?? {}) as Record<string, unknown>;
       return {
@@ -310,6 +354,17 @@ function unwrapData(response: unknown): unknown {
 
 export const mockTestsApi = {
   // ─── Public (anonymous browsing) ──────────────────────────────────────────
+
+  /** Option lists and counts for the filter panel (published tests only). */
+  async getFacetOptions(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<FacetOptions> {
+    const res = await apiRequest<unknown>(
+      "/api/v1/mock-tests/facets",
+      options.signal ? { signal: options.signal } : undefined,
+    );
+    return parseFacetOptions((res as { data?: unknown })?.data ?? res);
+  },
 
   async listMockTests(
     filters: MockTestFilters = {},

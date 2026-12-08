@@ -28,6 +28,12 @@ import {
 } from "@/services/studyResourcesApi";
 import { STUDY_RESOURCE_TYPE_LABELS } from "@/components/studyResources/studyResourceCategories";
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
+import StudyResourceFacetFields, {
+  EMPTY_FACET_VALUES,
+  facetPatch,
+  facetValuesOf,
+  type FacetFormValues,
+} from "./StudyResourceFacetFields";
 import RichTextEditor from "@/components/shared/RichTextEditor";
 import {
   formatDuration,
@@ -75,6 +81,7 @@ interface EditForm {
   /** Video lectures only: authored as "m:ss" or plain seconds. */
   duration: string;
   is_published: boolean;
+  facets: FacetFormValues;
 }
 
 interface CreateForm {
@@ -85,6 +92,7 @@ interface CreateForm {
   description: string;
   duration: string;
   is_published: boolean;
+  facets: FacetFormValues;
 }
 
 const EMPTY_CREATE_FORM: CreateForm = {
@@ -95,6 +103,7 @@ const EMPTY_CREATE_FORM: CreateForm = {
   description: "",
   duration: "",
   is_published: true,
+  facets: EMPTY_FACET_VALUES,
 };
 
 export default function StudyResourcesSection() {
@@ -217,6 +226,18 @@ export default function StudyResourcesSection() {
         course: createForm.course,
         year: createForm.year,
         description: createForm.description,
+        facets: {
+          level: createForm.facets.level,
+          faculty: createForm.facets.faculty,
+          subject: createForm.facets.subject,
+          board: createForm.facets.board,
+          language: createForm.facets.language,
+          examType: createForm.facets.exam_type,
+          difficulty: createForm.facets.difficulty,
+          academicYear: createForm.facets.academic_year,
+          pages: Number(createForm.facets.pages) || null,
+          examMinutes: Number(createForm.facets.exam_minutes) || null,
+        },
         durationSeconds,
         isPublished: createIsVideo ? createForm.is_published : undefined,
       });
@@ -255,6 +276,7 @@ export default function StudyResourcesSection() {
           ? String(Math.round(resource.duration_seconds))
           : "",
       is_published: resource.is_published !== false,
+      facets: facetValuesOf(resource),
     });
   };
 
@@ -264,6 +286,12 @@ export default function StudyResourcesSection() {
   const editRule = getStudyResourceUploadRule(
     editForm?.resource_type ?? editTarget?.resource_type,
   );
+
+  const handleEditFacet = (field: keyof FacetFormValues, value: string) => {
+    setEditForm((prev) =>
+      prev ? { ...prev, facets: { ...prev.facets, [field]: value } } : prev,
+    );
+  };
 
   const handleEditField = (field: keyof EditForm, value: string | boolean) => {
     setEditForm((prev) => (prev ? { ...prev, [field]: value } : prev));
@@ -309,6 +337,7 @@ export default function StudyResourcesSection() {
     if (editForm.description !== (editTarget.description || "")) {
       payload.description = editForm.description;
     }
+    Object.assign(payload, facetPatch(editForm.facets, facetValuesOf(editTarget)));
     if (editIsVideo) {
       const current = editTarget.duration_seconds ?? null;
       if (durationSeconds !== current) payload.duration_seconds = durationSeconds;
@@ -549,6 +578,17 @@ export default function StudyResourcesSection() {
                     placeholder="e.g. 2081"
                   />
                 </div>
+                <StudyResourceFacetFields
+                  values={createForm.facets}
+                  onChange={(field, value) =>
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      facets: { ...prev.facets, [field]: value },
+                    }))
+                  }
+                  inputClass={inputClass}
+                  resourceType={createForm.resource_type}
+                />
                 {createIsVideo && (
                   <>
                     <div>
@@ -989,6 +1029,12 @@ export default function StudyResourcesSection() {
                     className={inputClass}
                   />
                 </div>
+                <StudyResourceFacetFields
+                  values={editForm.facets}
+                  onChange={handleEditFacet}
+                  inputClass={inputClass}
+                  resourceType={editForm.resource_type}
+                />
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-gray-600">
                     Description

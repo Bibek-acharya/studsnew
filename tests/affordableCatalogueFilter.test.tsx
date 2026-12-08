@@ -106,6 +106,7 @@ jest.mock("@/services/studyResourcesApi", () => ({
     //
     // It returns the SAME envelope the real normalizer accepts, so every behavioural
     // assertion below still exercises the page rather than the mock.
+    getFacetOptions: () => Promise.resolve({}),
     listStudyResourcesWithAccess: (p?: unknown) =>
       // Returns the NORMALIZED page, because that is what the real function returns —
       // `listStudyResources` hands back the raw envelope while
@@ -171,7 +172,12 @@ function tallyText(container: HTMLElement): string {
 }
 
 function checkbox(container: HTMLElement): HTMLInputElement | null {
-  return container.querySelector('aside input[type="checkbox"]');
+  // The panel also carries the catalogue facet checkboxes, so pick this one by
+  // its label rather than by being first.
+  const label = Array.from(container.querySelectorAll("aside label")).find(
+    (node) => node.textContent?.includes("Can unlock now"),
+  );
+  return label?.querySelector('input[type="checkbox"]') ?? null;
 }
 
 async function pressCheckbox(container: HTMLElement): Promise<void> {

@@ -37,6 +37,24 @@ describe("mockTestsApi public endpoints", () => {
     );
   });
 
+  test("the sort choice is sent, and total marks falls back to the question count", async () => {
+    mockedApiRequest.mockResolvedValue({
+      data: {
+        mock_tests: [
+          { id: 1, title: "A", question_count: 7, total_marks: 7 },
+          { id: 2, title: "B", question_count: 4 },
+        ],
+      },
+    });
+
+    const page = await mockTestsApi.listMockTests({ sort: "shortest" });
+
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/api/v1/mock-tests?sort=shortest",
+    );
+    expect(page.items.map((item) => item.total_marks)).toEqual([7, 4]);
+  });
+
   test("server-side list calls carry the ISR window", async () => {
     mockedApiRequest.mockResolvedValue({ data: { mock_tests: [] } });
 
@@ -181,6 +199,7 @@ describe("public DTOs never carry the answer key", () => {
     expect(mapped).toEqual({
       id: 11,
       question_text: "2 + 2?",
+      topic: "",
       options: [
         { id: 101, option_text: "3" },
         { id: 102, option_text: "4" },

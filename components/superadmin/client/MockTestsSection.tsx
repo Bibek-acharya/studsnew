@@ -13,6 +13,7 @@ import {
   mockTestsApi,
   type AdminMockTest,
 } from "@/services/mockTestsApi";
+import { DIFFICULTIES, FACULTIES, LEVELS } from "@/services/catalogFacets";
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
 import RichTextEditor from "@/components/shared/RichTextEditor";
 import MockTestQuestionEditor from "./mockTests/MockTestQuestionEditor";
@@ -286,6 +287,96 @@ export default function MockTestsSection() {
                     placeholder="e.g. 2082"
                     className={inputClass}
                   />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Level / Class
+                  </label>
+                  <select
+                    value={draft.level}
+                    onChange={(e) => setDraft({ ...draft, level: e.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="">Not set</option>
+                    {LEVELS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Faculty
+                  </label>
+                  <select
+                    value={draft.faculty}
+                    onChange={(e) => setDraft({ ...draft, faculty: e.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="">Not set</option>
+                    {FACULTIES.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={draft.subject}
+                    onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
+                    placeholder="e.g. Physics"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Board / University
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={draft.board}
+                    onChange={(e) => setDraft({ ...draft, board: e.target.value })}
+                    placeholder="e.g. NEB, TU"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Test type
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={draft.test_type}
+                    onChange={(e) => setDraft({ ...draft, test_type: e.target.value })}
+                    placeholder="e.g. Full length, Chapter"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Difficulty
+                  </label>
+                  <select
+                    value={draft.difficulty}
+                    onChange={(e) => setDraft({ ...draft, difficulty: e.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="">Not set</option>
+                    {DIFFICULTIES.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label

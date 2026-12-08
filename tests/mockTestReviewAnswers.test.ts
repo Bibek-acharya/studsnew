@@ -12,6 +12,7 @@ import type { MockTestQuestion } from "@/services/mockTestsApi";
 const question: MockTestQuestion = {
   id: 11,
   question_text: "What is 2 + 2?",
+  topic: "",
   options: [
     { id: 101, option_text: "3" },
     { id: 102, option_text: "4" },

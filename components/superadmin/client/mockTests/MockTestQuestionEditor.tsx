@@ -22,6 +22,7 @@ import {
   setCorrectOption,
   setOptionText,
   setQuestionExplanation,
+  setQuestionTopic,
   setQuestionText,
   type DraftQuestionError,
   type DraftTest,
@@ -226,6 +227,32 @@ export default function MockTestQuestionEditor({
                   <Plus size={13} /> Add option
                 </button>
               </fieldset>
+
+              <div className="mt-3">
+                <label
+                  className="mb-1 block text-xs font-medium text-gray-600"
+                  htmlFor={`topic-${question.clientId}`}
+                >
+                  Topic (optional, shown to students)
+                </label>
+                <input
+                  id={`topic-${question.clientId}`}
+                  type="text"
+                  maxLength={80}
+                  value={question.topic}
+                  onChange={(event) =>
+                    onChange(
+                      setQuestionTopic(
+                        draft,
+                        question.clientId,
+                        event.target.value,
+                      ),
+                    )
+                  }
+                  placeholder="e.g. Kinematics"
+                  className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500"
+                />
+              </div>
 
               <div className="mt-3">
                 <label

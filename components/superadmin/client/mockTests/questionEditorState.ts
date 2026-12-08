@@ -22,6 +22,7 @@ export interface DraftQuestion {
   id?: number;
   text: string;
   explanation: string;
+  topic: string;
   options: DraftOption[];
 }
 
@@ -33,6 +34,12 @@ export interface DraftTest {
   year: string;
   duration_minutes: number | null;
   is_published: boolean;
+  level: string;
+  faculty: string;
+  subject: string;
+  board: string;
+  test_type: string;
+  difficulty: string;
   questions: DraftQuestion[];
 }
 
@@ -64,6 +71,7 @@ export function createDraftQuestion(
     clientId: nextClientId("question"),
     text: "",
     explanation: "",
+    topic: "",
     // Start with two blank options and mark the first correct so a question is
     // never born invalid.
     options: [createDraftOption({ isCorrect: true }), createDraftOption()],
@@ -81,6 +89,12 @@ export function createDraftTest(
     year: "",
     duration_minutes: null,
     is_published: false,
+    level: "",
+    faculty: "",
+    subject: "",
+    board: "",
+    test_type: "",
+    difficulty: "",
     questions: [],
     ...overrides,
   };
@@ -99,11 +113,18 @@ export function draftFromAdminTest(test: AdminMockTest): DraftTest {
         ? null
         : Number(test.duration_minutes),
     is_published: test.is_published !== false,
+    level: test.level ?? "",
+    faculty: test.faculty ?? "",
+    subject: test.subject ?? "",
+    board: test.board ?? "",
+    test_type: test.test_type ?? "",
+    difficulty: test.difficulty ?? "",
     questions: (test.questions ?? []).map((question) => ({
       clientId: nextClientId("question"),
       id: question.id,
       text: question.question_text ?? "",
       explanation: question.explanation ?? "",
+      topic: question.topic ?? "",
       options: (question.options ?? []).map((option) =>
         createDraftOption({
           id: option.id,
@@ -263,6 +284,17 @@ export function setQuestionExplanation(
   }));
 }
 
+export function setQuestionTopic(
+  draft: DraftTest,
+  clientId: string,
+  topic: string,
+): DraftTest {
+  return mapQuestion(draft, clientId, (question) => ({
+    ...question,
+    topic,
+  }));
+}
+
 export function addOption(draft: DraftTest, clientId: string): DraftTest {
   return mapQuestion(draft, clientId, (question) => {
     if (question.options.length >= MAX_OPTIONS_PER_QUESTION) return question;
@@ -345,10 +377,17 @@ export function toPayload(draft: DraftTest): MockTestPayload {
     year: draft.year.trim(),
     duration_minutes: draft.duration_minutes,
     is_published: draft.is_published,
+    level: draft.level,
+    faculty: draft.faculty,
+    subject: draft.subject.trim(),
+    board: draft.board.trim(),
+    test_type: draft.test_type.trim(),
+    difficulty: draft.difficulty,
     questions: draft.questions.map<AdminMockTestQuestion>((question) => ({
       id: question.id,
       question_text: question.text.trim(),
       explanation: question.explanation,
+      topic: question.topic.trim(),
       options: question.options.map<AdminMockTestOption>((option) => ({
         id: option.id,
         option_text: option.text.trim(),

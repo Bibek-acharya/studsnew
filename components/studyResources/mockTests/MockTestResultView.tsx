@@ -57,10 +57,10 @@ export default function MockTestResultView({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-[18px] border border-[#E4E7F2] bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-blue">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2433F5]">
               Your result
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-gray-900 sm:text-3xl">
@@ -80,14 +80,14 @@ export default function MockTestResultView({
               aria-label="Score"
             >
               <div
-                className="h-full rounded-full bg-brand-blue transition-[width] duration-300 motion-reduce:transition-none"
+                className="h-full rounded-full bg-[#2433F5] transition-[width] duration-300 motion-reduce:transition-none"
                 style={{ width: `${percentage}%` }}
               />
             </div>
           </div>
           <div className="flex items-center gap-6">
             <div className="text-center">
-              <p className="text-4xl font-bold tabular-nums text-brand-blue">
+              <p className="text-4xl font-bold tabular-nums text-[#2433F5]">
                 {percentage}%
               </p>
               <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">
@@ -97,14 +97,14 @@ export default function MockTestResultView({
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/study-resources/mock-test"
-                className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-[#EEF0F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2433F5] focus-visible:ring-offset-2"
               >
                 All tests
               </Link>
               <button
                 type="button"
                 onClick={onRetake}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-blue px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2433F5] focus-visible:ring-offset-2"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Retake
@@ -128,7 +128,7 @@ export default function MockTestResultView({
           return (
             <article
               key={question.id}
-              className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+              className="rounded-[18px] border border-[#E4E7F2] bg-white p-5 shadow-sm sm:p-6"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -190,8 +190,8 @@ export default function MockTestResultView({
                   )}
 
                   {item?.explanation?.trim() && (
-                    <div className="mt-4 rounded-xl border border-cyan-100 bg-cyan-50/50 p-4">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">
+                    <div className="mt-4 rounded-xl border border-[#C9CEFF] bg-[#F6F7FF] p-4">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2433F5]">
                         Explanation
                       </p>
                       <RichText

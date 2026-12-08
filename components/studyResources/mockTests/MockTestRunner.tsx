@@ -1,10 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowRight,
+  Bookmark,
   Calendar,
+  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -12,6 +21,7 @@ import {
   Loader2,
   LockKeyhole,
   LogIn,
+  Timer,
   Users,
 } from "lucide-react";
 import RichText from "@/components/RichText";
@@ -24,6 +34,14 @@ import {
 } from "@/services/mockTestsApi";
 import MockTestQuestionCard from "./MockTestQuestionCard";
 import MockTestResultView from "./MockTestResultView";
+
+/** "75:00", "9:05": minutes may pass 59 because a test can run for hours. */
+function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 interface MockTestRunnerProps {
   testId: number;
@@ -40,7 +58,7 @@ function MetaChip({
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 ring-1 ring-gray-200">
-      <Icon className="h-3.5 w-3.5 text-cyan-600" aria-hidden="true" />
+      <Icon className="h-3.5 w-3.5 text-[#2433F5]" aria-hidden="true" />
       {children}
     </span>
   );
@@ -64,6 +82,11 @@ export default function MockTestRunner({
   const [result, setResult] = useState<MockTestAttemptResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // The paper opens on a start panel; the clock runs only once it is dismissed.
+  const [started, setStarted] = useState(false);
+  const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
   const loadTest = useCallback(async () => {
     setLoading(true);
@@ -116,8 +139,27 @@ export default function MockTestRunner({
     setSelected((prev) => ({ ...prev, [questionId]: optionId }));
   };
 
-  const handleSubmit = async () => {
-    if (!test || !user || !allAnswered) return;
+  const handleClear = (questionId: number) => {
+    setSelected((prev) => {
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  };
+
+  const handleToggleFlag = (questionId: number) => {
+    setFlagged((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
+  };
+
+  /**
+   * Sends what is answered. A manual submit still waits for every question, as
+   * before; only the timer passes `partial`, because when time is up the
+   * student gets a score for what they did rather than losing the attempt.
+   */
+  const submitAnswers = async (partial: boolean) => {
+    if (!test || !user || submitting) return;
+    if (!partial && !allAnswered) return;
+    if (answeredCount === 0) return;
     const answers: MockTestAnswer[] = questions
       .map((question) => ({
         question_id: question.id,
@@ -141,7 +183,42 @@ export default function MockTestRunner({
     }
   };
 
+  const handleSubmit = () => submitAnswers(timeUp);
+
+  // The timer reads the latest submit through a ref so its interval never
+  // restarts (and never drifts) when an answer changes.
+  const submitRef = useRef(submitAnswers);
+  useEffect(() => {
+    submitRef.current = submitAnswers;
+  });
+
+  // Derived, not stored: time is up exactly when a started clock reaches zero.
+  const timeUp = started && secondsLeft !== null && secondsLeft <= 0;
+  const running = started && !result && secondsLeft !== null && !timeUp;
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => {
+      setSecondsLeft((current) => (current === null ? null : current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  useEffect(() => {
+    if (!started || result || secondsLeft === null || secondsLeft > 0) return;
+    void submitRef.current(true);
+  }, [started, result, secondsLeft]);
+
+  const handleStart = () => {
+    const minutes = Number(test?.duration_minutes) || 0;
+    setSecondsLeft(minutes > 0 ? minutes * 60 : null);
+    setStarted(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleRetake = () => {
+    setStarted(false);
+    setFlagged({});
+    setSecondsLeft(null);
     setSelected({});
     setResult(null);
     setSubmitError(null);
@@ -155,8 +232,8 @@ export default function MockTestRunner({
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-gray-50">
-        <Loader2 size={28} className="animate-spin text-brand-blue" />
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#F6F7FB]">
+        <Loader2 size={28} className="animate-spin text-[#2433F5]" />
         <span className="sr-only">Loading mock test</span>
       </div>
     );
@@ -164,7 +241,7 @@ export default function MockTestRunner({
 
   if (loadError || !test) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-gray-50 px-4">
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#F6F7FB] px-4">
         <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center">
           <h1 className="text-lg font-bold text-gray-900">
             This mock test is not available
@@ -175,17 +252,114 @@ export default function MockTestRunner({
           <div className="mt-6 flex justify-center gap-2.5">
             <Link
               href="/study-resources/mock-test"
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              className="min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-[#EEF0F8]"
             >
               All mock tests
             </Link>
             <button
               type="button"
               onClick={loadTest}
-              className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+              className="rounded-[10px] bg-[#2433F5] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1726C4]"
             >
               Try again
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!result && !started) {
+    const minutes = Number(test.duration_minutes) || 0;
+    const rules = [
+      "Move between questions freely and mark any for review to come back to later.",
+      minutes > 0
+        ? `The timer starts when you begin. If it runs out, what you have answered is submitted for you${
+            user ? "" : " once you are signed in"
+          }.`
+        : "This test is self-paced, so there is no timer.",
+      "Each correct answer is worth one mark. Wrong answers lose nothing.",
+      "Sign in to submit. You then get your score and an explanation for every question.",
+    ];
+    return (
+      <div className="min-h-[70vh] bg-[#F6F7FB] py-10 text-[#0B1035]">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pb-16">
+          <Link
+            href="/study-resources/mock-test"
+            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-[#2433F5] no-underline"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            Back to mock tests
+          </Link>
+          <div className="flex flex-col gap-6 rounded-[18px] border border-[#E4E7F2] bg-white p-6 sm:p-8">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#ECEEFF] text-[#2433F5]">
+                <ClipboardList className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-xs font-bold uppercase tracking-[0.06em] text-[#2433F5]">
+                  {[test.course, test.year].filter(Boolean).join(" · ") ||
+                    "Mock test"}
+                </span>
+                <h1 className="m-0 text-2xl font-bold leading-[1.2] text-gray-900 sm:text-[28px]">
+                  {test.title}
+                </h1>
+              </div>
+            </div>
+
+            <dl className="m-0 grid grid-cols-3 gap-3">
+              {[
+                { label: "Questions", value: questions.length },
+                { label: "Minutes", value: minutes > 0 ? minutes : "—" },
+                { label: "Marks", value: test.total_marks || questions.length },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex flex-col rounded-xl bg-[#F6F7FB] px-4 py-3.5"
+                >
+                  <dd className="m-0 order-1 text-2xl font-bold">{stat.value}</dd>
+                  <dt className="order-2 text-[13px] text-[#5B6178]">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+
+            {test.description?.trim() && (
+              <div className="text-sm leading-6 text-[#5B6178]">
+                <RichText html={test.description} variant="sm" />
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3">
+              <h2 className="m-0 text-[17px] font-semibold">Before you start</h2>
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-[15px] leading-normal text-[#2E3450]">
+                {rules.map((rule) => (
+                  <li key={rule} className="flex gap-2.5">
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]"
+                      aria-hidden="true"
+                    />
+                    {rule}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {questions.length === 0 ? (
+              <p className="m-0 rounded-xl border border-dashed border-[#CDD2E4] p-6 text-center text-sm text-[#5B6178]">
+                This test has no questions yet. Please check back later.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStart}
+                className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl border-0 bg-[#2433F5] text-base font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+              >
+                Start test
+                <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -197,16 +371,16 @@ export default function MockTestRunner({
 
   return (
     <div
-      className={`min-h-[70vh] py-8 ${result ? "bg-white" : "bg-gray-50"}`}
+      className={`min-h-[70vh] py-8 ${result ? "bg-white" : "bg-[#F6F7FB]"}`}
     >
       <div
         className={`mx-auto w-full px-4 pb-16 ${
-          result ? "max-w-7xl" : "max-w-4xl"
+          result ? "max-w-7xl" : "max-w-[760px]"
         }`}
       >
         <Link
           href="/study-resources/mock-test"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-blue transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+          className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2433F5] no-underline transition-colors hover:text-[#1726C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2433F5] focus-visible:ring-offset-2"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           All mock tests
@@ -247,14 +421,32 @@ export default function MockTestRunner({
               )}
             </header>
 
-            <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
-              <div className="flex items-center justify-between gap-3 text-sm font-semibold text-gray-700">
+            <div className="mb-4 rounded-[18px] border border-[#E4E7F2] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-gray-700">
                 <span>
                   Question {Math.min(currentIndex + 1, questions.length)} of{" "}
                   {questions.length}
                 </span>
-                <span className="text-gray-500">
-                  {answeredCount}/{questions.length} answered
+                <span className="flex items-center gap-3">
+                  <span className="text-gray-500">
+                    {answeredCount}/{questions.length} answered
+                  </span>
+                  {secondsLeft !== null && (
+                    <span
+                      role="timer"
+                      aria-label="Time left"
+                      className={`inline-flex h-10 items-center gap-2 rounded-[10px] px-3.5 text-base font-bold tabular-nums ${
+                        secondsLeft <= 60
+                          ? "bg-[#FDECEC] text-[#B91C1C]"
+                          : secondsLeft <= 300
+                            ? "bg-[#FEF3C7] text-[#92400E]"
+                            : "bg-[#ECEEFF] text-[#2433F5]"
+                      }`}
+                    >
+                      <Timer className="h-4 w-4" aria-hidden="true" />
+                      {formatClock(secondsLeft)}
+                    </span>
+                  )}
                 </span>
               </div>
               <div
@@ -266,7 +458,7 @@ export default function MockTestRunner({
                 aria-label="Questions answered"
               >
                 <div
-                  className="h-full rounded-full bg-cyan-500 transition-[width] duration-300 motion-reduce:transition-none"
+                  className="h-full rounded-full bg-[#2433F5] transition-[width] duration-300 motion-reduce:transition-none"
                   style={{
                     width: `${
                       questions.length
@@ -289,12 +481,16 @@ export default function MockTestRunner({
                         aria-current={isCurrent ? "true" : undefined}
                         aria-label={`Question ${index + 1}${
                           isAnswered ? ", answered" : ", not answered"
-                        }`}
-                        className={`h-8 w-8 rounded-lg text-xs font-bold transition-colors ${
+                        }${flagged[question.id] ? ", marked for review" : ""}`}
+                        className={`relative h-8 w-8 rounded-lg text-xs font-bold transition-colors ${
+                          flagged[question.id]
+                            ? "ring-2 ring-[#F59E0B] ring-offset-1"
+                            : ""
+                        } ${
                           isCurrent
-                            ? "bg-brand-blue text-white"
+                            ? "bg-[#2433F5] text-white"
                             : isAnswered
-                              ? "bg-cyan-100 text-cyan-800 hover:bg-cyan-200"
+                              ? "bg-[#ECEEFF] text-[#2433F5] hover:bg-[#C9CEFF]"
                               : "bg-gray-100 text-gray-500 hover:bg-gray-200"
                         }`}
                       >
@@ -307,7 +503,7 @@ export default function MockTestRunner({
             </div>
 
             {questions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+              <div className="rounded-[18px] border border-dashed border-[#CDD2E4] bg-white p-10 text-center text-sm text-gray-500">
                 This test has no questions yet. Please check back later.
               </div>
             ) : (
@@ -321,6 +517,36 @@ export default function MockTestRunner({
                   }
                 />
 
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFlag(currentQuestion.id)}
+                    aria-pressed={Boolean(flagged[currentQuestion.id])}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border px-4 text-sm font-semibold transition-colors ${
+                      flagged[currentQuestion.id]
+                        ? "border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]"
+                        : "border-[#CDD2E4] bg-white text-[#0B1035] hover:bg-[#EEF0F8]"
+                    }`}
+                  >
+                    <Bookmark
+                      className="h-4 w-4"
+                      fill={flagged[currentQuestion.id] ? "currentColor" : "none"}
+                      aria-hidden="true"
+                    />
+                    {flagged[currentQuestion.id]
+                      ? "Marked for review"
+                      : "Mark for review"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleClear(currentQuestion.id)}
+                    disabled={!selected[currentQuestion.id]}
+                    className="min-h-11 border-0 bg-transparent px-2.5 text-sm font-semibold text-[#5B6178] underline disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Clear answer
+                  </button>
+                </div>
+
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <button
                     type="button"
@@ -328,7 +554,7 @@ export default function MockTestRunner({
                       setCurrentIndex((index) => Math.max(0, index - 1))
                     }
                     disabled={currentIndex === 0}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-[#EEF0F8] disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     Previous
@@ -341,7 +567,7 @@ export default function MockTestRunner({
                       )
                     }
                     disabled={currentIndex >= questions.length - 1}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-[#EEF0F8] disabled:opacity-40"
                   >
                     Next
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -351,9 +577,21 @@ export default function MockTestRunner({
             )}
 
             <section
-              className="mt-6 rounded-2xl border border-gray-200 bg-white p-5"
+              className="mt-6 rounded-[18px] border border-[#E4E7F2] bg-white p-5"
               aria-label="Submit your answers"
             >
+              {timeUp && !submitting && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-lg border border-[#F59E0B] bg-[#FEF3C7] px-3 py-2 text-sm font-medium text-[#92400E]"
+                >
+                  {user
+                    ? answeredCount > 0
+                      ? "Time is up. Submitting what you have answered."
+                      : "Time is up, and no questions were answered."
+                    : "Time is up. Log in to submit what you have answered."}
+                </p>
+              )}
               {user ? (
                 <>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -372,8 +610,8 @@ export default function MockTestRunner({
                     <button
                       type="button"
                       onClick={handleSubmit}
-                      disabled={!allAnswered || submitting}
-                      className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-blue px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={(!allAnswered && !timeUp) || submitting}
+                      className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1726C4] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {submitting && (
                         <Loader2 size={14} className="animate-spin" />
@@ -395,7 +633,7 @@ export default function MockTestRunner({
                   <div>
                     <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
                       <LockKeyhole
-                        className="h-4 w-4 text-cyan-600"
+                        className="h-4 w-4 text-[#2433F5]"
                         aria-hidden="true"
                       />
                       Log in to submit
@@ -408,7 +646,7 @@ export default function MockTestRunner({
                   </div>
                   <Link
                     href={loginHref}
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-blue px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+                    className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2433F5] focus-visible:ring-offset-2"
                   >
                     <LogIn className="h-4 w-4" aria-hidden="true" />
                     Log in to submit

@@ -117,6 +117,9 @@ jest.mock("@/services/studyResourcesApi", () => ({
       params?: unknown,
       options?: { signal?: AbortSignal },
     ) => stubNormalizedPage(params, options),
+    // The panel's option lists come from their own endpoint; an empty answer
+    // leaves the fixed vocabularies, which is all these tests need.
+    getFacetOptions: () => Promise.resolve({}),
   },
   isVideoStudyResourceType: () => false,
   getStudyResourceStreamUrl: (id: number) => `/stream/${id}`,

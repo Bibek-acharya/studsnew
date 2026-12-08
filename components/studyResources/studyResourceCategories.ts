@@ -1,3 +1,4 @@
+import type { FacetSelection } from "@/services/catalogFacets";
 import type { StudyResourceFilters } from "@/services/studyResourcesApi";
 import {
   STUDY_RESOURCE_API_TYPES,
@@ -41,6 +42,11 @@ export interface StudyResourceCategory {
   label: string;
   href: string;
   description: string;
+  /**
+   * Longer line under the collection page's own heading, where the design says
+   * more than the short landing-card copy. Falls back to `description`.
+   */
+  pageDescription?: string;
   apiType: ApiStudyResourceType | null;
   /** Kept for metadata/robots only; the cards do not render a status badge. */
   status: StudyResourceCategoryStatus;
@@ -56,6 +62,8 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/study-notes",
     description:
       "Clear, course-wise notes that turn dense syllabus topics into easier revision.",
+    pageDescription:
+      "Clear, course-wise notes for every class and faculty, from Grade 10 (SEE) to PhD.",
     apiType: "study-notes",
     status: "available",
     render: "resources",
@@ -67,6 +75,8 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/past-questions",
     description:
       "Practice with previous exam papers and recognize the questions that repeat.",
+    pageDescription:
+      "Previous board, university and school exam papers, from SEE to PhD entrance exams.",
     apiType: "past-questions",
     status: "available",
     render: "resources",
@@ -78,6 +88,8 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/model-questions",
     description:
       "Exam-style practice sets designed to test concepts and improve timing.",
+    pageDescription:
+      "Exam-style practice sets for every level and faculty to test concepts and improve timing.",
     apiType: "model-questions",
     status: "available",
     render: "resources",
@@ -89,6 +101,8 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/syllabus",
     description:
       "Find official course outlines and focus your preparation on every topic.",
+    pageDescription:
+      "Official course outlines from NEB and Nepal’s universities, for every class and faculty.",
     apiType: "syllabus",
     status: "available",
     render: "resources",
@@ -209,6 +223,9 @@ export interface StudyResourceQueryInput {
   query?: string;
   course?: string;
   year?: string;
+  facets?: FacetSelection;
+  date?: string;
+  sort?: string;
   page: number;
   limit?: number;
 }
@@ -219,6 +236,9 @@ export function buildStudyResourceFilters({
   query,
   course,
   year,
+  facets,
+  date,
+  sort,
   page,
   limit = 20,
 }: StudyResourceQueryInput): StudyResourceFilters {
@@ -227,6 +247,9 @@ export function buildStudyResourceFilters({
     type: resolveStudyResourceType(lockedType, selectedType),
     course: course?.trim() || undefined,
     year: year?.trim() || undefined,
+    facets,
+    date: date || undefined,
+    sort: sort || undefined,
     page,
     limit,
   };

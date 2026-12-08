@@ -15,6 +15,12 @@ import {
   STUDY_RESOURCE_VIDEO_TYPE,
   isVideoStudyResourceType,
 } from "./studyResourceTypes";
+import {
+  appendFacetParams,
+  parseFacetOptions,
+  type FacetOptions,
+  type FacetSelection,
+} from "./catalogFacets";
 
 export interface StudyResource {
   id: number;
@@ -35,6 +41,19 @@ export interface StudyResource {
   duration_seconds?: number | null;
   /** Video lectures only: play counter. */
   views?: number;
+  /** Catalogue facets; empty or absent means the resource is not tagged. */
+  level?: string;
+  faculty?: string;
+  subject?: string;
+  board?: string;
+  language?: string;
+  exam_type?: string;
+  difficulty?: string;
+  academic_year?: string;
+  /** Document length in pages, 0/absent when unknown. */
+  pages?: number;
+  /** Suggested time for a model paper, in minutes. */
+  exam_minutes?: number;
   /**
    * Per-resource coin state, present only while the gate is on.
    *
@@ -70,6 +89,12 @@ export interface StudyResourceFilters {
   type?: string;
   course?: string;
   year?: string;
+  /** Multi-value narrowing: OR within a facet, AND across facets. */
+  facets?: FacetSelection;
+  /** Uploaded within: "week" | "month" | "3months" | "year". */
+  date?: string;
+  /** "newest" | "popular" | "pages" | "exam_year" | "subject" | "shortest" | "updated". */
+  sort?: string;
   page?: number;
   limit?: number;
 }
@@ -139,10 +164,54 @@ export interface StudyResourceUploadInput {
   course?: string;
   year?: string;
   description?: string;
+  /** Optional catalogue facets, sent as plain form fields. */
+  facets?: StudyResourceFacetInput;
   /** Video lectures only. */
   durationSeconds?: number | null;
   /** Video lectures only; omitted for documents (implicitly published). */
   isPublished?: boolean;
+}
+
+/** Facet fields an upload or an edit can carry. Empty values are omitted. */
+export interface StudyResourceFacetInput {
+  level?: string;
+  faculty?: string;
+  subject?: string;
+  board?: string;
+  language?: string;
+  examType?: string;
+  difficulty?: string;
+  academicYear?: string;
+  pages?: number | null;
+  examMinutes?: number | null;
+}
+
+function appendStudyResourceFacets(
+  form: FormData,
+  facets: StudyResourceFacetInput | undefined,
+): void {
+  if (!facets) return;
+  const text: Array<[string, string | undefined]> = [
+    ["level", facets.level],
+    ["faculty", facets.faculty],
+    ["subject", facets.subject],
+    ["board", facets.board],
+    ["language", facets.language],
+    ["exam_type", facets.examType],
+    ["difficulty", facets.difficulty],
+    ["academic_year", facets.academicYear],
+  ];
+  text.forEach(([name, value]) => {
+    if (value?.trim()) form.append(name, value.trim());
+  });
+  const counts: Array<[string, number | null | undefined]> = [
+    ["pages", facets.pages],
+    ["exam_minutes", facets.examMinutes],
+  ];
+  counts.forEach(([name, value]) => {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) form.append(name, String(Math.round(n)));
+  });
 }
 
 /**
@@ -161,6 +230,7 @@ export function buildStudyResourceUploadFormData(
   if (input.description?.trim()) {
     form.append("description", input.description.trim());
   }
+  appendStudyResourceFacets(form, input.facets);
   if (isVideoStudyResourceType(input.type)) {
     const seconds = Number(input.durationSeconds);
     if (Number.isFinite(seconds) && seconds > 0) {
@@ -191,6 +261,9 @@ function buildStudyResourceQuery(
   if (params.type) search.set("type", params.type);
   if (params.course) search.set("course", params.course);
   if (params.year) search.set("year", params.year);
+  appendFacetParams(search, params.facets);
+  if (params.date) search.set("date", params.date);
+  if (params.sort) search.set("sort", params.sort);
   if (params.page) search.set("page", String(params.page));
   if (params.limit) search.set("limit", String(params.limit));
   const qs = search.toString();
@@ -530,6 +603,29 @@ export const studyResourcesApi = {
     return normalizeStudyResourceList(response);
   },
 
+  /**
+   * The filter panel's option lists and counts for one collection (or every
+   * collection when `type` is omitted). Public, and independent of the list so
+   * a signed-in student gets the same options as a visitor.
+   */
+  async getFacetOptions(
+    type?: string,
+    options: { signal?: AbortSignal; revalidate?: number } = {},
+  ): Promise<FacetOptions> {
+    const qs = type ? `?type=${encodeURIComponent(type)}` : "";
+    const init: RequestInit = {};
+    if (options.signal) init.signal = options.signal;
+    if (options.revalidate !== undefined) {
+      init.next = { revalidate: options.revalidate };
+    }
+    const res = await apiRequest<unknown>(
+      `/api/v1/study-resources/facets${qs}`,
+      init,
+    );
+    const payload = res as { data?: unknown };
+    return parseFacetOptions(payload?.data ?? res);
+  },
+
   async getStudyResource(id: number | string): Promise<StudyResource> {
     const res = await apiRequest<unknown>(`/api/v1/study-resources/${id}`);
     const payload = res as { data?: StudyResource } | StudyResource;
@@ -615,6 +711,16 @@ export const studyResourcesApi = {
         | "course"
         | "year"
         | "description"
+        | "level"
+        | "faculty"
+        | "subject"
+        | "board"
+        | "language"
+        | "exam_type"
+        | "difficulty"
+        | "academic_year"
+        | "pages"
+        | "exam_minutes"
         // Video lectures: publish state and runtime.
         | "is_published"
         | "duration_seconds"

@@ -10,6 +10,8 @@ interface MockTestQuestionCardProps {
   index: number;
   selectedOptionId: number | null;
   onSelect: (optionId: number) => void;
+  /** Marks each question carries; shown beside the number. */
+  marks?: number;
 }
 
 export default function MockTestQuestionCard({
@@ -17,18 +19,29 @@ export default function MockTestQuestionCard({
   index,
   selectedOptionId,
   onSelect,
+  marks = 1,
 }: MockTestQuestionCardProps) {
   const name = `question-${question.id}`;
 
   return (
-    <fieldset className="rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_18px_45px_-38px_rgba(15,23,42,0.55)] sm:p-6">
+    <fieldset className="rounded-[18px] border border-[#E4E7F2] bg-white p-5 shadow-[0_18px_45px_-38px_rgba(15,23,42,0.55)] sm:p-6">
       <legend className="sr-only">
         Question {index + 1} of the questions in this test
       </legend>
 
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-600">
-        Question {index + 1}
-      </p>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <p className="m-0 text-sm font-semibold text-[#5B6178]">
+          Question {index + 1}
+        </p>
+        {question.topic && (
+          <span className="rounded-full bg-[#ECEEFF] px-2.5 py-1 text-xs font-semibold text-[#2433F5]">
+            {question.topic}
+          </span>
+        )}
+        <span className="ml-auto text-[13px] text-[#5B6178]">
+          {marks} {marks === 1 ? "mark" : "marks"}
+        </span>
+      </div>
       <p className="mt-2 text-lg font-bold leading-relaxed tracking-[-0.02em] text-gray-900">
         {question.question_text}
       </p>
@@ -43,8 +56,8 @@ export default function MockTestQuestionCard({
               htmlFor={inputId}
               className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ${
                 checked
-                  ? "border-brand-blue bg-blue-50/70 ring-1 ring-brand-blue/20"
-                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                  ? "border-[#2433F5] bg-[#ECEEFF] ring-1 ring-[#2433F5]/20"
+                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-[#EEF0F8]"
               }`}
             >
               <input
@@ -60,7 +73,7 @@ export default function MockTestQuestionCard({
                 aria-hidden="true"
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                   checked
-                    ? "bg-brand-blue text-white"
+                    ? "bg-[#2433F5] text-white"
                     : "bg-gray-100 text-gray-500"
                 }`}
               >

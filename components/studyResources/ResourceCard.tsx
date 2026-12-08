@@ -111,8 +111,8 @@ function CardBody({
     <>
       <div className="mb-4 flex items-start justify-between gap-3">
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${
-            isVideo ? "bg-rose-50 text-rose-500" : "bg-blue-50 text-brand-blue"
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
+            isVideo ? "bg-rose-50 text-rose-500" : "bg-[#ECEEFF] text-[#2433F5]"
           }`}
         >
           {isVideo ? (
@@ -131,7 +131,7 @@ function CardBody({
         </div>
       </div>
 
-      <h3 className="mb-2 text-base font-semibold text-gray-900">{resource.title}</h3>
+      <h3 className="mb-2 text-base font-semibold leading-[1.35] text-[#0B1035]">{resource.title}</h3>
       <p className="mb-4 line-clamp-2 min-h-[40px] text-[13px] leading-relaxed text-gray-500">
         {stripHtml(resource.description) || "—"}
       </p>
@@ -140,7 +140,7 @@ function CardBody({
         className={`flex flex-wrap items-center gap-3 text-xs text-gray-500 ${
           variant === "video"
             ? "mt-auto border-t border-gray-100 pt-3"
-            : "border-b border-gray-200 pb-4"
+            : "border-b border-[#E4E7F2] pb-4"
         }`}
       >
         {resource.course && <span className="truncate">{resource.course}</span>}
@@ -218,7 +218,7 @@ function CardBody({
 /** The document catalogue tile: an `<article>` with an action in its footer. */
 function DocumentResourceCard(props: ResourceCardProps) {
   return (
-    <article className="min-w-0 rounded-md border border-gray-200 bg-white p-4">
+    <article className="min-w-0 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
       <CardBody
         resource={props.resource}
         variant="document"
