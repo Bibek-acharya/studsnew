@@ -125,13 +125,15 @@ describe("study resources landing", () => {
     });
   });
 
-  test("the content column is the site width with no horizontal padding", () => {
+  test("the content column is the site width, padded on phones and flush at full width", () => {
     const html = renderLanding();
     const containers = [...html.matchAll(/class="([^"]*max-w-350[^"]*)"/g)];
 
     expect(containers.length).toBeGreaterThan(0);
     containers.forEach(([, classes]) => {
-      expect(classes).not.toMatch(/\bpx-\d/);
+      // Phones get a gutter (the design pads 16px); it is dropped at xl.
+      expect(classes).toMatch(/(^|\s)px-4(\s|$)/);
+      expect(classes).toContain("xl:px-0");
       expect(classes).not.toContain("max-w-[1200px]");
     });
   });

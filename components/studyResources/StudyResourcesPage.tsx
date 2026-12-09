@@ -787,7 +787,7 @@ export default function StudyResourcesPage({
           {/* Mobile/tablet filter drawer: the same panel, lifted into a sheet */}
           {showMobileFilters && (
             <div
-              className="fixed inset-0 z-50 lg:hidden"
+              className="fixed inset-0 z-[170] lg:hidden"
               onClick={() => setShowMobileFilters(false)}
             >
               <div className="absolute inset-0 bg-black/50" />

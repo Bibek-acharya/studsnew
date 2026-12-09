@@ -38,7 +38,7 @@ export default function StudyResourcesHeroSearch() {
     >
       <label
         htmlFor="study-resources-hero-query"
-        className="flex min-w-0 flex-[1_1_220px] items-center gap-2.5 pl-2.5 text-[#5B6178]"
+        className="flex min-w-0 flex-[1_1_100%] sm:flex-[1_1_220px] items-center gap-2.5 pl-2.5 text-[#5B6178]"
       >
         <Search width={18} height={18} aria-hidden="true" />
         <span className="sr-only">Subject or keyword</span>
@@ -55,7 +55,7 @@ export default function StudyResourcesHeroSearch() {
         aria-label="Collection"
         value={collection}
         onChange={(event) => setCollection(event.target.value)}
-        className="h-11 border-0 border-l border-[#E4E7F2] bg-white px-3 text-sm text-[#0B1035] outline-none"
+        className="h-11 min-w-0 flex-1 border-0 border-t border-[#E4E7F2] bg-white px-3 sm:flex-none sm:border-l sm:border-t-0 text-sm text-[#0B1035] outline-none"
       >
         <option value="">All resources</option>
         {STUDY_RESOURCE_CATEGORIES.map((category) => (
@@ -66,7 +66,7 @@ export default function StudyResourcesHeroSearch() {
       </select>
       <button
         type="submit"
-        className="h-12 rounded-[10px] bg-[#2433F5] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+        className="h-12 flex-none rounded-[10px] bg-[#2433F5] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
       >
         Search
       </button>

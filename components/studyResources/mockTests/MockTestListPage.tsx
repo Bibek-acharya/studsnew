@@ -341,6 +341,8 @@ export default function MockTestListPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const showEmpty = !loading && !error && tests.length === 0;
 
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
   const resetFilters = () => {
     setSearchInput("");
     setSearchQuery("");
@@ -528,20 +530,61 @@ export default function MockTestListPage({
       </section>
 
       <div className="mx-auto flex w-full max-w-350 flex-col gap-6 px-4 pb-14 pt-7 sm:px-0 lg:flex-row lg:items-start lg:gap-6">
-        <aside aria-label="Filters" className="w-full shrink-0 lg:w-75">
+        <aside
+          aria-label="Filters"
+          className="hidden w-full shrink-0 lg:block lg:w-75"
+        >
           {filters}
         </aside>
+
+        {showMobileFilters && (
+          <div
+            className="fixed inset-0 z-[170] lg:hidden"
+            onClick={() => setShowMobileFilters(false)}
+          >
+            <div className="absolute inset-0 bg-[#0B1035]/45" />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filters"
+              className="absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto rounded-t-[20px] bg-white shadow-[0_-10px_40px_rgba(11,16,53,0.2)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-center pt-2">
+                <span className="h-1 w-10 rounded-sm bg-[#CDD2E4]" />
+              </div>
+              {filters}
+              <div className="sticky bottom-0 border-t border-[#E4E7F2] bg-white p-3">
+                <button
+                  type="button"
+                  onClick={() => setShowMobileFilters(false)}
+                  className="h-12 w-full rounded-[10px] border-0 bg-[#2433F5] text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                >
+                  Show {total} {total === 1 ? "result" : "results"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <section aria-label="Mock test list" className="min-w-0 flex-1">
           {!loading && !error && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="m-0 text-[15px] text-[#5B6178]" aria-live="polite">
+              <p className="m-0 w-full text-[15px] text-[#5B6178] lg:w-auto" aria-live="polite">
                 <strong className="text-[#0B1035]">
                   {total} {total === 1 ? "mock test" : "mock tests"}
                 </strong>{" "}
                 match your filters
               </p>
-              <label className="flex items-center gap-2 text-sm text-[#5B6178]">
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters(true)}
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#CDD2E4] bg-white px-4 text-sm font-semibold text-[#0B1035] transition-colors hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5] lg:hidden"
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                Filters
+              </button>
+              <label className="flex flex-1 items-center gap-2 text-sm text-[#5B6178] lg:flex-none">
                 Sort by
                 <select
                   value={sort}

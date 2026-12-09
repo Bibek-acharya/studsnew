@@ -80,7 +80,7 @@ function SectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-[26px] font-bold leading-[1.25] text-[#0B1035]">
+        <h2 className="m-0 text-[22px] font-bold leading-[1.25] md:text-[26px] text-[#0B1035]">
           {title}
         </h2>
         <p className="m-0 text-[15px] text-[#5B6178]">{description}</p>
@@ -108,17 +108,17 @@ export default function StudyResourcesLanding({
     <div className="min-h-screen bg-[#F6F7FB] text-[#0B1035]">
       {/* Hero */}
       <section className="border-b border-[#E4E7F2] bg-[#EEF0FF]">
-        <div className="mx-auto flex w-full max-w-350 flex-wrap items-center gap-12 pb-16 pt-14">
-          <div className="flex min-w-0 flex-[1_1_460px] flex-col items-start gap-[22px]">
+        <div className="mx-auto flex w-full max-w-350 flex-wrap items-center gap-7 px-4 pb-10 pt-7 sm:px-6 md:gap-12 md:pb-16 md:pt-14 xl:px-0">
+          <div className="flex min-w-0 flex-[1_1_300px] md:flex-[1_1_460px] flex-col items-start gap-[22px]">
             <span className="self-start rounded-full border border-[#C9CEFF] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#2433F5]">
               Your all-in-one study hub
             </span>
-            <h1 className="m-0 text-[40px] font-bold leading-[1.08] tracking-[-0.025em] text-[#0B1035] sm:text-[56px]">
+            <h1 className="m-0 text-[38px] font-bold leading-[1.08] tracking-[-0.025em] text-[#0B1035] sm:text-[56px]">
               Study Smarter,
               <br />
               <span className="text-[#2433F5]">Score Higher</span>
             </h1>
-            <p className="m-0 text-lg leading-normal text-[#5B6178]">
+            <p className="m-0 text-base leading-normal text-[#5B6178] md:text-lg">
               Notes. Past papers. Study guides. Quizzes.
             </p>
 
@@ -145,11 +145,11 @@ export default function StudyResourcesLanding({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-[1_1_400px] justify-center">
-            <div className="relative flex h-[540px] w-full max-w-[480px] items-end justify-center">
+          <div className="flex min-w-0 flex-[1_1_300px] justify-center md:flex-[1_1_400px]">
+            <div className="relative flex h-[400px] w-full max-w-[358px] md:h-[540px] md:max-w-[480px] items-end justify-center">
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-[70px] -ml-[210px] h-[420px] w-[420px] max-w-full rounded-full bg-[#D5DAFF]"
+                className="absolute left-1/2 top-14 -ml-40 h-80 w-80 md:top-[70px] md:-ml-[210px] md:h-[420px] md:w-[420px] max-w-full rounded-full bg-[#D5DAFF]"
               />
               <Image
                 src="/study-resources/hero-student.png"
@@ -157,7 +157,7 @@ export default function StudyResourcesLanding({
                 width={322}
                 height={686}
                 priority
-                className="relative block h-[540px] w-auto max-w-full object-contain"
+                className="relative block h-[400px] w-auto md:h-[540px] max-w-full object-contain"
               />
               <div className="absolute left-0 top-[34%] z-[2] flex items-center gap-2.5 rounded-[14px] bg-white px-4 py-3 shadow-[0_12px_30px_rgba(11,16,53,0.12)]">
                 <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
@@ -185,10 +185,10 @@ export default function StudyResourcesLanding({
         </div>
       </section>
 
-      <main className="mx-auto flex w-full max-w-350 flex-col gap-16 pb-[72px] pt-10">
+      <main className="mx-auto flex w-full max-w-350 flex-col gap-12 px-4 pb-[72px] pt-7 sm:px-6 md:gap-16 md:pt-10 xl:px-0">
         {/* Student / teacher calls to action */}
         <div className="flex flex-wrap gap-5">
-          <div className="flex flex-[1_1_360px] items-center gap-5 rounded-[18px] border border-[#2433F5] bg-[#2433F5] p-7">
+          <div className="flex flex-[1_1_300px] items-center gap-5 rounded-[18px] border border-[#2433F5] bg-[#2433F5] p-[22px] md:flex-[1_1_360px] md:p-7">
             <div className="flex flex-1 flex-col items-start gap-2">
               <h2 className="m-0 text-[22px] font-bold text-white">
                 For Students
@@ -204,12 +204,12 @@ export default function StudyResourcesLanding({
                 <ArrowRight width={16} height={16} aria-hidden="true" />
               </Link>
             </div>
-            <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[18px] bg-white/15 text-white">
+            <span className="flex h-14 w-14 md:h-[72px] md:w-[72px] shrink-0 items-center justify-center rounded-[18px] bg-white/15 text-white">
               <GraduationCap width={34} height={34} aria-hidden="true" />
             </span>
           </div>
 
-          <div className="flex flex-[1_1_360px] items-center gap-5 rounded-[18px] border border-[#E4E7F2] bg-white p-7">
+          <div className="flex flex-[1_1_300px] items-center gap-5 rounded-[18px] border border-[#E4E7F2] bg-white p-[22px] md:flex-[1_1_360px] md:p-7">
             <div className="flex flex-1 flex-col items-start gap-2">
               <h2 className="m-0 text-[22px] font-bold text-[#0B1035]">
                 For Teachers
@@ -224,7 +224,7 @@ export default function StudyResourcesLanding({
                 <ArrowRight width={16} height={16} aria-hidden="true" />
               </UploadNotesButton>
             </div>
-            <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[18px] bg-[#ECEEFF] text-[#2433F5]">
+            <span className="flex h-14 w-14 md:h-[72px] md:w-[72px] shrink-0 items-center justify-center rounded-[18px] bg-[#ECEEFF] text-[#2433F5]">
               <Upload width={34} height={34} aria-hidden="true" />
             </span>
           </div>
@@ -236,7 +236,7 @@ export default function StudyResourcesLanding({
             title="Study Resources"
             description="Fresh study material added regularly."
           />
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
             {STUDY_RESOURCE_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category.icon];
               const action = CATEGORY_ACTIONS[category.slug] ?? "Explore";
@@ -276,7 +276,7 @@ export default function StudyResourcesLanding({
                 href: "/study-resources/study-notes",
               }}
             />
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
               {popularNotes.map((note) => (
                 <article
                   key={note.id}
@@ -328,11 +328,11 @@ export default function StudyResourcesLanding({
 
         {/* Mock tests and teachers */}
         <div className="flex flex-wrap gap-5">
-          <div className="flex flex-[1_1_400px] flex-col items-start gap-3 rounded-[20px] bg-[#0B1035] p-9">
+          <div className="flex flex-[1_1_300px] flex-col items-start gap-3 rounded-[20px] bg-[#0B1035] p-6 md:flex-[1_1_400px] md:p-9">
             <span className="text-xs font-semibold tracking-[0.08em] text-[#AEB4FF]">
               MOCK TESTS
             </span>
-            <h2 className="m-0 text-[28px] font-bold leading-[1.25] text-white">
+            <h2 className="m-0 text-[24px] font-bold leading-[1.25] md:text-[28px] text-white">
               Prepare smarter with full-length mock tests
             </h2>
             <p className="m-0 mb-2 text-[15px] leading-[1.55] text-[#C9CCE6]">
@@ -348,11 +348,11 @@ export default function StudyResourcesLanding({
             </Link>
           </div>
 
-          <div className="flex flex-[1_1_400px] flex-col items-start gap-3 rounded-[20px] bg-[#E3E6FF] p-9">
+          <div className="flex flex-[1_1_300px] flex-col items-start gap-3 rounded-[20px] bg-[#E3E6FF] p-6 md:flex-[1_1_400px] md:p-9">
             <span className="text-xs font-semibold tracking-[0.08em] text-[#2433F5]">
               FOR TEACHERS
             </span>
-            <h2 className="m-0 text-[28px] font-bold leading-[1.25] text-[#0B1035]">
+            <h2 className="m-0 text-[24px] font-bold leading-[1.25] md:text-[28px] text-[#0B1035]">
               Share your notes with learners everywhere
             </h2>
             <p className="m-0 mb-2 text-[15px] leading-[1.55] text-[#3A4170]">
@@ -379,7 +379,7 @@ export default function StudyResourcesLanding({
                 href: "/study-resources/video-lectures",
               }}
             />
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))]">
               {videos.map((video) => (
                 <article
                   key={video.id}
