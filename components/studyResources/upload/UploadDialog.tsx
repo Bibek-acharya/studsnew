@@ -9,6 +9,7 @@ import {
   type StudyResource,
 } from "@/services/studyResourcesApi";
 import {
+  BOARDS,
   DIFFICULTIES,
   EMPTY_DETAILS,
   FACULTIES,
@@ -16,6 +17,8 @@ import {
   UPLOAD_KINDS,
   detailErrors,
   detailsOf,
+  examYears,
+  withCurrent,
   type UploadDetails,
   type UploadKind,
 } from "./uploadConfig";
@@ -360,7 +363,7 @@ export default function UploadDialog({
                 id={`${uid}-title-in`}
                 className={fieldClass("title")}
                 value={details.title}
-                maxLength={150}
+                maxLength={90}
                 onChange={(e) => set("title", e.target.value)}
               />
               {errText("title")}
@@ -416,14 +419,17 @@ export default function UploadDialog({
               <label className={labelCls} htmlFor={`${uid}-board`}>
                 Board / University *
               </label>
-              <input
+              <select
                 id={`${uid}-board`}
                 className={fieldClass("board")}
                 value={details.board}
-                maxLength={80}
-                placeholder="e.g. NEB, TU"
                 onChange={(e) => set("board", e.target.value)}
-              />
+              >
+                <option value="">Choose a board</option>
+                {withCurrent(BOARDS, details.board).map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </select>
               {errText("board")}
             </div>
             <div>
@@ -459,15 +465,17 @@ export default function UploadDialog({
                   <label className={labelCls} htmlFor={`${uid}-year`}>
                     Exam year *
                   </label>
-                  <input
+                  <select
                     id={`${uid}-year`}
                     className={fieldClass("year")}
                     value={details.year}
-                    maxLength={4}
-                    inputMode="numeric"
-                    placeholder="2025"
                     onChange={(e) => set("year", e.target.value)}
-                  />
+                  >
+                    <option value="">Choose a year</option>
+                    {withCurrent(examYears(), details.year).map((y) => (
+                      <option key={y}>{y}</option>
+                    ))}
+                  </select>
                   {errText("year")}
                 </div>
                 <div>
@@ -544,12 +552,15 @@ export default function UploadDialog({
               <textarea
                 id={`${uid}-desc-in`}
                 rows={3}
-                maxLength={500}
+                maxLength={200}
                 value={details.description}
                 placeholder={cfg.descPlaceholder}
                 onChange={(e) => set("description", e.target.value)}
                 className="w-full resize-y rounded-lg border border-[#CDD2E4] p-3 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
               />
+              <span className="block text-right text-xs text-[#5B6178]">
+                {details.description.length}/200
+              </span>
             </div>
           </div>
         )}

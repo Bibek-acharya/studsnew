@@ -167,7 +167,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`${uid}-title`} className="m-0 text-lg font-bold text-[#0B1035]">
-            {mode === "rate" ? `Rate this ${noun}` : "Ratings and reviews"}
+            {mode === "rate" ? (data?.mine ? "Edit your rating" : `Rate this ${noun}`) : "Ratings and reviews"}
           </h2>
           <p id={`${uid}-desc`} className="m-0 mt-0.5 truncate text-[13px] text-[#5B6178]">
             {title}
@@ -208,7 +208,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
         <div className="mt-5 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold text-[#0B1035]">How would you rate this {noun}?</span>
-            <div role="radiogroup" aria-label="Star rating" className="flex gap-1" onMouseLeave={() => setHover(0)}>
+            <div role="radiogroup" aria-label="Your rating" className="flex gap-1" onMouseLeave={() => setHover(0)}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -221,7 +221,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
                   className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
                 >
                   <Star
-                    size={30}
+                    size={36}
                     strokeWidth={1.5}
                     className={n <= shown ? "text-[#F59E0B]" : "text-[#CDD2E4]"}
                     fill={n <= shown ? "currentColor" : "none"}
@@ -273,7 +273,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
               maxLength={REVIEW_MAX_CHARS}
               onChange={(e) => setBody(e.target.value)}
               rows={4}
-              placeholder="What was it useful for? Anything others should know?"
+              placeholder="What helped you, or what could be better?"
               className="w-full resize-y rounded-lg border border-[#CDD2E4] p-3 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
             />
             <span className="self-end text-xs text-[#5B6178]">

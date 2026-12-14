@@ -106,6 +106,19 @@ export const UPLOAD_KINDS: Record<UploadKind, UploadKindConfig> = {
   },
 };
 
+/** Boards and universities offered in the upload form. */
+export const BOARDS = ["NEB", "TU", "KU", "PU", "PoU", "AFU", "MWU", "FWU"];
+
+/** The last twenty exam years, newest first. */
+export function examYears(now = new Date().getFullYear()): string[] {
+  return Array.from({ length: 20 }, (_, i) => String(now - i));
+}
+
+/** Keep an existing value selectable when it is not in the standard list. */
+export function withCurrent(options: string[], current: string): string[] {
+  return current && !options.includes(current) ? [current, ...options] : options;
+}
+
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export function isUploadKind(type: string | undefined): type is UploadKind {
@@ -174,10 +187,10 @@ export function detailErrors(
   if (!d.level) errors.level = "Choose a level.";
   if (!d.faculty) errors.faculty = "Choose a faculty.";
   if (d.subject.trim().length < 2) errors.subject = "Enter the subject.";
-  if (!d.board.trim()) errors.board = "Enter the board or university.";
+  if (!d.board.trim()) errors.board = "Choose a board or university.";
   if (kind === "past-questions") {
     if (!/^\d{4}$/.test(d.year.trim()))
-      errors.year = "Enter the exam year, e.g. 2025.";
+      errors.year = "Choose the exam year.";
     if (!d.examType.trim()) errors.examType = "Enter the exam type.";
   }
   if (kind === "model-questions") {
