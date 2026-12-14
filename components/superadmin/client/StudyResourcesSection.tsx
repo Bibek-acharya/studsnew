@@ -30,11 +30,16 @@ import { STUDY_RESOURCE_TYPE_LABELS } from "@/components/studyResources/studyRes
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
 import StudyResourceFacetFields, {
   EMPTY_FACET_VALUES,
+  facetErrors,
   facetPatch,
   facetValuesOf,
   type FacetFormValues,
 } from "./StudyResourceFacetFields";
 import RichTextEditor from "@/components/shared/RichTextEditor";
+import {
+  examYears,
+  withCurrent,
+} from "@/components/studyResources/upload/uploadConfig";
 import {
   formatDuration,
   parseDurationToSeconds,
@@ -69,6 +74,114 @@ function authErrorOf(error: unknown): boolean {
     err?.status === 401 ||
     err?.status === 403 ||
     err?.message === "auth_required"
+  );
+}
+
+const TITLE_MAX = 90;
+const DESCRIPTION_MAX = 200;
+
+/** Reads a video's length in seconds from its metadata, or null if unreadable. */
+function readVideoSeconds(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    const done = (value: number | null) => {
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    video.preload = "metadata";
+    video.onloadedmetadata = () =>
+      done(Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null);
+    video.onerror = () => done(null);
+    video.src = url;
+  });
+}
+
+function FieldError({ text }: { text?: string }) {
+  return text ? (
+    <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+      {text}
+    </p>
+  ) : null;
+}
+
+/**
+ * Past papers carry the exam year; nothing else does. A year already stored on
+ * another type stays visible so it can be cleared.
+ */
+function ExamYearField({
+  type,
+  value,
+  onChange,
+  error,
+}: {
+  type: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+}) {
+  if (type !== "past-questions" && !value) return null;
+  return (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-600">
+        {type === "past-questions" ? "Exam year *" : "Year"}
+      </label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+        aria-invalid={Boolean(error)}
+      >
+        <option value="">{type === "past-questions" ? "Choose a year" : "None"}</option>
+        {withCurrent(examYears(), value).map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+      <FieldError text={error} />
+    </div>
+  );
+}
+
+/**
+ * Videos render their description as rich text on the public player; every
+ * other collection shows it as plain text capped at 200 characters, as the
+ * student upload form does.
+ */
+function DescriptionField({
+  isVideo,
+  value,
+  onChange,
+}: {
+  isVideo: boolean;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  if (isVideo) {
+    return (
+      <RichTextEditor
+        value={value}
+        onChange={onChange}
+        placeholder="Topics covered, and what students should know first"
+        minHeight={110}
+      />
+    );
+  }
+  return (
+    <div>
+      <textarea
+        value={value}
+        maxLength={DESCRIPTION_MAX}
+        rows={3}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+        placeholder="Chapters, topics or exam this is for"
+      />
+      <p className="mt-1 text-right text-[11px] text-gray-400">
+        {value.length}/{DESCRIPTION_MAX}
+      </p>
+    </div>
   );
 }
 
@@ -121,10 +234,18 @@ export default function StudyResourcesSection() {
   const [createForm, setCreateForm] = useState<CreateForm>(EMPTY_CREATE_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [createTried, setCreateTried] = useState(false);
+  const [editTried, setEditTried] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const createIsVideo = isVideoStudyResourceType(createForm.resource_type);
   const createRule = getStudyResourceUploadRule(createForm.resource_type);
+  const createErrors = facetErrors(
+    createForm.resource_type,
+    createForm.title,
+    createForm.year,
+    createForm.facets,
+  );
 
   // Edit modal
   const [editTarget, setEditTarget] = useState<StudyResource | null>(null);
@@ -178,6 +299,15 @@ export default function StudyResourcesSection() {
     }
     setFormError(null);
     setFile(selected);
+    if (selected && createIsVideo) {
+      void readVideoSeconds(selected).then((seconds) => {
+        if (seconds) {
+          setCreateForm((prev) =>
+            prev.duration.trim() ? prev : { ...prev, duration: formatDuration(seconds) },
+          );
+        }
+      });
+    }
   };
 
   const handleCreateField = <K extends keyof CreateForm>(
@@ -192,6 +322,12 @@ export default function StudyResourcesSection() {
     setCreateForm((prev) => ({
       ...prev,
       resource_type: resourceType,
+      year: resourceType === "past-questions" ? prev.year : "",
+      description:
+        isVideoStudyResourceType(resourceType) ||
+        prev.description.length <= DESCRIPTION_MAX
+          ? prev.description
+          : prev.description.slice(0, DESCRIPTION_MAX),
       duration: isVideoStudyResourceType(resourceType) ? prev.duration : "",
       is_published: isVideoStudyResourceType(resourceType)
         ? prev.is_published
@@ -205,15 +341,16 @@ export default function StudyResourcesSection() {
       setFormError("Please select a file to upload.");
       return;
     }
-    if (!createForm.title.trim()) {
-      setFormError("Title is required.");
+    setCreateTried(true);
+    if (Object.keys(createErrors).length > 0) {
+      setFormError("Fix the highlighted fields to continue.");
       return;
     }
     const durationSeconds = createIsVideo
       ? parseDurationToSeconds(createForm.duration)
       : null;
-    if (createIsVideo && createForm.duration.trim() && !Number.isFinite(durationSeconds)) {
-      setFormError("Duration must be seconds or m:ss (e.g. 90 or 1:30).");
+    if (createIsVideo && !(Number(durationSeconds) > 0)) {
+      setFormError("Enter the video length as seconds or m:ss (e.g. 90 or 1:30).");
       return;
     }
     setSubmitting(true);
@@ -245,6 +382,7 @@ export default function StudyResourcesSection() {
       showActionMsg("success", "Resource uploaded successfully");
       setFile(null);
       setCreateForm(EMPTY_CREATE_FORM);
+      setCreateTried(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setShowForm(false);
       fetchResources();
@@ -265,6 +403,7 @@ export default function StudyResourcesSection() {
   const openEdit = (resource: StudyResource) => {
     setEditTarget(resource);
     setEditFile(null);
+    setEditTried(false);
     setEditForm({
       title: resource.title,
       resource_type: resource.resource_type,
@@ -286,6 +425,33 @@ export default function StudyResourcesSection() {
   const editRule = getStudyResourceUploadRule(
     editForm?.resource_type ?? editTarget?.resource_type,
   );
+
+  const editErrors = (() => {
+    if (!editForm || !editTarget) return {};
+    const all = facetErrors(
+      editForm.resource_type,
+      editForm.title,
+      editForm.year,
+      editForm.facets,
+    );
+    // Material uploaded before these fields were required is not blocked from
+    // being edited for them: an error only counts where a value was stored or
+    // has now been typed.
+    const stored = facetValuesOf(editTarget);
+    const keyOf: Record<string, string> = {
+      examType: "exam_type",
+      examMinutes: "exam_minutes",
+      academicYear: "academic_year",
+    };
+    return Object.fromEntries(
+      Object.entries(all).filter(([k, v]) => {
+        if (k === "title") return true;
+        if (k === "year") return Boolean(editForm.year || editTarget.year);
+        const f = (keyOf[k] ?? k) as keyof FacetFormValues;
+        return Boolean(stored[f] || editForm.facets[f]) || !v;
+      }),
+    );
+  })();
 
   const handleEditFacet = (field: keyof FacetFormValues, value: string) => {
     setEditForm((prev) =>
@@ -309,6 +475,11 @@ export default function StudyResourcesSection() {
 
   const handleEditSave = async () => {
     if (!editTarget || !editForm) return;
+    setEditTried(true);
+    if (Object.keys(editErrors).length > 0) {
+      showActionMsg("error", "Fix the highlighted fields to continue.");
+      return;
+    }
 
     let durationSeconds: number | null = null;
     if (editIsVideo && editForm.duration.trim()) {
@@ -536,8 +707,11 @@ export default function StudyResourcesSection() {
                     value={createForm.title}
                     onChange={(e) => handleCreateField("title", e.target.value)}
                     className={inputClass}
+                    maxLength={TITLE_MAX}
+                    aria-invalid={createTried && Boolean(createErrors.title)}
                     placeholder="e.g. BCA 1st Semester — Mathematics"
                   />
+                  <FieldError text={createTried ? createErrors.title : undefined} />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-gray-600">
@@ -566,18 +740,12 @@ export default function StudyResourcesSection() {
                     placeholder="Select or type course (e.g. BCA)"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600">
-                    Year
-                  </label>
-                  <input
-                    type="text"
-                    value={createForm.year}
-                    onChange={(e) => handleCreateField("year", e.target.value)}
-                    className={inputClass}
-                    placeholder="e.g. 2081"
-                  />
-                </div>
+                <ExamYearField
+                  type={createForm.resource_type}
+                  value={createForm.year}
+                  onChange={(v) => handleCreateField("year", v)}
+                  error={createTried ? createErrors.year : undefined}
+                />
                 <StudyResourceFacetFields
                   values={createForm.facets}
                   onChange={(field, value) =>
@@ -588,12 +756,13 @@ export default function StudyResourcesSection() {
                   }
                   inputClass={inputClass}
                   resourceType={createForm.resource_type}
+                  errors={createTried ? createErrors : {}}
                 />
                 {createIsVideo && (
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-gray-600">
-                        Duration (seconds or m:ss)
+                        Duration * (filled from the file, or m:ss)
                       </label>
                       <input
                         type="text"
@@ -625,11 +794,10 @@ export default function StudyResourcesSection() {
                 <label className="mb-1 block text-xs font-medium text-gray-600">
                   Description
                 </label>
-                <RichTextEditor
+                <DescriptionField
+                  isVideo={createIsVideo}
                   value={createForm.description}
                   onChange={(value) => handleCreateField("description", value)}
-                  placeholder="What will students learn from this material?"
-                  minHeight={110}
                 />
               </div>
               {formError && (
@@ -920,7 +1088,10 @@ export default function StudyResourcesSection() {
                   value={editForm.title}
                   onChange={(e) => handleEditField("title", e.target.value)}
                   className={inputClass}
+                  maxLength={TITLE_MAX}
+                  aria-invalid={editTried && Boolean(editErrors.title)}
                 />
+                <FieldError text={editTried ? editErrors.title : undefined} />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -1018,34 +1189,27 @@ export default function StudyResourcesSection() {
                     </div>
                   </>
                 )}
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-gray-600">
-                    Year
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.year}
-                    onChange={(e) => handleEditField("year", e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
+                <ExamYearField
+                  type={editForm.resource_type}
+                  value={editForm.year}
+                  onChange={(v) => handleEditField("year", v)}
+                  error={editTried ? editErrors.year : undefined}
+                />
                 <StudyResourceFacetFields
                   values={editForm.facets}
                   onChange={handleEditFacet}
                   inputClass={inputClass}
                   resourceType={editForm.resource_type}
+                  errors={editTried ? editErrors : {}}
                 />
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-gray-600">
                     Description
                   </label>
-                  <RichTextEditor
+                  <DescriptionField
+                    isVideo={editIsVideo}
                     value={editForm.description}
-                    onChange={(value) =>
-                      handleEditField("description", value)
-                    }
-                    placeholder="What will students learn from this material?"
-                    minHeight={110}
+                    onChange={(value) => handleEditField("description", value)}
                   />
                 </div>
               </div>

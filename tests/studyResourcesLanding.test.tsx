@@ -105,11 +105,20 @@ describe("study resources landing", () => {
     expect(html).toContain("Your all-in-one study hub");
   });
 
-  test("the hero search offers every collection and the global search", () => {
+  test("the hero search takes a keyword, a level and a faculty", () => {
     const html = renderLanding();
 
     expect(html).toContain('role="search"');
-    expect(html).toContain("All resources");
+    expect(html).toContain("Subject or keyword");
+    expect(html).toContain('aria-label="Level or class"');
+    expect(html).toContain("All levels");
+    expect(html).toContain('aria-label="Faculty"');
+    expect(html).toContain("All faculties");
+  });
+
+  test("every collection is reachable from the page", () => {
+    const html = renderLanding();
+
     EXPECTED_CATEGORIES.forEach(([label]) => {
       expect(html).toContain(label);
     });

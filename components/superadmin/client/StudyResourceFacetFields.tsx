@@ -6,6 +6,13 @@ import {
   FACULTIES,
   LEVELS,
 } from "@/services/catalogFacets";
+import {
+  BOARDS,
+  detailErrors,
+  EMPTY_DETAILS,
+  withCurrent,
+  type UploadKind,
+} from "@/components/studyResources/upload/uploadConfig";
 
 /** The catalogue facets an admin can tag a resource with, as form strings. */
 export interface FacetFormValues {
@@ -75,7 +82,51 @@ export function facetPatch(
   return patch;
 }
 
+/**
+ * The errors the public upload form would show for this resource, under the
+ * same keys, so an admin cannot publish something a student could not.
+ * `year` is the exam year, which only past papers carry.
+ */
+export function facetErrors(
+  resourceType: string,
+  title: string,
+  year: string,
+  facets: FacetFormValues,
+): Record<string, string> {
+  // Videos share the core fields; the per-type ones only apply to documents.
+  const kind: UploadKind = isDocType(resourceType) ? resourceType : "video-lectures";
+  return detailErrors(kind, detailsOf(title, year, facets));
+}
+
+function isDocType(t: string): t is UploadKind {
+  return (
+    t === "study-notes" ||
+    t === "past-questions" ||
+    t === "model-questions" ||
+    t === "syllabus"
+  );
+}
+
+function detailsOf(title: string, year: string, f: FacetFormValues) {
+  return {
+    ...EMPTY_DETAILS,
+    title,
+    year,
+    level: f.level,
+    faculty: f.faculty,
+    subject: f.subject,
+    board: f.board,
+    language: f.language,
+    examType: f.exam_type,
+    difficulty: f.difficulty,
+    examMinutes: f.exam_minutes,
+    academicYear: f.academic_year,
+    pages: f.pages,
+  };
+}
+
 interface Props {
+  errors?: Record<string, string>;
   values: FacetFormValues;
   onChange: (field: keyof FacetFormValues, value: string) => void;
   inputClass: string;
@@ -92,19 +143,39 @@ export default function StudyResourceFacetFields({
   onChange,
   inputClass,
   resourceType,
+  errors = {},
 }: Props) {
   const label = "mb-1 block text-xs font-medium text-gray-600";
-  const text = (field: keyof FacetFormValues, title: string, ph = "") => (
+  const KEY: Partial<Record<keyof FacetFormValues, string>> = {
+    exam_type: "examType",
+    exam_minutes: "examMinutes",
+    academic_year: "academicYear",
+  };
+  const errOf = (field: keyof FacetFormValues) => errors[KEY[field] ?? field];
+  const hint = (field: keyof FacetFormValues) =>
+    errOf(field) ? (
+      <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+        {errOf(field)}
+      </p>
+    ) : null;
+  const text = (
+    field: keyof FacetFormValues,
+    title: string,
+    ph = "",
+    max = 80,
+  ) => (
     <div>
       <label className={label}>{title}</label>
       <input
         type="text"
         value={values[field]}
-        maxLength={80}
+        maxLength={max}
         onChange={(e) => onChange(field, e.target.value)}
         className={inputClass}
         placeholder={ph}
+        aria-invalid={Boolean(errOf(field))}
       />
+      {hint(field)}
     </div>
   );
   const select = (
@@ -119,13 +190,14 @@ export default function StudyResourceFacetFields({
         onChange={(e) => onChange(field, e.target.value)}
         className={inputClass}
       >
-        <option value="">Not set</option>
+        <option value="">Choose</option>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
       </select>
+      {hint(field)}
     </div>
   );
   const number = (field: keyof FacetFormValues, title: string) => (
@@ -137,27 +209,33 @@ export default function StudyResourceFacetFields({
         value={values[field]}
         onChange={(e) => onChange(field, e.target.value)}
         className={inputClass}
+        aria-invalid={Boolean(errOf(field))}
       />
+      {hint(field)}
     </div>
   );
 
   return (
     <>
-      {select("level", "Level / Class", LEVELS)}
-      {select("faculty", "Faculty", FACULTIES)}
-      {text("subject", "Subject", "e.g. Physics")}
-      {text("board", "Board / University", "e.g. NEB, TU")}
-      {text("language", "Language", "e.g. English")}
+      {select("level", "Level / Class *", LEVELS)}
+      {select("faculty", "Faculty *", FACULTIES)}
+      {text("subject", "Subject *", "e.g. Physics")}
+      {select(
+        "board",
+        "Board / University *",
+        withCurrent(BOARDS, values.board),
+      )}
+      {text("language", "Language", "e.g. English", 40)}
       {resourceType === "past-questions" &&
-        text("exam_type", "Exam type", "e.g. Final, Board")}
+        text("exam_type", "Exam type *", "e.g. Final, Board", 40)}
       {resourceType === "model-questions" && (
         <>
-          {select("difficulty", "Difficulty", DIFFICULTIES)}
-          {number("exam_minutes", "Exam duration (minutes)")}
+          {select("difficulty", "Difficulty *", DIFFICULTIES)}
+          {number("exam_minutes", "Exam duration (minutes) *")}
         </>
       )}
       {resourceType === "syllabus" &&
-        text("academic_year", "Academic year", "e.g. 2025/26")}
+        text("academic_year", "Academic year *", "e.g. 2025/26", 20)}
       {resourceType !== "video-lectures" && number("pages", "Pages")}
     </>
   );
