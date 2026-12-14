@@ -1,4 +1,5 @@
-import { apiRequest, type DashboardStatsResponse, type RecentApplicationsResponse, type MyApplicationsResponse, type MessagesResponse, type MessageResponse, type CreateMessagePayload, type MessageContactsResponse, type CalendarEventsResponse, type CalendarEventResponse, type CreateEventPayload, type UpdateEventPayload, type InvitesResponse, type EducationEntriesResponse, type EducationEntryPayload, type EducationEntryResponse, type ProfileResponse, type UpdateProfilePayload, type SuperadminDashboardStats, type SuperadminDashboardOverview, type InstitutionDashboardData, type InstitutionAnalyticsData, type InstitutionProfileData } from "./api";
+import { apiRequest, type DashboardStatsResponse, type RecentApplicationsResponse, type MyApplicationsResponse, type MessagesResponse, type MessageResponse, type CreateMessagePayload, type MessageContactsResponse, type CalendarEventsResponse, type CalendarEventResponse, type CreateEventPayload, type UpdateEventPayload, type InvitesResponse, type EducationEntriesResponse, type EducationEntryPayload, type EducationEntryResponse, type ProfileResponse, type UpdateProfilePayload, type SuperadminDashboardStats, type SuperadminDashboardOverview, type InstitutionDashboardData,
+  type InstitutionDashboardOverview, type InstitutionAnalyticsData, type InstitutionProfileData } from "./api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -212,6 +213,10 @@ export const dashboardApi = {
   async getInstitutionDashboard(): Promise<{ success: boolean; data: InstitutionDashboardData; message: string }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("institutionToken") : null;
     return apiRequest("/api/v1/institution/dashboard", { authToken: token || undefined });
+  },
+  async getInstitutionDashboardOverview(): Promise<{ success: boolean; data: InstitutionDashboardOverview; message: string }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("institutionToken") : null;
+    return apiRequest("/api/v1/institution/dashboard/overview", { authToken: token || undefined });
   },
   async getInstitutionAnalytics(): Promise<{ success: boolean; data: InstitutionAnalyticsData; message: string }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("institutionToken") : null;

@@ -983,6 +983,15 @@ export interface InstitutionDashboardData {
   pending_bookings: number;
   unread_messages: number;
   active_programs: number;
+  pending_applications?: number;
+  profile_views_week?: number;
+  profile_views_prev_week?: number;
+}
+
+export interface InstitutionDashboardOverview {
+  pipeline: { stage: string; count: number }[];
+  top_programs: { program: string; count: number }[];
+  upcoming: { kind: string; title: string; at: string }[];
 }
 
 export interface InstitutionAnalyticsProgramStat {

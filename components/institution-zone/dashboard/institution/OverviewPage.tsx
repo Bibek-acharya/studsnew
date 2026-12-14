@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   Users,
   FileText,
@@ -7,10 +8,16 @@ import {
   MessageSquare,
   ClipboardList,
   Calendar,
+  Inbox,
+  Star,
+  Eye,
 } from "lucide-react";
+import type { InstitutionDashboardOverview } from "@/services/api.types";
 import SectionHeader from "../shared/SectionHeader";
 import StatCard from "../shared/StatCard";
 import CalendarWidget from "../shared/CalendarWidget";
+
+const STAGE_COLOURS = ["#2563EB", "#16A34A", "#D97706", "#9333EA", "#DC2626", "#0E7C66"];
 
 const OverviewPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<{
@@ -21,7 +28,14 @@ const OverviewPage: React.FC = () => {
     pending_bookings: number;
     unread_messages: number;
     active_programs: number;
+    pending_applications?: number;
+    profile_views_week?: number;
+    profile_views_prev_week?: number;
   } | null>(null);
+  const [reviews, setReviews] = useState<
+    { id: number; user_name: string; user_initials: string; rating: number; pros: string; summary_title: string; created_at: string }[]
+  >([]);
+  const [overview, setOverview] = useState<InstitutionDashboardOverview | null>(null);
   const [institutionName, setInstitutionName] = useState("");
   const [loading, setLoading] = useState(true);
   const [recentAdmissions, setRecentAdmissions] = useState<any[]>([]);
@@ -50,11 +64,25 @@ const OverviewPage: React.FC = () => {
       if (profileRes?.success) setInstitutionName(profileRes.data?.institution_name || "");
 
       try {
+        const overviewRes = await fetch(`${API_BASE_URL}/api/v1/institution/dashboard/overview`, {
+          headers: authHeaders,
+        }).then(r => r.json());
+        if (overviewRes?.success) setOverview(overviewRes.data);
+      } catch {}
+
+      try {
+        const reviewsRes = await fetch(`${API_BASE_URL}/api/v1/institution/reviews?limit=3`, {
+          headers: authHeaders,
+        }).then(r => r.json());
+        if (reviewsRes?.success && Array.isArray(reviewsRes.data?.reviews)) setReviews(reviewsRes.data.reviews);
+      } catch {}
+
+      try {
         const admissionsRes = await fetch(`${API_BASE_URL}/api/v1/institution/admissions`, {
           headers: authHeaders,
         }).then(r => r.json());
         if (admissionsRes?.success && Array.isArray(admissionsRes.data)) {
-          setRecentAdmissions(admissionsRes.data.slice(0, 4));
+          setRecentAdmissions(admissionsRes.data.slice(0, 5));
         }
       } catch {}
     } catch (err) {
@@ -89,6 +117,45 @@ const OverviewPage: React.FC = () => {
     if (hour < 17) return "Good afternoon";
     return "Good evening";
   };
+
+  const BASE = "/institution-zone/dashboard";
+  const pipeline = overview?.pipeline ?? [];
+  const pipelineTotal = pipeline.reduce((n, p) => n + p.count, 0);
+  const topPrograms = overview?.top_programs ?? [];
+  const topMax = Math.max(1, ...topPrograms.map((t) => t.count));
+  const upcoming = overview?.upcoming ?? [];
+  const nowMonth = new Date();
+  const eventDays = upcoming
+    .map((u) => new Date(u.at))
+    .filter((d) => d.getMonth() === nowMonth.getMonth() && d.getFullYear() === nowMonth.getFullYear())
+    .map((d) => d.getDate());
+
+  const thisWeek = dashboardData?.profile_views_week ?? 0;
+  const lastWeek = dashboardData?.profile_views_prev_week ?? 0;
+  const viewsTrend = lastWeek > 0
+    ? { value: `${thisWeek >= lastWeek ? "+" : "-"}${Math.round((Math.abs(thisWeek - lastWeek) / lastWeek) * 100)}% this week`, positive: thisWeek >= lastWeek }
+    : { value: "Last 7 days", positive: true };
+
+  const STATS: {
+    label: string;
+    value: number | undefined;
+    href: string;
+    icon: React.ReactNode;
+    bg: string;
+    fg: string;
+    trend?: { value: string; positive: boolean };
+    badge?: { label: string; color: string };
+  }[] = [
+    { label: "Total Students", value: dashboardData?.total_students, href: `${BASE}/students`, icon: <Users size={24} />, bg: "bg-blue-50", fg: "text-blue-600", trend: { value: "All time", positive: true } },
+    { label: "Active Students", value: dashboardData?.active_students, href: `${BASE}/students`, icon: <Users size={24} />, bg: "bg-green-50", fg: "text-green-600", trend: { value: "Enrolled", positive: true } },
+    { label: "Total Programs", value: dashboardData?.total_programs, href: `${BASE}/course`, icon: <FileText size={24} />, bg: "bg-indigo-50", fg: "text-indigo-600" },
+    { label: "Active Entrances", value: dashboardData?.active_entrances, href: `${BASE}/entrance`, icon: <ClipboardList size={24} />, bg: "bg-amber-50", fg: "text-amber-600", badge: { label: "Active", color: "green" } },
+    { label: "Pending Bookings", value: dashboardData?.pending_bookings, href: `${BASE}/counselling/requests`, icon: <Calendar size={24} />, bg: "bg-orange-50", fg: "text-orange-600", badge: { label: "Pending", color: "yellow" } },
+    { label: "Unread Messages", value: dashboardData?.unread_messages, href: `${BASE}/message`, icon: <MessageSquare size={24} />, bg: "bg-purple-50", fg: "text-purple-600", badge: { label: "Unread", color: "red" } },
+    { label: "Active Programs", value: dashboardData?.active_programs, href: `${BASE}/course`, icon: <GraduationCap size={24} />, bg: "bg-red-50", fg: "text-red-600", badge: { label: "Active", color: "green" } },
+    { label: "Profile Views", value: dashboardData?.profile_views_week, href: `${BASE}/analytics`, icon: <Eye size={24} />, bg: "bg-sky-50", fg: "text-sky-700", trend: viewsTrend },
+    { label: "Pending Applications", value: dashboardData?.pending_applications, href: `${BASE}/admission/applications`, icon: <Inbox size={24} />, bg: "bg-indigo-50", fg: "text-indigo-700", badge: { label: "Needs review", color: "yellow" } },
+  ];
 
   if (loading) {
     return (
@@ -135,68 +202,70 @@ const OverviewPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-6">
-            <StatCard
-              icon={<Users size={24} />}
-              iconBg="bg-blue-50"
-              iconColor="text-blue-600"
-              label="Total Students"
-              value={formatNumber(dashboardData?.total_students)}
-              trend={{ value: "All time", positive: true }}
-            />
-            <StatCard
-              icon={<Users size={24} />}
-              iconBg="bg-green-50"
-              iconColor="text-green-600"
-              label="Active Students"
-              value={formatNumber(dashboardData?.active_students)}
-              trend={{ value: "This Year", positive: true }}
-            />
-            <StatCard
-              icon={<FileText size={24} />}
-              iconBg="bg-indigo-50"
-              iconColor="text-indigo-600"
-              label="Total Programs"
-              value={formatNumber(dashboardData?.total_programs)}
-            />
-            <StatCard
-              icon={<ClipboardList size={24} />}
-              iconBg="bg-amber-50"
-              iconColor="text-amber-600"
-              label="Active Entrances"
-              value={formatNumber(dashboardData?.active_entrances)}
-              badge={{ label: "Active", color: "green" }}
-            />
-            <StatCard
-              icon={<Calendar size={24} />}
-              iconBg="bg-orange-50"
-              iconColor="text-orange-600"
-              label="Pending Bookings"
-              value={formatNumber(dashboardData?.pending_bookings)}
-              badge={{ label: "Pending", color: "yellow" }}
-            />
-            <StatCard
-              icon={<MessageSquare size={24} />}
-              iconBg="bg-purple-50"
-              iconColor="text-purple-600"
-              label="Unread Messages"
-              value={formatNumber(dashboardData?.unread_messages)}
-              badge={{ label: "Unread", color: "red" }}
-            />
-            <StatCard
-              icon={<GraduationCap size={24} />}
-              iconBg="bg-red-50"
-              iconColor="text-red-600"
-              label="Active Programs"
-              value={formatNumber(dashboardData?.active_programs)}
-              badge={{ label: "Active", color: "green" }}
-            />
+            {STATS.map((c) => (
+              <Link
+                key={c.label}
+                href={c.href}
+                className="block rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 [&>div]:transition-shadow [&>div]:hover:shadow-md"
+              >
+                <StatCard
+                  icon={c.icon}
+                  iconBg={c.bg}
+                  iconColor={c.fg}
+                  label={c.label}
+                  value={formatNumber(c.value)}
+                  trend={c.trend}
+                  badge={c.badge}
+                />
+              </Link>
+            ))}
           </div>
 
-          {recentAdmissions.length > 0 && (
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-800">Application pipeline</h3>
+                <span className="text-xs text-gray-500">{pipelineTotal} application{pipelineTotal === 1 ? "" : "s"} in total</span>
+              </div>
+              <Link href="/institution-zone/dashboard/admission/applications" className="text-sm font-semibold text-blue-600 hover:underline">
+                Open
+              </Link>
+            </div>
+            {pipeline.length === 0 ? (
+              <p className="py-4 text-center text-sm text-gray-500">No applications yet.</p>
+            ) : (
+              <>
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                  {pipeline.map((p, i) => (
+                    <span
+                      key={p.stage}
+                      title={`${p.stage}: ${p.count}`}
+                      style={{ width: `${(p.count / pipelineTotal) * 100}%`, background: STAGE_COLOURS[i % STAGE_COLOURS.length] }}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {pipeline.map((p, i) => (
+                    <li key={p.stage} className="flex items-center gap-2 text-sm">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_COLOURS[i % STAGE_COLOURS.length] }} />
+                      <span className="flex-1 capitalize text-gray-600">{p.stage.replace(/_/g, " ")}</span>
+                      <strong className="text-gray-800">{p.count}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+
+          {(
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-gray-100 flex justify-between items-center">
-                <h3 className="text-lg font-bold text-gray-800">Recent Admissions</h3>
+                <h3 className="text-lg font-bold text-gray-800">Recent admission requests</h3>
+                <Link href="/institution-zone/dashboard/admission/applications" className="text-sm font-semibold text-blue-600 hover:underline">View all</Link>
               </div>
+              {recentAdmissions.length === 0 ? (
+                <p className="p-6 text-center text-sm text-gray-500">No admission requests yet.</p>
+              ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50">
@@ -235,12 +304,84 @@ const OverviewPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
+
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-800">Latest reviews</h3>
+              <Link href={`${BASE}/reviews`} className="text-sm font-semibold text-blue-600 hover:underline">All reviews</Link>
+            </div>
+            {reviews.length === 0 ? (
+              <p className="py-4 text-center text-sm text-gray-500">No reviews yet.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-gray-100">
+                {reviews.map((r) => (
+                  <li key={r.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-600">
+                      {r.user_initials || "?"}
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm text-gray-800">{r.user_name || "Student"}</strong>
+                        <span className="flex items-center gap-0.5" aria-label={`${r.rating.toFixed(1)} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <Star key={n} size={13} aria-hidden="true" className={n <= Math.round(r.rating) ? "fill-amber-400 text-amber-400" : "text-gray-300"} />
+                          ))}
+                        </span>
+                        <span className="text-xs text-gray-500">{r.rating.toFixed(1)}</span>
+                      </span>
+                      <span className="line-clamp-2 text-sm text-gray-600">{r.summary_title || r.pros}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <h3 className="mb-4 text-lg font-bold text-gray-800">Most applied programs</h3>
+            {topPrograms.length === 0 ? (
+              <p className="py-4 text-center text-sm text-gray-500">No applications yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {topPrograms.map((t) => (
+                  <li key={t.program} className="flex items-center gap-3 text-sm">
+                    <span className="w-40 shrink-0 truncate text-gray-600" title={t.program}>{t.program}</span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+                      <span className="block h-full rounded-full bg-blue-600" style={{ width: `${(t.count / topMax) * 100}%` }} />
+                    </span>
+                    <strong className="w-8 text-right text-gray-800">{t.count}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
         <div className="w-full lg:w-1/3 xl:w-4/12 flex flex-col gap-6">
-          <CalendarWidget eventDays={[]} />
+          <CalendarWidget eventDays={eventDays} />
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <h3 className="mb-3 text-lg font-bold text-gray-800">Coming up</h3>
+            {upcoming.length === 0 ? (
+              <p className="py-3 text-center text-sm text-gray-500">Nothing scheduled.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {upcoming.map((u, i) => (
+                  <li key={`${u.kind}-${i}`} className="flex items-start gap-3">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-semibold text-gray-800">{u.title}</span>
+                      <span className="text-xs text-gray-500">
+                        {u.kind} · {new Date(u.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
     </div>
