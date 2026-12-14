@@ -56,6 +56,33 @@ export interface ContactInquiryResponse {
 
 // ─── Superadmin ──────────────────────────────────────────────────────────────
 
+/** The superadmin landing's lists, from /superadmin/dashboard/overview. */
+export interface SuperadminDashboardOverview {
+  pending_resources: number;
+  students_by_level: { level: string; count: number }[];
+  newest_students: {
+    id: number;
+    name: string;
+    email: string;
+    level: string;
+    status: string;
+    created_at: string;
+  }[];
+  pending_approvals: {
+    kind: "institution" | "provider" | "resource";
+    id: number;
+    title: string;
+    sub: string;
+    created_at: string;
+  }[];
+  recent_activity: {
+    kind: "student" | "institution" | "provider" | "resource";
+    title: string;
+    detail: string;
+    created_at: string;
+  }[];
+}
+
 export interface SuperadminDashboardStats {
   total_students: number;
   total_institutions: number;
@@ -668,6 +695,10 @@ export interface DashboardStats {
   unread_messages: number;
   upcoming_deadlines: number;
   profile_completion: number;
+  /** Bookmarked study resources. */
+  saved_resources?: number;
+  /** Every profile check, so the dashboard can list what is missing. */
+  profile_steps?: { key: string; label: string; done: boolean }[];
 }
 
 export interface DashboardStatsResponse {

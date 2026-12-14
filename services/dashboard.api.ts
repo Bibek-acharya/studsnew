@@ -1,4 +1,4 @@
-import { apiRequest, type DashboardStatsResponse, type RecentApplicationsResponse, type MyApplicationsResponse, type MessagesResponse, type MessageResponse, type CreateMessagePayload, type MessageContactsResponse, type CalendarEventsResponse, type CalendarEventResponse, type CreateEventPayload, type UpdateEventPayload, type InvitesResponse, type EducationEntriesResponse, type EducationEntryPayload, type EducationEntryResponse, type ProfileResponse, type UpdateProfilePayload, type SuperadminDashboardStats, type InstitutionDashboardData, type InstitutionAnalyticsData, type InstitutionProfileData } from "./api";
+import { apiRequest, type DashboardStatsResponse, type RecentApplicationsResponse, type MyApplicationsResponse, type MessagesResponse, type MessageResponse, type CreateMessagePayload, type MessageContactsResponse, type CalendarEventsResponse, type CalendarEventResponse, type CreateEventPayload, type UpdateEventPayload, type InvitesResponse, type EducationEntriesResponse, type EducationEntryPayload, type EducationEntryResponse, type ProfileResponse, type UpdateProfilePayload, type SuperadminDashboardStats, type SuperadminDashboardOverview, type InstitutionDashboardData, type InstitutionAnalyticsData, type InstitutionProfileData } from "./api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -176,6 +176,9 @@ export const dashboardApi = {
   },
   async getSuperadminDashboardStats(): Promise<{ data: SuperadminDashboardStats }> {
     return apiRequest<{ data: SuperadminDashboardStats }>("/api/v1/superadmin/dashboard/stats");
+  },
+  async getSuperadminDashboardOverview(): Promise<{ data: SuperadminDashboardOverview }> {
+    return apiRequest<{ data: SuperadminDashboardOverview }>("/api/v1/superadmin/dashboard/overview");
   },
   async listAllUsers(params?: { search?: string; page?: number; limit?: number; status?: string }): Promise<{ data: { users: any[]; pagination: any } }> {
     const query = new URLSearchParams();

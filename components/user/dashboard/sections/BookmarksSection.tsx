@@ -43,6 +43,7 @@ import {
   Image as ImageIcon,
   Loader2,
 } from "lucide-react";
+import { studyResourcesApi } from "@/services/studyResourcesApi";
 import { apiService } from "@/services/api";
 import { admissionService } from "@/services/admission.api";
 import { entranceService } from "@/services/entrance.api";
@@ -57,7 +58,8 @@ type BookmarkType =
   | "Scholarships"
   | "Events"
   | "Entrance"
-  | "Admissions";
+  | "Admissions"
+  | "Resources";
 
 interface BaseBookmark {
   id: number;
@@ -150,6 +152,7 @@ const TABS: BookmarkType[] = [
   "Events",
   "Entrance",
   "Admissions",
+  "Resources",
 ];
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -180,9 +183,34 @@ export default function BookmarksSection() {
       try {
         setLoading(true);
         const items = await apiService.getBookmarksByType(
-          activeTab.toLowerCase(),
+          activeTab === "Resources" ? "study-resource" : activeTab.toLowerCase(),
         );
         if (cancelled) return;
+
+        if (activeTab === "Resources") {
+          const details = await Promise.all(
+            items.map((b) =>
+              studyResourcesApi.getStudyResource(b.item_id).catch(() => null),
+            ),
+          );
+          if (cancelled) return;
+          setBookmarks(
+            items
+              .map((b, i) => {
+                const r = details[i];
+                if (!r) return null;
+                return {
+                  bookmarkId: b.id,
+                  id: b.id,
+                  type: "Resources" as const,
+                  resource: r,
+                };
+              })
+              .filter(Boolean),
+          );
+          setError(null);
+          return;
+        }
 
         if (activeTab === "Colleges") {
           const [collegeItems, instItems] = await Promise.all([
@@ -611,6 +639,42 @@ export default function BookmarksSection() {
                     router.push(`/find-college/${item.college.id}?inquiry=true`)
                   }
                 />
+              )}
+
+              {item.type === "Resources" && (
+                <div className="flex h-full flex-col gap-3 rounded-md border border-gray-200 bg-white p-4">
+                  <div className="flex items-center justify-between gap-2 text-[12px] font-bold uppercase tracking-wide">
+                    <span className="rounded-md bg-[#ECEEFF] px-2 py-0.5 text-[#2433F5]">
+                      {item.resource.subject || item.resource.course || "Resource"}
+                    </span>
+                    <span className="text-gray-500">
+                      {item.resource.level || item.resource.resource_type}
+                    </span>
+                  </div>
+                  <h3 className="m-0 line-clamp-2 text-base font-semibold text-gray-900">
+                    {item.resource.title}
+                  </h3>
+                  <p className="m-0 text-xs text-gray-500">
+                    {[item.resource.board, item.resource.uploader && `by ${item.resource.uploader}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <div className="mt-auto flex gap-2">
+                    <a
+                      href={`/study-resources/${item.resource.resource_type}`}
+                      className="inline-flex h-10 flex-1 items-center justify-center rounded-md bg-brand-blue text-sm font-semibold text-white no-underline hover:opacity-90"
+                    >
+                      Open collection
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => removeBookmark(item.bookmarkId)}
+                      className="h-10 rounded-md border border-gray-200 px-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
               )}
 
               {item.type === "Courses" && (
