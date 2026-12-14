@@ -23,10 +23,10 @@ import {
 import {
   formatResourceDate,
   pickPopularNotes,
-  resourceFileType,
 } from "./studyResourcesLandingFormat";
-import { formatCount, formatDuration, formatFileSize } from "./videoFormat";
-import ResourcePreviewButton from "./ResourcePreviewButton";
+import { initialsOf } from "./cardVisuals";
+import { formatCount, formatDuration } from "./videoFormat";
+import PopularNoteCards from "./PopularNoteCards";
 import StudyResourcesHeroSearch from "./StudyResourcesHeroSearch";
 import UploadNotesButton from "./upload/UploadNotesButton";
 
@@ -127,12 +127,18 @@ export default function StudyResourcesLanding({
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-[13px] text-[#5B6178]">Popular:</span>
               {[
-                { label: "Study Notes", href: "/study-resources/study-notes" },
                 {
-                  label: "Past Questions",
-                  href: "/study-resources/past-questions",
+                  label: "Mathematics Notes",
+                  href: "/study-resources/study-notes?q=Mathematics",
                 },
-                { label: "Mock Tests", href: "/study-resources/mock-test" },
+                {
+                  label: "Physics Past Papers",
+                  href: "/study-resources/past-questions?q=Physics",
+                },
+                {
+                  label: "Biology Study Guide",
+                  href: "/study-resources/study-notes?q=Biology",
+                },
               ].map((chip) => (
                 <Link
                   key={chip.href}
@@ -236,7 +242,7 @@ export default function StudyResourcesLanding({
             title="Study Resources"
             description="Fresh study material added regularly."
           />
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {STUDY_RESOURCE_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category.icon];
               const action = CATEGORY_ACTIONS[category.slug] ?? "Explore";
@@ -270,59 +276,13 @@ export default function StudyResourcesLanding({
           <section className="flex flex-col gap-6">
             <SectionHeader
               title="Popular Subject Notes"
-              description="Most downloaded notes across subjects."
+              description="Top-rated notes shared by students and teachers."
               action={{
                 label: "View all notes",
                 href: "/study-resources/study-notes",
               }}
             />
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
-              {popularNotes.map((note) => (
-                <article
-                  key={note.id}
-                  className={`flex flex-col gap-3.5 p-[18px] ${CARD_SHELL}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
-                      <FileText width={20} height={20} aria-hidden="true" />
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-xs font-bold uppercase tracking-[0.06em] text-[#2433F5]">
-                        {note.course || "General"}
-                      </span>
-                      <span className="text-xs text-[#5B6178]">Notes</span>
-                    </div>
-                  </div>
-                  <h3 className="m-0 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
-                    {note.title}
-                  </h3>
-                  <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
-                    <span>{formatResourceDate(note.created_at)}</span>
-                    <span>
-                      {resourceFileType(note)} ·{" "}
-                      {formatFileSize(note.file_size)}
-                    </span>
-                  </div>
-                  <div className="h-px bg-[#E4E7F2]" />
-                  <div className="flex items-center gap-2.5 text-[13px] text-[#5B6178]">
-                    {formatCount(note.downloads)} downloads
-                  </div>
-                  <div className="flex gap-2">
-                    <ResourcePreviewButton
-                      resource={note}
-                      className={`${PRIMARY_BUTTON} h-11 flex-1 text-sm`}
-                    />
-                    <Link
-                      href="/study-resources/study-notes"
-                      aria-label="Browse all study notes"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[#CDD2E4] text-[#0B1035] transition-colors hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-                    >
-                      <ArrowRight width={18} height={18} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <PopularNoteCards notes={popularNotes} />
           </section>
         )}
 
@@ -413,15 +373,15 @@ export default function StudyResourcesLanding({
                     </h3>
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
-                        {(video.course || "SR").slice(0, 2).toUpperCase()}
+                        {initialsOf(video.uploader || video.course || "SR")}
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <span className="text-[11px] text-[#5B6178]">
-                          {video.course || "Study resources"} ·{" "}
+                          {formatCount(video.views)} views ·{" "}
                           {formatResourceDate(video.created_at)}
                         </span>
-                        <span className="text-[13px] font-semibold text-[#0B1035]">
-                          {formatCount(video.views)} views
+                        <span className="truncate text-[13px] font-semibold text-[#0B1035]">
+                          {video.uploader || video.course || "Study resources"}
                         </span>
                       </div>
                     </div>

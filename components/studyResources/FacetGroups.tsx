@@ -49,7 +49,9 @@ function shownOptions(
     base = group.labelled.map((o) => ({
       value: o.value,
       label: o.label,
-      count: null,
+      // Counts come from the API when it reports this facet; a catalogue that
+      // does not still shows the bare option rather than a false zero.
+      count: fetched ? (counts.get(o.value.toLowerCase()) ?? 0) : null,
     }));
   } else if (group.fixed) {
     base = group.fixed.map((value) => ({

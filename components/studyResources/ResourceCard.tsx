@@ -27,6 +27,7 @@
  */
 import React from "react";
 import {
+  Bookmark,
   Calendar,
   Clock,
   Download,
@@ -73,6 +74,9 @@ export interface ResourceCardProps {
   busy?: boolean;
   /** Opens the ratings and reviews dialog; omit and the rating is plain text. */
   onOpenReviews?: () => void;
+  /** Document variant: bookmark state and toggle; omit to hide the button. */
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
 }
 
 function typeLabel(value: string): string {
@@ -140,6 +144,8 @@ function CardBody({
   onSignIn,
   busy,
   onOpenReviews,
+  bookmarked,
+  onToggleBookmark,
 }: {
   resource: StudyResource;
   variant: ResourceCardVariant;
@@ -148,6 +154,8 @@ function CardBody({
   onSignIn: () => void;
   busy?: boolean;
   onOpenReviews?: () => void;
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
 }) {
   const isVideo = isVideoStudyResourceType(resource.resource_type);
   const kind = isVideo ? "video" : kindOf(resource.resource_type);
@@ -288,6 +296,22 @@ function CardBody({
           )}
         </div>
         {access && <CoinBadge access={access} />}
+        {onToggleBookmark && (
+          <button
+            type="button"
+            onClick={onToggleBookmark}
+            aria-pressed={Boolean(bookmarked)}
+            aria-label={bookmarked ? "Remove bookmark" : "Save to bookmarks"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent text-[#5B6178] hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
+          >
+            <Bookmark
+              size={18}
+              aria-hidden="true"
+              className={bookmarked ? "text-[#2433F5]" : undefined}
+              fill={bookmarked ? "currentColor" : "none"}
+            />
+          </button>
+        )}
         {difficulty && (
           <span
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
@@ -424,6 +448,8 @@ function DocumentResourceCard(props: ResourceCardProps) {
         onSignIn={props.onSignIn}
         busy={props.busy}
         onOpenReviews={props.onOpenReviews}
+        bookmarked={props.bookmarked}
+        onToggleBookmark={props.onToggleBookmark}
       />
     </article>
   );

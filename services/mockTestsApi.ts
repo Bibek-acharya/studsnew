@@ -366,7 +366,33 @@ function unwrapData(response: unknown): unknown {
   return response;
 }
 
+export interface MockTestProgress {
+  taken: number;
+  average_percent: number;
+  last: {
+    attempt_id: number;
+    test_id: number;
+    title: string;
+    score: number;
+    total_questions: number;
+    percent: number;
+    at: string;
+  } | null;
+}
+
 export const mockTestsApi = {
+  /** The signed-in student's own attempt count, average and latest run. */
+  async getMyProgress(): Promise<MockTestProgress> {
+    const raw = unwrapData(
+      await apiRequest<unknown>("/api/v1/user/mock-test-progress"),
+    ) as Partial<MockTestProgress> | null;
+    return {
+      taken: Number(raw?.taken ?? 0),
+      average_percent: Number(raw?.average_percent ?? 0),
+      last: raw?.last ?? null,
+    };
+  },
+
   // ─── Public (anonymous browsing) ──────────────────────────────────────────
 
   /** Option lists and counts for the filter panel (published tests only). */

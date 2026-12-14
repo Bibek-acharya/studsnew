@@ -23,6 +23,7 @@ import Pagination from "@/components/ui/Pagination";
 import Modal from "@/components/ui/Modal";
 import StudyResourceFilterPanel from "@/components/studyResources/StudyResourceFilterPanel";
 import ResourceCard from "@/components/studyResources/ResourceCard";
+import { useResourceBookmarks } from "@/components/studyResources/useResourceBookmarks";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
 import UploadDialog from "@/components/studyResources/upload/UploadDialog";
 import PendingUploadCard from "@/components/studyResources/upload/PendingUploadCard";
@@ -114,6 +115,9 @@ export default function StudyResourcesPage({
   // Read the same way as every other param on this site: `get`, one spelling.
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { saved: savedResources, toggle: toggleBookmark } = useResourceBookmarks(
+    Boolean(user),
+  );
   const lockedCategory = lockedType
     ? getStudyResourceCategoryByApiType(lockedType)
     : undefined;
@@ -144,7 +148,15 @@ export default function StudyResourcesPage({
 
   // The catalogue facets: what is ticked, the date range, the sort, and the
   // option lists (with counts) that the endpoint reports for this collection.
-  const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
+  const [facetSelection, setFacetSelection] = useState<FacetSelection>(() => {
+    // The landing's hero search links here with `?level=` / `?faculty=`.
+    const seeded: FacetSelection = {};
+    for (const key of ["level", "faculty"] as const) {
+      const value = searchParams.get(key);
+      if (value) seeded[key] = [value];
+    }
+    return seeded;
+  });
   const [dateRange, setDateRange] = useState("");
   const [minRating, setMinRating] = useState(0);
   const [reviewTarget, setReviewTarget] = useState<StudyResource | null>(null);
@@ -1013,6 +1025,12 @@ export default function StudyResourcesPage({
                               : handleDownload(resource)
                           }
                           onOpenReviews={() => setReviewTarget(resource)}
+                          bookmarked={savedResources.has(resource.id)}
+                          onToggleBookmark={() => {
+                            void toggleBookmark(resource.id).then((done) => {
+                              if (!done) router.push("/login");
+                            });
+                          }}
                           onSignIn={() => {
                             setModalResource({
                               resource,

@@ -37,8 +37,8 @@ const VIDEO_SHOWCASE_SIZE = 4;
  * the other.
  *
  * Notes are fetched wider than the five cards shown because the section picks
- * the most downloaded ones; a single page of five would be "latest", not
- * "popular".
+ * the best rated ones; a single page of five would be "latest", not
+ * "top rated".
  */
 async function getLandingCollections(): Promise<{
   notes: StudyResource[];
@@ -46,9 +46,9 @@ async function getLandingCollections(): Promise<{
 }> {
   const [notes, videos] = await Promise.allSettled([
     studyResourcesApi.listStudyResources(
-      // Server-side popularity, so the section ranks the whole collection
+      // Server-side rating order, so the section ranks the whole collection
       // rather than only its twenty newest rows.
-      { type: "study-notes", sort: "popular", limit: NOTES_SHOWCASE_SIZE },
+      { type: "study-notes", sort: "rating", limit: NOTES_SHOWCASE_SIZE },
       { revalidate: 300 },
     ),
     studyResourcesApi.listVideoLectures(

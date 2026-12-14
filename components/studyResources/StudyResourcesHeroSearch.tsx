@@ -3,31 +3,32 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { STUDY_RESOURCE_CATEGORIES } from "./studyResourceCategories";
+import { FACULTIES, LEVELS } from "@/services/catalogFacets";
+
+const SELECT_CLASS =
+  "h-11 min-w-0 flex-1 border-0 border-t border-[#E4E7F2] bg-white px-3 text-sm text-[#0B1035] outline-none sm:flex-none sm:border-l sm:border-t-0";
 
 /**
  * The hero search, the one interactive piece of the landing.
  *
- * It is a client island because the destination depends on the chosen
- * collection, and the site has no combined public catalogue to send everyone
- * to: "All resources" goes to the global search page (the same destination the
- * navbar search uses), a chosen collection goes to its own route. The query is
- * carried as `?q=`, which the collection pages seed their search state from.
+ * Keyword, level and faculty all land on the study notes collection, which
+ * seeds its search box and filters from `?q=`, `?level=` and `?faculty=`.
+ * The other collections are one click away from the cards below.
  */
 export default function StudyResourcesHeroSearch() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [collection, setCollection] = useState("");
+  const [level, setLevel] = useState("");
+  const [faculty, setFaculty] = useState("");
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = query.trim();
-    const suffix = trimmed ? `?q=${encodeURIComponent(trimmed)}` : "";
-    router.push(
-      collection
-        ? `/study-resources/${collection}${suffix}`
-        : `/search${suffix}`,
-    );
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (level) params.set("level", level);
+    if (faculty) params.set("faculty", faculty);
+    const suffix = params.toString();
+    router.push(`/study-resources/study-notes${suffix ? `?${suffix}` : ""}`);
   };
 
   return (
@@ -38,7 +39,7 @@ export default function StudyResourcesHeroSearch() {
     >
       <label
         htmlFor="study-resources-hero-query"
-        className="flex min-w-0 flex-[1_1_100%] sm:flex-[1_1_220px] items-center gap-2.5 pl-2.5 text-[#5B6178]"
+        className="flex min-w-0 flex-[1_1_100%] items-center gap-2.5 pl-2.5 text-[#5B6178] sm:flex-[1_1_220px]"
       >
         <Search width={18} height={18} aria-hidden="true" />
         <span className="sr-only">Subject or keyword</span>
@@ -52,16 +53,25 @@ export default function StudyResourcesHeroSearch() {
         />
       </label>
       <select
-        aria-label="Collection"
-        value={collection}
-        onChange={(event) => setCollection(event.target.value)}
-        className="h-11 min-w-0 flex-1 border-0 border-t border-[#E4E7F2] bg-white px-3 sm:flex-none sm:border-l sm:border-t-0 text-sm text-[#0B1035] outline-none"
+        aria-label="Level or class"
+        value={level}
+        onChange={(event) => setLevel(event.target.value)}
+        className={SELECT_CLASS}
       >
-        <option value="">All resources</option>
-        {STUDY_RESOURCE_CATEGORIES.map((category) => (
-          <option key={category.slug} value={category.slug}>
-            {category.label}
-          </option>
+        <option value="">All levels</option>
+        {LEVELS.map((item) => (
+          <option key={item}>{item}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Faculty"
+        value={faculty}
+        onChange={(event) => setFaculty(event.target.value)}
+        className={SELECT_CLASS}
+      >
+        <option value="">All faculties</option>
+        {FACULTIES.map((item) => (
+          <option key={item}>{item}</option>
         ))}
       </select>
       <button

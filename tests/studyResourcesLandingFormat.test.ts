@@ -24,6 +24,16 @@ function note(overrides: Partial<StudyResource>): StudyResource {
 }
 
 describe("pickPopularNotes", () => {
+  test("ranks the best rated first, then by review count", () => {
+    const picked = pickPopularNotes([
+      note({ id: 1, rating: 4.2, reviews: 5, downloads: 900 }),
+      note({ id: 2, rating: 4.8, reviews: 2, downloads: 10 }),
+      note({ id: 3, rating: 4.8, reviews: 9, downloads: 1 }),
+    ]);
+
+    expect(picked.map((item) => item.id)).toEqual([3, 2, 1]);
+  });
+
   test("orders by downloads, not by the API's date order", () => {
     const picked = pickPopularNotes([
       note({ id: 1, downloads: 10 }),

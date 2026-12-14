@@ -1,18 +1,24 @@
 import type { StudyResource } from "@/services/studyResourcesApi";
 
 /**
- * The notes showcase shows the five most downloaded notes.
+ * The notes showcase shows the five best rated notes, ties broken by review
+ * count and then downloads. Unrated notes sort last, so a brand-new catalogue
+ * still fills the section by downloads.
  *
- * The list endpoint orders by date, so "popular" has to be decided here rather
- * than assumed from the response order. A stable sort keeps equal download
- * counts in the server's order instead of shuffling them between renders.
+ * A stable sort keeps equal scores in the server's order instead of shuffling
+ * them between renders.
  */
 export function pickPopularNotes(
   notes: StudyResource[],
   limit = 5,
 ): StudyResource[] {
   return [...notes]
-    .sort((a, b) => (b.downloads || 0) - (a.downloads || 0))
+    .sort(
+      (a, b) =>
+        (b.rating || 0) - (a.rating || 0) ||
+        (b.reviews || 0) - (a.reviews || 0) ||
+        (b.downloads || 0) - (a.downloads || 0),
+    )
     .slice(0, limit);
 }
 
