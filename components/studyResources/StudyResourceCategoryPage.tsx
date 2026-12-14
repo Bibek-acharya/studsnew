@@ -1,5 +1,13 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import JsonLd from "@/components/seo/JsonLd";
+import {
+  normalizeStudyResourceList,
+  studyResourcesApi,
+  type StudyResource,
+} from "@/services/studyResourcesApi";
+import { breadcrumbJsonLd, collectionJsonLd } from "./resourceJsonLd";
 import StudyResourcesPage from "./StudyResourcesPage";
 import VideoLecturesPage from "./VideoLecturesPage";
 import MockTestListPage from "./mockTests/MockTestListPage";
@@ -45,8 +53,24 @@ export function createStudyResourceCategoryMetadata(
   };
 }
 
+const FIRST_PAGE_SIZE = 20;
+
+/** The first page of a document collection, or undefined if the API is down. */
+async function getFirstPage(apiType: string) {
+  try {
+    const response = await studyResourcesApi.listStudyResources(
+      { type: apiType, page: 1, limit: FIRST_PAGE_SIZE },
+      { revalidate: 300 },
+    );
+    return normalizeStudyResourceList(response);
+  } catch {
+    // A cold API must not take the page down; the client loads on mount.
+    return undefined;
+  }
+}
+
 /** Picks the surface for a category. Each `render` kind has one owner. */
-export function renderCategorySurface(
+export async function renderCategorySurface(
   render: StudyResourceCategoryRender,
   category: StudyResourceCategory,
 ) {
@@ -59,12 +83,31 @@ export function renderCategorySurface(
     default: {
       const lockedType = resolveLockedApiType(category);
       if (!lockedType) notFound();
-      return <StudyResourcesPage lockedType={lockedType} />;
+      const first = await getFirstPage(lockedType);
+      const items: StudyResource[] = first?.items ?? [];
+      return (
+        <>
+          <JsonLd
+            data={[
+              breadcrumbJsonLd([{ name: category.label, path: category.href }]),
+              collectionJsonLd(category, items),
+            ]}
+          />
+          {/* useSearchParams reads the URL on the client; without a boundary
+              the whole route bails out of static rendering. */}
+          <Suspense fallback={null}>
+            <StudyResourcesPage
+              lockedType={lockedType}
+              initialPage={first ? { items, total: first.total } : undefined}
+            />
+          </Suspense>
+        </>
+      );
     }
   }
 }
 
-export default function StudyResourceCategoryPage({
+export default async function StudyResourceCategoryPage({
   slug,
 }: {
   slug: StudyResourceCategorySlug;

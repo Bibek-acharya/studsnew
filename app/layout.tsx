@@ -55,14 +55,6 @@ export const metadata: Metadata = {
       "Discover top colleges in Nepal, compare courses, find scholarships, and get expert admission guidance.",
     url: "https://studsphere.com",
     siteName: "Studsphere",
-    images: [
-      {
-        url: "/icon.png",
-        width: 199,
-        height: 199,
-        alt: "Studsphere",
-      },
-    ],
     locale: "en_US",
     type: "website",
   },
@@ -71,7 +63,6 @@ export const metadata: Metadata = {
     title: "Studsphere - Connecting Students with Colleges & Opportunities",
     description:
       "Discover top colleges in Nepal, compare courses, find scholarships, and get expert admission guidance.",
-    images: ["/icon.png"],
   },
   robots: {
     index: true,

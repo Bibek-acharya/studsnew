@@ -102,11 +102,18 @@ interface StudyResourcesPageProps {
     title: string;
     description: string;
   };
+  /**
+   * The first page, fetched on the server, so the list is in the HTML a
+   * crawler or a slow connection receives. The client still refetches on
+   * mount: a signed-in student's list carries the access blocks this one lacks.
+   */
+  initialPage?: { items: StudyResource[]; total: number };
 }
 
 export default function StudyResourcesPage({
   lockedType,
   heading,
+  initialPage,
 }: StudyResourcesPageProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
@@ -122,11 +129,13 @@ export default function StudyResourcesPage({
     ? getStudyResourceCategoryByApiType(lockedType)
     : undefined;
 
-  const [resources, setResources] = useState<StudyResource[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [resources, setResources] = useState<StudyResource[]>(
+    initialPage?.items ?? [],
+  );
+  const [loading, setLoading] = useState(!initialPage);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(initialPage?.total ?? 0);
 
   // Search is autonomous: the input is the source of truth, `searchQuery` is
   // the debounced value the request actually uses.
@@ -144,7 +153,9 @@ export default function StudyResourcesPage({
   const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
   const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(
+    Math.max(1, Math.ceil((initialPage?.total ?? 0) / PAGE_SIZE)),
+  );
 
   // The catalogue facets: what is ticked, the date range, the sort, and the
   // option lists (with counts) that the endpoint reports for this collection.

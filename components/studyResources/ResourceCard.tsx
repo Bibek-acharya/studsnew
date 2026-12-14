@@ -26,6 +26,8 @@
  * once and cannot disagree between the two catalogues.
  */
 import React from "react";
+import Link from "next/link";
+import { resourcePath } from "./resourceSeo";
 import {
   Bookmark,
   Calendar,
@@ -157,6 +159,7 @@ function CardBody({
   bookmarked?: boolean;
   onToggleBookmark?: () => void;
 }) {
+  const detailHref = resourcePath(resource);
   const isVideo = isVideoStudyResourceType(resource.resource_type);
   const kind = isVideo ? "video" : kindOf(resource.resource_type);
   const visual = facultyVisual(resource.faculty);
@@ -327,7 +330,13 @@ function CardBody({
       </div>
 
       <h3 className="m-0 line-clamp-2 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
-        {resource.title}
+        {detailHref ? (
+          <Link href={detailHref} className="hover:underline focus-visible:underline">
+            {resource.title}
+          </Link>
+        ) : (
+          resource.title
+        )}
       </h3>
 
       {kind === "syllabus" && (

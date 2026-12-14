@@ -1,5 +1,7 @@
 import { createStudyResourceCategoryMetadata } from "@/components/studyResources/StudyResourceCategoryPage";
 import MockTestListPage from "@/components/studyResources/mockTests/MockTestListPage";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/components/studyResources/resourceJsonLd";
 import { mockTestsApi } from "@/services/mockTestsApi";
 
 const FIRST_PAGE_SIZE = 12;
@@ -23,5 +25,14 @@ async function getFirstPageOfTests() {
 
 export default async function MockTestRoutePage() {
   const initialPage = await getFirstPageOfTests();
-  return <MockTestListPage initialPage={initialPage} />;
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Mock Tests", path: "/study-resources/mock-test" },
+        ])}
+      />
+      <MockTestListPage initialPage={initialPage} />
+    </>
+  );
 }

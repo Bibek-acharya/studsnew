@@ -2,6 +2,12 @@ import StudyResourceCategoryPage, {
   createStudyResourceCategoryMetadata,
 } from "@/components/studyResources/StudyResourceCategoryPage";
 import VideoLecturesPage from "@/components/studyResources/VideoLecturesPage";
+import JsonLd from "@/components/seo/JsonLd";
+import {
+  breadcrumbJsonLd,
+  collectionJsonLd,
+} from "@/components/studyResources/resourceJsonLd";
+import { requireStudyResourceCategory } from "@/components/studyResources/studyResourceCategories";
 import { studyResourcesApi } from "@/services/studyResourcesApi";
 
 const FIRST_PAGE_SIZE = 12;
@@ -32,5 +38,16 @@ export default async function VideoLecturesRoutePage() {
     return <StudyResourceCategoryPage slug="video-lectures" />;
   }
 
-  return <VideoLecturesPage initialPage={initialPage} />;
+  const category = requireStudyResourceCategory("video-lectures");
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{ name: category.label, path: category.href }]),
+          collectionJsonLd(category, initialPage.items),
+        ]}
+      />
+      <VideoLecturesPage initialPage={initialPage} />
+    </>
+  );
 }

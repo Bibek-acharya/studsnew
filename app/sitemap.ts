@@ -37,13 +37,13 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/scholarship-provider", changeFrequency: "monthly", priority: 0.5 },
   { path: "/scholarship-recommender", changeFrequency: "monthly", priority: 0.7 },
   { path: "/sphere-ai", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/study-resources", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/study-notes", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/past-questions", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/model-questions", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/syllabus", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/video-lectures", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/study-resources/mock-test", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/study-resources", changeFrequency: "daily", priority: 0.9 },
+  { path: "/study-resources/study-notes", changeFrequency: "daily", priority: 0.8 },
+  { path: "/study-resources/past-questions", changeFrequency: "daily", priority: 0.8 },
+  { path: "/study-resources/model-questions", changeFrequency: "daily", priority: 0.8 },
+  { path: "/study-resources/syllabus", changeFrequency: "daily", priority: 0.8 },
+  { path: "/study-resources/video-lectures", changeFrequency: "daily", priority: 0.8 },
+  { path: "/study-resources/mock-test", changeFrequency: "daily", priority: 0.8 },
   { path: "/team", changeFrequency: "monthly", priority: 0.6 },
   { path: "/universities/nepali", changeFrequency: "weekly", priority: 0.8 },
   { path: "/universities/foreign", changeFrequency: "weekly", priority: 0.8 },
@@ -286,6 +286,59 @@ async function fetchScholarshipPages(): Promise<MetadataRoute.Sitemap> {
   }))
 }
 
+// ─── Study resources ─────────────────────────────────────────────────────────
+
+interface StudyResourceEntry {
+  id: number
+  title?: string
+  resource_type?: string
+  created_at?: string
+  updated_at?: string
+}
+
+const RESOURCE_PAGE_SIZE = 100
+const RESOURCE_MAX_PAGES = 20
+
+// Same URL scheme as components/studyResources/resourceSeo.ts, kept inline so
+// the sitemap does not pull the client component graph.
+function resourceSitemapPath(r: StudyResourceEntry): string | null {
+  const types = ["study-notes", "past-questions", "model-questions", "syllabus", "video-lectures"]
+  if (!r.resource_type || !types.includes(r.resource_type)) return null
+  const slug = (r.title ?? "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "")
+  return `/study-resources/${r.resource_type}/${slug ? `${r.id}-${slug}` : r.id}`
+}
+
+async function fetchStudyResourcePages(): Promise<MetadataRoute.Sitemap> {
+  const entries: MetadataRoute.Sitemap = []
+  for (let page = 1; page <= RESOURCE_MAX_PAGES; page++) {
+    const json = await safeFetchJson(
+      `${API_BASE_URL}/api/v1/study-resources?page=${page}&limit=${RESOURCE_PAGE_SIZE}`
+    )
+    const items = json?.data?.study_resources ?? []
+    if (!Array.isArray(items) || items.length === 0) break
+    for (const item of items as StudyResourceEntry[]) {
+      if (!item || typeof item.id !== "number") continue
+      const path = resourceSitemapPath(item)
+      if (!path) continue
+      const when = item.updated_at ?? item.created_at
+      entries.push({
+        url: `${BASE_URL}${path}`,
+        lastModified: when ? new Date(when) : new Date(),
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      })
+    }
+    if (items.length < RESOURCE_PAGE_SIZE) break
+  }
+  return entries
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
 
@@ -303,12 +356,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  const [blogPages, newsPages, eventPages, collegePages, scholarshipPages] = await Promise.all([
+  const [blogPages, newsPages, eventPages, collegePages, scholarshipPages, resourcePages] = await Promise.all([
     fetchBlogPages().catch(() => [] as MetadataRoute.Sitemap),
     fetchNewsPages().catch(() => [] as MetadataRoute.Sitemap),
     fetchEventPages().catch(() => [] as MetadataRoute.Sitemap),
     fetchCollegePages().catch(() => [] as MetadataRoute.Sitemap),
     fetchScholarshipPages().catch(() => [] as MetadataRoute.Sitemap),
+    fetchStudyResourcePages().catch(() => [] as MetadataRoute.Sitemap),
   ])
 
   return [
@@ -319,5 +373,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...eventPages,
     ...collegePages,
     ...scholarshipPages,
+    ...resourcePages,
   ]
 }

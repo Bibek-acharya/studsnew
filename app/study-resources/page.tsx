@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/seo/JsonLd";
+import { collectionJsonLd } from "@/components/studyResources/resourceJsonLd";
 import StudyResourcesLanding from "@/components/studyResources/StudyResourcesLanding";
 import {
   normalizeStudyResourceList,
@@ -77,5 +79,20 @@ async function getLandingCollections(): Promise<{
 export default async function StudyResourcesRoutePage() {
   const { notes, videos } = await getLandingCollections();
 
-  return <StudyResourcesLanding notes={notes} videos={videos} />;
+  return (
+    <>
+      <JsonLd
+        data={collectionJsonLd(
+          {
+            label: "Study Resources",
+            href: "/study-resources",
+            description:
+              "Study notes, past and model questions, syllabi, video lectures and mock tests.",
+          },
+          notes,
+        )}
+      />
+      <StudyResourcesLanding notes={notes} videos={videos} />
+    </>
+  );
 }

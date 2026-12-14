@@ -1,5 +1,26 @@
 import type { NextConfig } from "next";
 
+/**
+ * Areas that are behind a login or are transactional. robots.txt already asks
+ * crawlers to stay out, but a blocked URL can still be listed from a link; an
+ * X-Robots-Tag header marks it noindex regardless of whether each layout is a
+ * server component that could export metadata.
+ */
+const NOINDEX_SOURCES = [
+  "/admin/:path*",
+  "/superadmin/:path*",
+  "/user/dashboard/:path*",
+  "/institution-zone/dashboard/:path*",
+  "/scholarship-provider/dashboard/:path*",
+  "/login",
+  "/register",
+  "/verify",
+  "/onboarding",
+  "/forgot-password",
+  "/auth/:path*",
+  "/scholarship-pay/:path*",
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   typescript: {
@@ -7,6 +28,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...NOINDEX_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
       {
         source: "/(.*)",
         headers: [
