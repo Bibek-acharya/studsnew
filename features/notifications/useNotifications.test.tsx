@@ -282,6 +282,19 @@ describe("useNotifications extensions", () => {
 
     const unreadIn = () => latest.items.filter((n) => !n.read_at).length;
 
+    test("markUnread failure on an already-unread item changes nothing", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2], 2));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 2 } });
+      c.markUnread.mockRejectedValue(new Error("x"));
+      await mount();
+      await act(async () => {
+        await expect(latest.markUnread(1)).rejects.toThrow("x");
+      });
+      expect(latest.items.every((n) => n.read_at === null)).toBe(true);
+      expect(latest.unreadCount).toBe(2);
+      expect(latest.unreadCount).toBe(unreadIn());
+    });
+
     test("markUnread failure after concurrent remove does not double-decrement", async () => {
       c.listNotifications.mockResolvedValue(page([1, 2, 3], 3, [1]));
       c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 2 } });

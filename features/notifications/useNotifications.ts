@@ -267,7 +267,10 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
       // Decide on the CURRENT list: only undo (and only then decrement) if
       // the item is still held and still unread. If it was removed, read
       // again, or the list was refreshed, those paths already settled the count.
-      if (itemsRef.current.some((n) => n.id === id && n.read_at === null)) {
+      if (
+        wasRead &&
+        itemsRef.current.some((n) => n.id === id && n.read_at === null)
+      ) {
         itemsRef.current = itemsRef.current.map((n) =>
           n.id === id && n.read_at === null ? { ...n, read_at: prevReadAt } : n,
         );
