@@ -126,7 +126,7 @@ export default function NotificationsPage() {
       } finally {
         inFlight.current.delete(key);
       }
-      router.push(route);
+      if (mounted.current) router.push(route);
     })();
   };
 
@@ -192,7 +192,7 @@ export default function NotificationsPage() {
 
   const labels = tabLabels(items, unreadCount);
   const shown = filterByTab(items, tab);
-  const empty = emptyState(items, tab);
+  const empty = emptyState(items, tab, { unreadCount, hasMore });
   const initialLoad = loading && items.length === 0;
 
   return (

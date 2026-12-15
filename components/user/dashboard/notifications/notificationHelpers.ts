@@ -22,6 +22,12 @@ const CAUGHT_UP: EmptyCopy = {
   text: "You’ve read every notification. New ones will show up here.",
 };
 
+// Unread tab when the server still has unread items we haven't loaded.
+const UNREAD_NOT_LOADED: EmptyCopy = {
+  title: "No unread notifications loaded yet",
+  text: "Load more to see older notifications.",
+};
+
 export const ARCHIVED_EMPTY: EmptyCopy = {
   title: "No archived notifications",
   text: "Notifications you archive are kept here. Unarchive one to move it back to your inbox.",
@@ -36,10 +42,19 @@ export function tabLabels(items: NotificationItem[], unreadCount: number): { all
   return { all: `All (${items.length})`, unread: `Unread (${unreadCount})` };
 }
 
-/** Copy for an empty list, or null when the current tab has rows to show. */
-export function emptyState(items: NotificationItem[], tab: NotificationTab): EmptyCopy | null {
+/**
+ * Copy for an empty list, or null when the current tab has rows to show.
+ * "Caught up" is only claimed when the server reports no unread items and
+ * there is nothing more to load.
+ */
+export function emptyState(
+  items: NotificationItem[],
+  tab: NotificationTab,
+  { unreadCount = 0, hasMore = false }: { unreadCount?: number; hasMore?: boolean } = {},
+): EmptyCopy | null {
   if (items.length === 0) return EMPTY_INBOX;
-  return filterByTab(items, tab).length === 0 ? CAUGHT_UP : null;
+  if (filterByTab(items, tab).length > 0) return null;
+  return unreadCount > 0 || hasMore ? UNREAD_NOT_LOADED : CAUGHT_UP;
 }
 
 /** Same short relative time as Help & Support ("Just now", "5 min ago", "Yesterday"...). */

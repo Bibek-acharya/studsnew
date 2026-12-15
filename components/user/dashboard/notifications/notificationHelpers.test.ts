@@ -56,6 +56,19 @@ describe("notificationHelpers", () => {
     expect(emptyState([item(1, false)], "unread")).toBeNull();
   });
 
+  it("emptyState never claims caught up while unread items exist beyond the loaded page", () => {
+    const read = [item(1, true)];
+    const notCaughtUp = {
+      title: "No unread notifications loaded yet",
+      text: "Load more to see older notifications.",
+    };
+    expect(emptyState(read, "unread", { unreadCount: 3, hasMore: true })).toEqual(notCaughtUp);
+    expect(emptyState(read, "unread", { unreadCount: 3, hasMore: false })).toEqual(notCaughtUp);
+    expect(emptyState(read, "unread", { unreadCount: 0, hasMore: true })).toEqual(notCaughtUp);
+    expect(emptyState(read, "unread", { unreadCount: 0, hasMore: false })?.title).toBe("You’re all caught up");
+    expect(emptyState([], "all", { unreadCount: 3, hasMore: true })?.title).toBe("No notifications yet");
+  });
+
   it("archived empty copy", () => {
     expect(ARCHIVED_EMPTY.title).toBe("No archived notifications");
   });

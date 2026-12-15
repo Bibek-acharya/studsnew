@@ -172,6 +172,38 @@ describe("NotificationsPage tabs and rows", () => {
     expect(document.body.textContent).toContain("You’re all caught up");
   });
 
+  it("does not claim caught up on the Unread tab while unread items are not loaded yet", async () => {
+    ctx = makeCtx({
+      items: [note(1, { read_at: "2026-12-14T00:00:00Z" })],
+      unreadCount: 3,
+      hasMore: true,
+    });
+    await render();
+    await click(find("Unread (3)"));
+    expect(document.body.textContent).not.toContain("You’re all caught up");
+    expect(document.body.textContent).toContain("No unread notifications loaded yet");
+    expect(document.body.textContent).toContain("Load more to see older notifications.");
+    await click(find("Load more"));
+    expect(ctx.loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not navigate if the page unmounts while the row is being marked read", async () => {
+    let resolve!: () => void;
+    ctx = makeCtx({
+      items: [note(1, { link: "/user/settings" })],
+      unreadCount: 1,
+      markRead: jest.fn(() => new Promise<void>((r) => (resolve = r))),
+    });
+    await render();
+    await click(row(1)!.querySelector<HTMLElement>("a")!);
+    expect(ctx.markRead).toHaveBeenCalledWith(1);
+    act(() => root?.unmount());
+    root = null;
+    await act(async () => resolve());
+    await flush();
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("shows a skeleton while loading and a retryable error", async () => {
     ctx = makeCtx({ loading: true });
     await render();
