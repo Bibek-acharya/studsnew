@@ -294,7 +294,7 @@ describe("Ticket thread replies", () => {
     getMock
       .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here")]))
       .mockResolvedValueOnce(detail("resolved", [msg(1, "student", "First message here")]));
-    replyMock.mockRejectedValue(Object.assign(new Error("ticket is resolved"), { status: 409 }));
+    replyMock.mockRejectedValue(Object.assign(new Error("Ticket is resolved"), { status: 409 }));
     await openThread();
     await sendReply("Hello?");
     expect(document.querySelector('[role="alert"]')!.textContent).toMatch(/resolved, so it can’t take new replies/);
@@ -304,10 +304,11 @@ describe("Ticket thread replies", () => {
 
   it("keeps the typed text when the reply fails to send", async () => {
     getMock.mockResolvedValue(detail("open", [msg(1, "student", "First message here")]));
-    replyMock.mockRejectedValue(Object.assign(new Error("Request failed"), { status: 500 }));
+    replyMock.mockRejectedValue(Object.assign(new Error("Internal error"), { status: 500 }));
     await openThread();
     await sendReply("Please help");
     expect(document.body.textContent).toContain("We couldn’t send your reply. Please try again.");
+    expect(document.body.textContent).not.toContain("Internal error");
     expect((document.getElementById("tt-reply") as HTMLTextAreaElement).value).toBe("Please help");
   });
 
@@ -388,7 +389,7 @@ describe("New ticket drawer", () => {
   });
 
   it("shows a friendly message on 429 and keeps the form open", async () => {
-    createMock.mockRejectedValue(Object.assign(new Error("too many"), { status: 429 }));
+    createMock.mockRejectedValue(Object.assign(new Error("Too many tickets, try again later"), { status: 429 }));
     await render();
     await click(byText("Create a ticket"));
     await type(document.getElementById("tk-topic") as HTMLSelectElement, "mock");
@@ -399,6 +400,20 @@ describe("New ticket drawer", () => {
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     expect(document.body.textContent).toContain("in the last hour");
     expect((byText("Send ticket") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("counts emoji as one character each, like the server", async () => {
+    await render();
+    await click(byText("Create a ticket"));
+    const submit = byText("Send ticket") as HTMLButtonElement;
+    await type(document.getElementById("tk-topic") as HTMLSelectElement, "account");
+    await type(document.getElementById("tk-subject") as HTMLInputElement, "😀😀😀");
+    await type(document.getElementById("tk-message") as HTMLTextAreaElement, "😀".repeat(10));
+    expect(document.body.textContent).toContain("10/1000");
+    expect(document.body.textContent).toContain("At least 5 characters");
+    expect(submit.disabled).toBe(true);
+    await type(document.getElementById("tk-subject") as HTMLInputElement, "😀😀😀😀😀");
+    expect(submit.disabled).toBe(false);
   });
 
   it("rejects a wrong file type before upload", async () => {

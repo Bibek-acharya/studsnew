@@ -1,6 +1,8 @@
 import {
   answerCount,
   canSubmitTicket,
+  charCount,
+  clampChars,
   fileError,
   formatWhen,
   splitTickets,
@@ -37,9 +39,29 @@ describe('canSubmitTicket', () => {
     expect(canSubmitTicket({ ...ok, message: 'x'.repeat(1001) })).toBe(false);
     expect(canSubmitTicket({ ...ok, subject: 'x'.repeat(120), message: 'x'.repeat(1000) })).toBe(true);
   });
+  it('counts code points like the server (runes), not UTF-16 units', () => {
+    // 3 emoji are 6 UTF-16 units; the server sees 3 runes and rejects them.
+    expect(canSubmitTicket({ ...ok, subject: '😀😀😀' })).toBe(false);
+    expect(canSubmitTicket({ ...ok, subject: '😀😀😀😀😀' })).toBe(true);
+    expect(canSubmitTicket({ ...ok, message: '😀'.repeat(9) })).toBe(false);
+    expect(canSubmitTicket({ ...ok, message: '😀'.repeat(10) })).toBe(true);
+    expect(canSubmitTicket({ ...ok, subject: '😀'.repeat(120), message: '😀'.repeat(1000) })).toBe(true);
+    expect(canSubmitTicket({ ...ok, subject: '😀'.repeat(121) })).toBe(false);
+  });
   it('is the same function the drawer uses', () => {
     expect(drawerCanSubmit).toBe(canSubmitTicket);
     expect(drawerFileError).toBe(fileError);
+  });
+});
+
+describe('charCount / clampChars', () => {
+  it('counts code points', () => {
+    expect(charCount('😀a')).toBe(2);
+    expect(charCount('')).toBe(0);
+  });
+  it('clamps by code points without splitting a surrogate pair', () => {
+    expect(clampChars('😀😀😀', 2)).toBe('😀😀');
+    expect(clampChars('ab', 5)).toBe('ab');
   });
 });
 
@@ -111,13 +133,20 @@ describe('labels', () => {
 });
 
 describe('supportErrorMessage', () => {
-  const withStatus = (status: number, message = 'Request failed') =>
+  const withStatus = (status: number, message = 'Internal error') =>
     Object.assign(new Error(message), { status });
   it('explains the hourly limit on 429', () => {
-    expect(supportErrorMessage(withStatus(429), 'x')).toMatch(/last hour/);
+    expect(supportErrorMessage(withStatus(429, 'Too many tickets, try again later'), 'x')).toMatch(/last hour/);
   });
   it('explains resolved tickets on 409', () => {
-    expect(supportErrorMessage(withStatus(409), 'x')).toMatch(/resolved/);
+    expect(supportErrorMessage(withStatus(409, 'Ticket is resolved'), 'x')).toMatch(/resolved/);
+  });
+  it('explains the size limit on 413', () => {
+    expect(supportErrorMessage(withStatus(413, 'Attachment is too large (max 5 MB)'), 'x')).toMatch(/5 MB/);
+  });
+  it('never shows raw server text for 5xx (backend sends "Internal error")', () => {
+    expect(supportErrorMessage(withStatus(500, 'Internal error'), 'Could not send')).toBe('Could not send');
+    expect(supportErrorMessage(withStatus(500, 'Failed to store attachment'), 'Could not send')).toBe('Could not send');
   });
   it('uses the server message, or the fallback for generic errors', () => {
     expect(supportErrorMessage(withStatus(400, 'subject must be 5-120 characters'), 'x')).toBe(

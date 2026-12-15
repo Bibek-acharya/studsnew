@@ -20,10 +20,21 @@ export function isTopicKey(value: string): value is TopicKey {
   return HELP_TOPICS.some((t) => t.key === value);
 }
 
-/** Mirrors the backend rules: known topic, subject 5-120, message 10-1000 (trimmed). */
+/** Length in code points, matching the backend's rune count (an emoji is 1, not 2). */
+export function charCount(value: string): number {
+  return Array.from(value).length;
+}
+
+/** Truncates to at most `max` code points without splitting a surrogate pair. */
+export function clampChars(value: string, max: number): string {
+  const chars = Array.from(value);
+  return chars.length <= max ? value : chars.slice(0, max).join('');
+}
+
+/** Mirrors the backend rules: known topic, subject 5-120, message 10-1000 (trimmed, in code points). */
 export function canSubmitTicket({ topic, subject, message }: TicketDraft): boolean {
-  const s = subject.trim().length;
-  const m = message.trim().length;
+  const s = charCount(subject.trim());
+  const m = charCount(message.trim());
   return isTopicKey(topic) && s >= SUBJECT_MIN && s <= SUBJECT_MAX && m >= MESSAGE_MIN && m <= MESSAGE_MAX;
 }
 
@@ -100,6 +111,8 @@ export function supportErrorMessage(err: unknown, fallback: string): string {
     return 'This request is resolved, so it can’t take new replies. Create a new ticket if you still need help.';
   }
   if (status === 413) return 'That file is too large. The limit is 5 MB.';
+  // 5xx bodies carry internal text ("Internal error", "Failed to store attachment").
+  if (typeof status === 'number' && status >= 500) return fallback;
   const message = err instanceof Error ? err.message : '';
   return message && message !== 'Request failed' ? message : fallback;
 }

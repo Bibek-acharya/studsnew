@@ -10,6 +10,8 @@ import {
   MESSAGE_MAX,
   SUBJECT_MAX,
   canSubmitTicket,
+  charCount,
+  clampChars,
   fileError,
   supportErrorMessage,
 } from "./supportHelpers";
@@ -69,8 +71,8 @@ export default function NewTicketDrawer({ initialTopic, onClose, onCreated }: Ne
     }
   };
 
-  const subjectLen = subject.trim().length;
-  const messageLen = message.trim().length;
+  const subjectLen = charCount(subject.trim());
+  const messageLen = charCount(message.trim());
 
   return (
     <form onSubmit={submit} noValidate>
@@ -126,8 +128,7 @@ export default function NewTicketDrawer({ initialTopic, onClose, onCreated }: Ne
             ref={subjectRef}
             type="text"
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            maxLength={SUBJECT_MAX}
+            onChange={(e) => setSubject(clampChars(e.target.value, SUBJECT_MAX))}
             required
             disabled={submitting}
             aria-describedby="tk-subject-hint"
@@ -147,8 +148,7 @@ export default function NewTicketDrawer({ initialTopic, onClose, onCreated }: Ne
             id="tk-message"
             rows={5}
             value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, MESSAGE_MAX))}
-            maxLength={MESSAGE_MAX}
+            onChange={(e) => setMessage(clampChars(e.target.value, MESSAGE_MAX))}
             required
             disabled={submitting}
             aria-describedby="tk-message-count"
@@ -158,7 +158,7 @@ export default function NewTicketDrawer({ initialTopic, onClose, onCreated }: Ne
           <span className="flex justify-between gap-2 text-xs text-[#5B6178]">
             <span>{messageLen > 0 && messageLen < 10 ? "At least 10 characters" : ""}</span>
             <span id="tk-message-count" aria-live="polite">
-              {message.length}/{MESSAGE_MAX}
+              {charCount(message)}/{MESSAGE_MAX}
             </span>
           </span>
         </div>

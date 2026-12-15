@@ -6,7 +6,15 @@ import { supportApi, type SupportTicketDetail, type SupportTicketSummary } from 
 import { Skeleton } from "@/components/ui/Skeleton";
 import DialogShell from "./DialogShell";
 import RetryError from "./RetryError";
-import { REPLY_MAX, formatWhen, statusChip, supportErrorMessage, topicLabel } from "./supportHelpers";
+import {
+  REPLY_MAX,
+  charCount,
+  clampChars,
+  formatWhen,
+  statusChip,
+  supportErrorMessage,
+  topicLabel,
+} from "./supportHelpers";
 import { btnPrimary, fieldInput, fieldLabel } from "./helpStyles";
 
 interface TicketThreadProps {
@@ -179,8 +187,7 @@ export default function TicketThread({ ticket, onClose, onChanged }: TicketThrea
               id="tt-reply"
               rows={3}
               value={reply}
-              onChange={(e) => setReply(e.target.value.slice(0, REPLY_MAX))}
-              maxLength={REPLY_MAX}
+              onChange={(e) => setReply(clampChars(e.target.value, REPLY_MAX))}
               disabled={resolved || sending}
               aria-describedby="tt-reply-note"
               placeholder={resolved ? "" : "Add more detail or answer our question"}
@@ -194,7 +201,7 @@ export default function TicketThread({ ticket, onClose, onChanged }: TicketThrea
               </span>
               {!resolved && (
                 <span>
-                  {reply.length}/{REPLY_MAX}
+                  {charCount(reply)}/{REPLY_MAX}
                 </span>
               )}
             </span>
