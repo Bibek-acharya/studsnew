@@ -250,6 +250,11 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     const prevReadAt =
       itemsRef.current.find((n) => n.id === id)?.read_at ?? null;
     const wasRead = !!prevReadAt;
+    // Mirror the optimistic flip into the ref synchronously so the failure
+    // path sees it even if the request rejects before React re-renders.
+    itemsRef.current = itemsRef.current.map((n) =>
+      n.id === id && n.read_at ? { ...n, read_at: null } : n,
+    );
     setItems((prev) =>
       prev.map((n) => (n.id === id && n.read_at ? { ...n, read_at: null } : n)),
     );
@@ -259,7 +264,13 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     } catch (e) {
       // Roll back only this item: other mutations/refreshes that landed
       // while we were pending must survive.
-      if (wasRead) {
+      // Decide on the CURRENT list: only undo (and only then decrement) if
+      // the item is still held and still unread. If it was removed, read
+      // again, or the list was refreshed, those paths already settled the count.
+      if (itemsRef.current.some((n) => n.id === id && n.read_at === null)) {
+        itemsRef.current = itemsRef.current.map((n) =>
+          n.id === id && n.read_at === null ? { ...n, read_at: prevReadAt } : n,
+        );
         setItems((prev) =>
           prev.map((n) =>
             n.id === id && n.read_at === null ? { ...n, read_at: prevReadAt } : n,

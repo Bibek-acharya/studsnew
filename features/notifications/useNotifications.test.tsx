@@ -280,6 +280,75 @@ describe("useNotifications extensions", () => {
       expect(latest.unreadCount).toBe(1);
     });
 
+    const unreadIn = () => latest.items.filter((n) => !n.read_at).length;
+
+    test("markUnread failure after concurrent remove does not double-decrement", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2, 3], 3, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 2 } });
+      const d = deferred<void>();
+      c.markUnread.mockReturnValue(d.promise);
+      c.remove.mockResolvedValue(undefined);
+      await mount();
+      let p!: Promise<void>;
+      await act(async () => {
+        p = latest.markUnread(1);
+      });
+      await act(async () => {
+        await latest.remove(1);
+      });
+      await act(async () => {
+        d.reject(new Error("x"));
+        await p.catch(() => undefined);
+      });
+      expect(latest.unreadCount).toBe(unreadIn());
+      expect(latest.unreadCount).toBe(2);
+    });
+
+    test("markUnread failure after concurrent markRead does not double-decrement", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2, 3, 4], 4, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 3 } });
+      const d = deferred<void>();
+      c.markUnread.mockReturnValue(d.promise);
+      c.markRead.mockResolvedValue(undefined);
+      await mount();
+      let p!: Promise<void>;
+      await act(async () => {
+        p = latest.markUnread(1);
+      });
+      await act(async () => {
+        await latest.markRead(1);
+      });
+      await act(async () => {
+        d.reject(new Error("x"));
+        await p.catch(() => undefined);
+      });
+      expect(latest.unreadCount).toBe(unreadIn());
+      expect(latest.unreadCount).toBe(3);
+    });
+
+    test("markUnread failure after a mid-flight refresh stays consistent", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2, 3], 3, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 2 } });
+      const d = deferred<void>();
+      c.markUnread.mockReturnValue(d.promise);
+      await mount();
+      let p!: Promise<void>;
+      await act(async () => {
+        p = latest.markUnread(1);
+      });
+      c.listNotifications.mockResolvedValue(page([1, 2, 3], 3, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 2 } });
+      await act(async () => {
+        await latest.refresh();
+      });
+      await act(async () => {
+        d.reject(new Error("x"));
+        await p.catch(() => undefined);
+      });
+      expect(latest.unreadCount).toBe(2);
+      expect(latest.unreadCount).toBe(unreadIn());
+    });
+
     // Fake server paging over a mutable id list, limit 2.
     const serve = (ids: number[]) =>
       c.listNotifications.mockImplementation(async (pg: number) =>
@@ -295,12 +364,31 @@ describe("useNotifications extensions", () => {
       await act(async () => {
         await latest.remove(1);
       });
-      expect(latest.hasMore).toBe(true);
-      ids.splice(0, 1);
+      await act(async () => {
+        await latest.remove(2);
+      });
+      ids.splice(0, 2);
+      expect(latest.items).toEqual([]);
       await act(async () => {
         await latest.loadMore();
       });
-      expect(latest.items.map((n) => n.id)).toEqual([2, 3]);
+      expect(latest.items.map((n) => n.id)).toEqual([3]);
+      expect(latest.hasMore).toBe(false);
+    });
+
+    test("removing the last loaded item keeps hasMore false (total decremented)", async () => {
+      const ids = [1, 2, 3];
+      serve(ids);
+      c.remove.mockResolvedValue(undefined);
+      await mount();
+      await act(async () => {
+        await latest.loadMore();
+      });
+      expect(latest.hasMore).toBe(false);
+      await act(async () => {
+        await latest.remove(3);
+      });
+      expect(latest.items.map((n) => n.id)).toEqual([1, 2]);
       expect(latest.hasMore).toBe(false);
     });
 
