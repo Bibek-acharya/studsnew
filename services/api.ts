@@ -269,6 +269,7 @@ export { counsellingApi } from "./counselling.api";
 export { notificationApi } from "./notification.api";
 export { bookmarkApi } from "./bookmark.api";
 export { contactApi } from "./contact.api";
+export { supportApi } from "./support.api";
 export { dashboardApi } from "./dashboard.api";
 export { carouselApi } from "./carousel.api";
 export { scholarshipEducationApi } from "./scholarship-education.api";
