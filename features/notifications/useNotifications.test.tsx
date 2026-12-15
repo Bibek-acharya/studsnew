@@ -207,4 +207,128 @@ describe("useNotifications extensions", () => {
     });
     expect(c.listNotifications.mock.calls[3][0]).toBe(2);
   });
+
+  describe("targeted rollback and paging after remove", () => {
+    test("markUnread failure keeps a concurrently read item read", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2], 2, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 1 } });
+      const d = deferred<void>();
+      c.markUnread.mockReturnValue(d.promise);
+      c.markRead.mockResolvedValue(undefined);
+      await mount();
+      let p!: Promise<void>;
+      await act(async () => {
+        p = latest.markUnread(1);
+      });
+      await act(async () => {
+        await latest.markRead(2);
+      });
+      expect(latest.unreadCount).toBe(1);
+      await act(async () => {
+        d.reject(new Error("x"));
+        await p.catch(() => undefined);
+      });
+      expect(latest.items.find((n) => n.id === 2)?.read_at).not.toBeNull();
+      expect(latest.items.find((n) => n.id === 1)?.read_at).toBe("2026-12-15T01:00:00Z");
+      expect(latest.unreadCount).toBe(0);
+    });
+
+    test("markUnread failure keeps a concurrently removed item removed", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 3], 2, [1]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 1 } });
+      const d = deferred<void>();
+      c.markUnread.mockReturnValue(d.promise);
+      c.remove.mockResolvedValue(undefined);
+      await mount();
+      let p!: Promise<void>;
+      await act(async () => {
+        p = latest.markUnread(1);
+      });
+      await act(async () => {
+        await latest.remove(3);
+      });
+      await act(async () => {
+        d.reject(new Error("x"));
+        await p.catch(() => undefined);
+      });
+      expect(latest.items.map((n) => n.id)).toEqual([1]);
+      expect(latest.unreadCount).toBe(0);
+    });
+
+    test("two markUnread on different ids: only the failing one rolls back", async () => {
+      c.listNotifications.mockResolvedValue(page([1, 2], 2, [1, 2]));
+      c.fetchUnreadCount.mockResolvedValue({ data: { unread_count: 0 } });
+      const d1 = deferred<void>();
+      const d2 = deferred<void>();
+      c.markUnread.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+      await mount();
+      let p1!: Promise<void>;
+      let p2!: Promise<void>;
+      await act(async () => {
+        p1 = latest.markUnread(1);
+        p2 = latest.markUnread(2);
+      });
+      expect(latest.unreadCount).toBe(2);
+      await act(async () => {
+        d1.reject(new Error("x"));
+        d2.resolve();
+        await p1.catch(() => undefined);
+        await p2;
+      });
+      expect(latest.items.find((n) => n.id === 1)?.read_at).not.toBeNull();
+      expect(latest.items.find((n) => n.id === 2)?.read_at).toBeNull();
+      expect(latest.unreadCount).toBe(1);
+    });
+
+    // Fake server paging over a mutable id list, limit 2.
+    const serve = (ids: number[]) =>
+      c.listNotifications.mockImplementation(async (pg: number) =>
+        page(ids.slice((pg - 1) * 2, pg * 2), ids.length),
+      );
+
+    test("remove down to total turns hasMore false", async () => {
+      const ids = [1, 2, 3];
+      serve(ids);
+      c.remove.mockResolvedValue(undefined);
+      await mount();
+      expect(latest.hasMore).toBe(true);
+      await act(async () => {
+        await latest.remove(1);
+      });
+      expect(latest.hasMore).toBe(true);
+      ids.splice(0, 1);
+      await act(async () => {
+        await latest.loadMore();
+      });
+      expect(latest.items.map((n) => n.id)).toEqual([2, 3]);
+      expect(latest.hasMore).toBe(false);
+    });
+
+    test("loadMore after remove does not skip the shifted item", async () => {
+      const ids = [1, 2, 3, 4, 5];
+      serve(ids);
+      c.remove.mockResolvedValue(undefined);
+      await mount();
+      await act(async () => {
+        await latest.remove(1);
+      });
+      ids.splice(0, 1);
+      await act(async () => {
+        await latest.loadMore();
+      });
+      expect(latest.items.map((n) => n.id)).toEqual([2, 3, 4, 5]);
+      expect(latest.hasMore).toBe(false);
+    });
+
+    test("an empty next page flips hasMore false", async () => {
+      c.listNotifications.mockResolvedValueOnce(page([1, 2], 5));
+      await mount();
+      expect(latest.hasMore).toBe(true);
+      c.listNotifications.mockResolvedValueOnce(page([], 5));
+      await act(async () => {
+        await latest.loadMore();
+      });
+      expect(latest.hasMore).toBe(false);
+    });
+  });
 });

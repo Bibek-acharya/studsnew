@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notificationClient } from "../../services/notificationClient";
 import type { ApiRequestOptions } from "../../services/api";
-import { toNotificationItem, type NotificationItem } from "./types";
+import {
+  toNotificationItem,
+  type NotificationItem,
+  type RawNotificationItem,
+} from "./types";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -54,6 +58,7 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     totalRef.current = total;
   }, [total]);
   const pageRef = useRef(1);
+  const needsRealignRef = useRef(false);
   const loadingMoreRef = useRef<Promise<void> | null>(null);
   const unreadInFlight = useRef<Set<number>>(new Set());
   const clearAllRef = useRef<Promise<void> | null>(null);
@@ -86,6 +91,7 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
         notificationClient.fetchUnreadCount(reqOpts()),
       ]);
       pageRef.current = optionsRef.current.page ?? 1;
+      needsRealignRef.current = false;
       setItems(inbox.data.notifications.map(toNotificationItem));
       setTotal(inbox.data.meta?.total ?? inbox.data.notifications.length);
       setUnreadCount(count.data.unread_count);
@@ -174,28 +180,57 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
       noteAuthError(e);
       throw e;
     }
-    const wasUnread = itemsRef.current.some((n) => n.id === id && !n.read_at);
+    const existing = itemsRef.current.find((n) => n.id === id);
     setItems((prev) => prev.filter((n) => n.id !== id));
-    if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
+    if (existing && !existing.read_at) setUnreadCount((c) => Math.max(0, c - 1));
+    if (existing) {
+      setTotal((t) => Math.max(0, t - 1));
+      // Later items shift one slot earlier in server pages; the next
+      // loadMore must re-fetch the loaded range instead of appending.
+      needsRealignRef.current = true;
+    }
   }, [reqOpts, noteAuthError]);
 
   const loadMore = useCallback(async () => {
     if (loadingMoreRef.current) return loadingMoreRef.current;
     const run = (async () => {
       const next = pageRef.current + 1;
+      const realign = needsRealignRef.current;
+      const first = realign ? optionsRef.current.page ?? 1 : next;
       try {
-        const inbox = await notificationClient.listNotifications(next, {
-          limit: optionsRef.current.limit,
-          category: optionsRef.current.category,
-          archived: optionsRef.current.archived,
-        }, reqOpts());
-        pageRef.current = next;
-        const incoming = inbox.data.notifications.map(toNotificationItem);
-        setItems((prev) => {
-          const seen = new Set(prev.map((n) => n.id));
-          return [...prev, ...incoming.filter((n) => !seen.has(n.id))];
+        const fetched: RawNotificationItem[] = [];
+        let lastTotal = 0;
+        let lastCount = 0;
+        for (let p = first; p <= next; p++) {
+          const inbox = await notificationClient.listNotifications(p, {
+            limit: optionsRef.current.limit,
+            category: optionsRef.current.category,
+            archived: optionsRef.current.archived,
+          }, reqOpts());
+          fetched.push(...inbox.data.notifications);
+          lastTotal = inbox.data.meta?.total ?? 0;
+          lastCount = inbox.data.notifications.length;
+        }
+        const incoming = fetched.map(toNotificationItem);
+        const base = realign ? [] : itemsRef.current;
+        const seen = new Set(base.map((n) => n.id));
+        const added = incoming.filter((n) => {
+          if (seen.has(n.id)) return false;
+          seen.add(n.id);
+          return true;
         });
-        setTotal(inbox.data.meta?.total ?? 0);
+        const merged = [...base, ...added];
+        pageRef.current = next;
+        needsRealignRef.current = false;
+        setItems((prev) => {
+          if (realign) return merged;
+          const have = new Set(prev.map((n) => n.id));
+          return [...prev, ...added.filter((n) => !have.has(n.id))];
+        });
+        // An empty/duplicate-only page means the server has nothing more
+        // for us: pin total to what we hold so hasMore turns false.
+        const exhausted = realign ? lastCount === 0 : added.length === 0;
+        setTotal(exhausted ? merged.length : lastTotal);
       } catch (e) {
         noteAuthError(e);
         throw e;
@@ -212,9 +247,9 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
   const markUnread = useCallback(async (id: number) => {
     if (unreadInFlight.current.has(id)) return;
     unreadInFlight.current.add(id);
-    const prevItems = itemsRef.current;
-    const prevCount = unreadRef.current;
-    const wasRead = prevItems.some((n) => n.id === id && n.read_at);
+    const prevReadAt =
+      itemsRef.current.find((n) => n.id === id)?.read_at ?? null;
+    const wasRead = !!prevReadAt;
     setItems((prev) =>
       prev.map((n) => (n.id === id && n.read_at ? { ...n, read_at: null } : n)),
     );
@@ -222,8 +257,16 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     try {
       await notificationClient.markUnread(id, reqOpts());
     } catch (e) {
-      setItems(prevItems);
-      setUnreadCount(prevCount);
+      // Roll back only this item: other mutations/refreshes that landed
+      // while we were pending must survive.
+      if (wasRead) {
+        setItems((prev) =>
+          prev.map((n) =>
+            n.id === id && n.read_at === null ? { ...n, read_at: prevReadAt } : n,
+          ),
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
       noteAuthError(e);
       throw e;
     } finally {
@@ -243,9 +286,16 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
       try {
         await notificationClient.clearAll(reqOpts());
       } catch (e) {
-        setItems(prevItems);
-        setUnreadCount(prevCount);
-        setTotal(prevTotal);
+        if (itemsRef.current.length === 0) {
+          // Nothing newer landed: restore the snapshot exactly.
+          setItems(prevItems);
+          setUnreadCount(prevCount);
+          setTotal(prevTotal);
+        } else {
+          // A refresh/poll repopulated the list meanwhile: keep that newer
+          // data and resync counts from the server instead of a stale snapshot.
+          void refresh();
+        }
         noteAuthError(e);
         throw e;
       } finally {
@@ -254,7 +304,7 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     })();
     clearAllRef.current = run;
     return run;
-  }, [reqOpts, noteAuthError]);
+  }, [reqOpts, noteAuthError, refresh]);
 
   return {
     hasMore: items.length < total,
