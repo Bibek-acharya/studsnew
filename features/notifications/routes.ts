@@ -79,3 +79,84 @@ export function resolveRoute(role: Role, link: string): string {
   if (PASS_THROUGH_PREFIXES.some((p) => link.startsWith(p))) return link;
   return ROLE_FALLBACK[role];
 }
+
+// ---------------------------------------------------------------------------
+// Student notifications page: links must never leave /user/dashboard.
+// ---------------------------------------------------------------------------
+const STUDENT_DASH = "/user/dashboard";
+
+// Folders that exist under app/user/dashboard/ (kept in sync by a test).
+const STUDENT_DASH_FOLDERS = new Set([
+  "applications",
+  "bookmarks",
+  "calendar",
+  "chat",
+  "coins",
+  "counselling",
+  "faq",
+  "my-posts",
+  "notifications",
+  "profile",
+  "referral",
+  "resources",
+  "reviews",
+  "settings",
+]);
+
+// Exact-path remaps from legacy/public registry links to dashboard pages.
+const STUDENT_EXACT: Record<string, string> = {
+  "/user/dashboard/admit-card": `${STUDENT_DASH}/applications`,
+  "/user/settings": `${STUDENT_DASH}/settings`,
+  "/user/security": `${STUDENT_DASH}/settings`,
+  "/user/inquiries": `${STUDENT_DASH}/chat`,
+  "/user/counselling": `${STUDENT_DASH}/counselling`,
+  "/user/calendar": `${STUDENT_DASH}/calendar`,
+  "/reviews": `${STUDENT_DASH}/reviews`,
+};
+
+// Prefix remaps (path === prefix or starts with prefix + "/").
+const STUDENT_PREFIX: [string, string][] = [
+  ["/messages", `${STUDENT_DASH}/chat`],
+  ["/campus-forum", `${STUDENT_DASH}/my-posts`],
+];
+
+const isUnder = (p: string, prefix: string) =>
+  p === prefix || p.startsWith(prefix + "/");
+
+/**
+ * Resolve a notification link to a page inside the student dashboard, or null
+ * (non-clickable) when there is none or the link is unknown/external/unsafe.
+ * `data` is accepted for future use and currently ignored.
+ */
+export function resolveStudentRoute(
+  link: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  data?: Record<string, unknown> | null,
+): string | null {
+  if (typeof link !== "string") return null;
+  let s = link.trim();
+  const hash = s.indexOf("#");
+  if (hash >= 0) s = s.slice(0, hash);
+  const q = s.indexOf("?");
+  let pathPart = q >= 0 ? s.slice(0, q) : s;
+  let query = q >= 0 ? s.slice(q) : "";
+  pathPart = pathPart.replace(/\/+$/, "");
+  if (!pathPart.startsWith("/") || pathPart.startsWith("//")) return null;
+  // Reject schemes, backslashes, encodings, control chars and dot segments.
+  if (/[\\%\u0000-\u001f\u007f\s]|:\/\//.test(pathPart)) return null;
+  if (pathPart.split("/").some((seg) => seg === "." || seg === "..")) return null;
+  // Query is only kept when it cannot smuggle a URL or traversal.
+  if (/:\/\/|\.\.|\\|[\u0000-\u001f\u007f\s]/.test(query)) query = "";
+
+  const exact = STUDENT_EXACT[pathPart];
+  if (exact) return exact;
+  for (const [prefix, target] of STUDENT_PREFIX) {
+    if (isUnder(pathPart, prefix)) return target;
+  }
+  if (pathPart === STUDENT_DASH) return STUDENT_DASH + query;
+  if (pathPart.startsWith(STUDENT_DASH + "/")) {
+    const folder = pathPart.slice(STUDENT_DASH.length + 1).split("/")[0];
+    return STUDENT_DASH_FOLDERS.has(folder) ? pathPart + query : null;
+  }
+  return null;
+}
