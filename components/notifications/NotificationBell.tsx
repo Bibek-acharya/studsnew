@@ -13,6 +13,9 @@ interface NotificationBellProps {
   unreadCount: number;
   loading?: boolean;
   onMarkRead: (id: number) => void;
+  // Optional row click handler (e.g. mark read + navigate). When omitted a
+  // row click only marks it read, as before.
+  onOpen?: (notification: NotificationItem) => void;
   onMarkAllRead: () => void;
   onViewAll: () => void;
   isOpen: boolean;
@@ -36,6 +39,7 @@ export default function NotificationBell({
   unreadCount,
   loading = false,
   onMarkRead,
+  onOpen,
   onMarkAllRead,
   onViewAll,
   isOpen,
@@ -117,7 +121,8 @@ export default function NotificationBell({
                   <button
                     key={notif.id}
                     onClick={() => {
-                      if (!read) onMarkRead(notif.id);
+                      if (onOpen) onOpen(notif);
+                      else if (!read) onMarkRead(notif.id);
                     }}
                     className={`w-full text-left p-3 border-b border-gray-50 hover:bg-gray-50 transition-colors flex items-start gap-3 ${
                       !read ? "bg-blue-50/30" : ""

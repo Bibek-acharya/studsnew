@@ -68,14 +68,27 @@ export const DEFAULT_STYLE: NotificationStyle = {
   bg: "bg-gray-100",
 };
 
+const has = (o: object, k?: string): k is string =>
+  !!k && Object.prototype.hasOwnProperty.call(o, k);
+
+// Canonical style key for a category/event ("default" when none matches).
+export function resolveIconKey(category?: string, eventKey?: string): string {
+  let key: string | undefined = category;
+  if (!has(STYLES, key)) {
+    // Unknown legacy.* keys get the content-ish default.
+    key = eventKey?.startsWith("legacy.")
+      ? "content"
+      : has(ALIASES, key)
+        ? ALIASES[key]
+        : undefined;
+  }
+  return has(STYLES, key) ? key : "default";
+}
+
 export function resolveIcon(
   category?: string,
   eventKey?: string,
 ): NotificationStyle {
-  let key: string | undefined = category;
-  if (!key || !STYLES[key]) {
-    // Unknown legacy.* keys get the content-ish default.
-    key = eventKey?.startsWith("legacy.") ? "content" : ALIASES[key ?? ""];
-  }
-  return (key && STYLES[key]) || DEFAULT_STYLE;
+  const key = resolveIconKey(category, eventKey);
+  return has(STYLES, key) ? STYLES[key] : DEFAULT_STYLE;
 }

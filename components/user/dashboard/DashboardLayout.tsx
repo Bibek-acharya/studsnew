@@ -13,6 +13,8 @@ import {
   NotificationsProvider,
   useStudentNotifications,
 } from "./notifications-context";
+import { NOTIFICATIONS_HREF } from "./notifications/notificationHelpers";
+import { resolveStudentRoute } from "@/features/notifications/routes";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -96,8 +98,17 @@ function DashboardHeader({ onMenuClick }: { onMenuClick: () => void }) {
           onClose={() => setNotifOpen(false)}
           onMarkRead={(id) => quiet(markRead(id))}
           onMarkAllRead={() => quiet(markAllRead())}
+          onOpen={(n) => {
+            // Bell rows open inside the dashboard only; null = no navigation.
+            if (!n.read_at) quiet(markRead(n.id));
+            const route = resolveStudentRoute(n.link, n.data);
+            if (route) {
+              setNotifOpen(false);
+              router.push(route);
+            }
+          }}
           onViewAll={() => {
-            router.push("/notifications");
+            router.push(NOTIFICATIONS_HREF);
             setNotifOpen(false);
           }}
         />

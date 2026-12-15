@@ -1,11 +1,11 @@
-import { redirect } from "next/navigation";
+import NotificationsPage from "@/components/user/dashboard/notifications/NotificationsPage";
 
 export const metadata = {
   title: "Notifications",
 };
 
-// Unified on /notifications (the shared-client inbox with the real archive
-// tab). This redirect keeps dashboard deep links and bookmarks working.
+// The student inbox lives inside the dashboard layout; the shared
+// NotificationsProvider in that layout keeps the sidebar badge and bell in sync.
 export default function Page() {
-  redirect("/notifications");
+  return <NotificationsPage />;
 }

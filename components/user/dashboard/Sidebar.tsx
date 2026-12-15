@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useStudentNotifications } from "./notifications-context";
+import { NOTIFICATIONS_HREF } from "./notifications/notificationHelpers";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -128,7 +129,7 @@ export default function Sidebar({
       id: "notifications",
       label: "Notifications",
       icon: Bell,
-      href: "/notifications",
+      href: NOTIFICATIONS_HREF,
       badge: unreadNotifications > 0 ? String(unreadNotifications) : undefined,
     },
     {
