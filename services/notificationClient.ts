@@ -32,6 +32,11 @@ export interface UnreadCountResponse {
   message: string;
 }
 
+export interface ClearAllResponse {
+  data: { updated: number };
+  message?: string;
+}
+
 export interface PreferencesResponse {
   data: NotificationPreferences;
   message: string;
@@ -72,6 +77,12 @@ export const notificationClient = {
   },
   markAllRead(req?: ApiRequestOptions): Promise<void> {
     return call<void>(`${BASE}/read-all`, { method: "PUT" }, req);
+  },
+  markUnread(id: number, req?: ApiRequestOptions): Promise<void> {
+    return call<void>(`${BASE}/${id}/unread`, { method: "PUT" }, req);
+  },
+  clearAll(req?: ApiRequestOptions): Promise<ClearAllResponse> {
+    return call<ClearAllResponse>(BASE, { method: "DELETE" }, req);
   },
   setArchived(id: number, archived: boolean, req?: ApiRequestOptions): Promise<void> {
     return call<void>(`${BASE}/${id}/${archived ? "archive" : "unarchive"}`, {

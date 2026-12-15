@@ -63,6 +63,10 @@ const FALLBACK: SuperadminNotifications = {
   markAllRead: () => Promise.resolve(),
   setArchived: () => Promise.resolve(),
   remove: () => Promise.resolve(),
+  markUnread: () => Promise.resolve(),
+  clearAll: () => Promise.resolve(),
+  loadMore: () => Promise.resolve(),
+  hasMore: false,
 };
 
 export function useSuperadminNotifications(): SuperadminNotifications {

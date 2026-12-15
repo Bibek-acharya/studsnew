@@ -41,6 +41,10 @@ const FALLBACK: StudentNotifications = {
   markAllRead: () => Promise.resolve(),
   setArchived: () => Promise.resolve(),
   remove: () => Promise.resolve(),
+  markUnread: () => Promise.resolve(),
+  clearAll: () => Promise.resolve(),
+  loadMore: () => Promise.resolve(),
+  hasMore: false,
 };
 
 export function useStudentNotifications(): StudentNotifications {

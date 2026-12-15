@@ -32,6 +32,7 @@ export interface UseNotificationsOptions {
 export function useNotifications(options: UseNotificationsOptions = {}) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +44,19 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
+
+  const unreadRef = useRef(0);
+  useEffect(() => {
+    unreadRef.current = unreadCount;
+  }, [unreadCount]);
+  const totalRef = useRef(0);
+  useEffect(() => {
+    totalRef.current = total;
+  }, [total]);
+  const pageRef = useRef(1);
+  const loadingMoreRef = useRef<Promise<void> | null>(null);
+  const unreadInFlight = useRef<Set<number>>(new Set());
+  const clearAllRef = useRef<Promise<void> | null>(null);
 
   // Auth overrides for every inbox call: explicit role token verbatim, and
   // the global user-session nuke suppressed once the caller owns 401s.
@@ -71,7 +85,9 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
         }, reqOpts()),
         notificationClient.fetchUnreadCount(reqOpts()),
       ]);
+      pageRef.current = optionsRef.current.page ?? 1;
       setItems(inbox.data.notifications.map(toNotificationItem));
+      setTotal(inbox.data.meta?.total ?? inbox.data.notifications.length);
       setUnreadCount(count.data.unread_count);
     } catch (e) {
       noteAuthError(e);
@@ -163,7 +179,88 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
     if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
   }, [reqOpts, noteAuthError]);
 
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current) return loadingMoreRef.current;
+    const run = (async () => {
+      const next = pageRef.current + 1;
+      try {
+        const inbox = await notificationClient.listNotifications(next, {
+          limit: optionsRef.current.limit,
+          category: optionsRef.current.category,
+          archived: optionsRef.current.archived,
+        }, reqOpts());
+        pageRef.current = next;
+        const incoming = inbox.data.notifications.map(toNotificationItem);
+        setItems((prev) => {
+          const seen = new Set(prev.map((n) => n.id));
+          return [...prev, ...incoming.filter((n) => !seen.has(n.id))];
+        });
+        setTotal(inbox.data.meta?.total ?? 0);
+      } catch (e) {
+        noteAuthError(e);
+        throw e;
+      }
+    })();
+    loadingMoreRef.current = run;
+    try {
+      await run;
+    } finally {
+      loadingMoreRef.current = null;
+    }
+  }, [reqOpts, noteAuthError]);
+
+  const markUnread = useCallback(async (id: number) => {
+    if (unreadInFlight.current.has(id)) return;
+    unreadInFlight.current.add(id);
+    const prevItems = itemsRef.current;
+    const prevCount = unreadRef.current;
+    const wasRead = prevItems.some((n) => n.id === id && n.read_at);
+    setItems((prev) =>
+      prev.map((n) => (n.id === id && n.read_at ? { ...n, read_at: null } : n)),
+    );
+    if (wasRead) setUnreadCount((c) => c + 1);
+    try {
+      await notificationClient.markUnread(id, reqOpts());
+    } catch (e) {
+      setItems(prevItems);
+      setUnreadCount(prevCount);
+      noteAuthError(e);
+      throw e;
+    } finally {
+      unreadInFlight.current.delete(id);
+    }
+  }, [reqOpts, noteAuthError]);
+
+  const clearAll = useCallback((): Promise<void> => {
+    if (clearAllRef.current) return clearAllRef.current;
+    const prevItems = itemsRef.current;
+    const prevCount = unreadRef.current;
+    const prevTotal = totalRef.current;
+    setItems([]);
+    setUnreadCount(0);
+    setTotal(0);
+    const run = (async () => {
+      try {
+        await notificationClient.clearAll(reqOpts());
+      } catch (e) {
+        setItems(prevItems);
+        setUnreadCount(prevCount);
+        setTotal(prevTotal);
+        noteAuthError(e);
+        throw e;
+      } finally {
+        clearAllRef.current = null;
+      }
+    })();
+    clearAllRef.current = run;
+    return run;
+  }, [reqOpts, noteAuthError]);
+
   return {
+    hasMore: items.length < total,
+    markUnread,
+    clearAll,
+    loadMore,
     items,
     unreadCount,
     loading,
