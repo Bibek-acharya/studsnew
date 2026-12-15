@@ -27,9 +27,22 @@ describe("supportApi", () => {
   });
 
   test("create posts multipart FormData", async () => {
-    mocked.mockResolvedValue({ data: { id: 1 } });
+    const detail = {
+      id: 1,
+      code: "TKT-1",
+      topic: "billing",
+      subject: "S",
+      status: "open",
+      last_preview: "M",
+      last_message_at: "2026-12-15T00:00:00Z",
+      messages: [
+        { id: 1, author_type: "student", body: "M", has_attachment: true, attachment_name: "a.png", created_at: "2026-12-15T00:00:00Z" },
+      ],
+    };
+    mocked.mockResolvedValue({ success: true, data: detail });
     const file = new File(["x"], "a.png", { type: "image/png" });
-    await supportApi.create({ topic: "billing", subject: "S", message: "M", attachment: file });
+    const created = await supportApi.create({ topic: "billing", subject: "S", message: "M", attachment: file });
+    expect(created).toEqual(detail);
     const [path, opts] = mocked.mock.calls[0];
     expect(path).toBe("/api/v1/support/tickets");
     expect(opts.method).toBe("POST");
@@ -47,8 +60,9 @@ describe("supportApi", () => {
   });
 
   test("reply posts JSON body", async () => {
-    mocked.mockResolvedValue({ data: { id: 7 } });
-    await supportApi.reply(7, "hello");
+    mocked.mockResolvedValue({ success: true, data: { id: 7 } });
+    const res = await supportApi.reply(7, "hello");
+    expect(res).toEqual({ id: 7 });
     expect(mocked).toHaveBeenCalledWith("/api/v1/support/tickets/7/messages", {
       method: "POST",
       body: JSON.stringify({ body: "hello" }),

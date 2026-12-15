@@ -52,8 +52,8 @@ export const supportApi = {
     });
     return res.data;
   },
-  async reply(id: number, body: string): Promise<SupportTicketDetail> {
-    const res = await apiRequest<{ data: SupportTicketDetail }>(`/api/v1/support/tickets/${id}/messages`, {
+  async reply(id: number, body: string): Promise<{ id: number }> {
+    const res = await apiRequest<{ data: { id: number } }>(`/api/v1/support/tickets/${id}/messages`, {
       method: "POST",
       body: JSON.stringify({ body }),
     });
