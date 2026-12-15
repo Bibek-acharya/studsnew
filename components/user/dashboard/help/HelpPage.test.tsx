@@ -38,6 +38,7 @@ const faqMock = faqApi.getFAQCategories as jest.Mock;
 const listMock = supportApi.list as jest.Mock;
 const createMock = supportApi.create as jest.Mock;
 const getMock = supportApi.get as jest.Mock;
+const replyMock = supportApi.reply as jest.Mock;
 
 const categories = [
   {
@@ -125,6 +126,7 @@ beforeEach(() => {
   listMock.mockResolvedValue([ticket(1, "open"), ticket(2, "awaiting_student"), ticket(3, "resolved")]);
   createMock.mockReset();
   getMock.mockReset();
+  replyMock.mockReset();
 });
 
 afterEach(() => {
@@ -187,6 +189,26 @@ describe("HelpPage FAQ", () => {
     await flush();
     expect(questions()).toHaveLength(3);
   });
+
+  it("keeps a category matching no topic visible under General", async () => {
+    faqMock.mockResolvedValueOnce({
+      success: true,
+      data: [
+        ...categories,
+        {
+          id: 3,
+          name: "Billing",
+          description: "",
+          order: 3,
+          items: [{ id: 31, category_id: 3, question: "Can I get an invoice?", answer: "Yes.", order: 1 }],
+        },
+      ],
+    });
+    await render();
+    expect(questions()).toHaveLength(4);
+    const q = byText(/Can I get an invoice\?/);
+    expect(q.textContent).toContain("General");
+  });
 });
 
 describe("HelpPage tickets", () => {
@@ -231,6 +253,84 @@ describe("HelpPage tickets", () => {
   });
 });
 
+describe("Ticket thread replies", () => {
+  const msg = (id: number, author: string, body: string) => ({
+    id,
+    author_type: author,
+    body,
+    has_attachment: false,
+    created_at: new Date().toISOString(),
+  });
+  const detail = (status: string, messages: unknown[]) => ({ ...ticket(1, status), messages });
+
+  async function openThread() {
+    await render();
+    await click(byText(/Subject 1/));
+    await flush();
+  }
+
+  async function sendReply(text: string) {
+    await type(document.getElementById("tt-reply") as HTMLTextAreaElement, text);
+    await click(byText("Send reply"));
+    await flush();
+  }
+
+  it("refetches after a reply that returns only an id and shows the new message", async () => {
+    getMock
+      .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here")]))
+      .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here"), msg(2, "student", "Any update?")]));
+    replyMock.mockResolvedValue({ id: 2 });
+    await openThread();
+    listMock.mockClear();
+    await sendReply("Any update?");
+    expect(replyMock).toHaveBeenCalledWith(1, "Any update?");
+    expect(getMock).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('ol[aria-label="Conversation"]')!.textContent).toContain("Any update?");
+    expect((document.getElementById("tt-reply") as HTMLTextAreaElement).value).toBe("");
+    expect(listMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("on 409 shows the resolved message, refetches and disables the reply box", async () => {
+    getMock
+      .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here")]))
+      .mockResolvedValueOnce(detail("resolved", [msg(1, "student", "First message here")]));
+    replyMock.mockRejectedValue(Object.assign(new Error("ticket is resolved"), { status: 409 }));
+    await openThread();
+    await sendReply("Hello?");
+    expect(document.querySelector('[role="alert"]')!.textContent).toMatch(/resolved, so it can’t take new replies/);
+    expect(getMock).toHaveBeenCalledTimes(2);
+    expect((document.getElementById("tt-reply") as HTMLTextAreaElement).disabled).toBe(true);
+  });
+
+  it("keeps the typed text when the reply fails to send", async () => {
+    getMock.mockResolvedValue(detail("open", [msg(1, "student", "First message here")]));
+    replyMock.mockRejectedValue(Object.assign(new Error("Request failed"), { status: 500 }));
+    await openThread();
+    await sendReply("Please help");
+    expect(document.body.textContent).toContain("We couldn’t send your reply. Please try again.");
+    expect((document.getElementById("tt-reply") as HTMLTextAreaElement).value).toBe("Please help");
+  });
+
+  it("reports a failed refresh after a sent reply as sent, not as a send failure", async () => {
+    getMock
+      .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here")]))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(detail("open", [msg(1, "student", "First message here"), msg(2, "student", "Second")]));
+    replyMock.mockResolvedValue({ id: 2 });
+    await openThread();
+    listMock.mockClear();
+    await sendReply("Second");
+    expect(document.body.textContent).toContain("Reply sent, but we couldn’t refresh the conversation.");
+    expect(document.body.textContent).not.toContain("couldn’t send your reply");
+    expect((document.getElementById("tt-reply") as HTMLTextAreaElement).value).toBe("");
+    expect(listMock).toHaveBeenCalledTimes(1);
+    await click(byText("Refresh"));
+    await flush();
+    expect(document.body.textContent).not.toContain("Reply sent, but");
+    expect(document.querySelector('ol[aria-label="Conversation"]')!.textContent).toContain("Second");
+  });
+});
+
 describe("New ticket drawer", () => {
   it("Report a problem pre-selects Study resources and Escape closes, restoring focus", async () => {
     await render();
@@ -263,8 +363,13 @@ describe("New ticket drawer", () => {
     await type(document.getElementById("tk-subject") as HTMLInputElement, "Hello");
     expect(submit.disabled).toBe(false);
 
-    await click(submit);
-    await click(submit);
+    // Two submits in one act: no re-render in between, so `disabled` can't help;
+    // only the in-flight guard stops the second create.
+    const form = submit.closest("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(createMock).toHaveBeenCalledWith({
       topic: "account",

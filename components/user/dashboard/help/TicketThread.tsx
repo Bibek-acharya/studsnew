@@ -23,6 +23,7 @@ export default function TicketThread({ ticket, onClose, onChanged }: TicketThrea
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const inFlight = useRef(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -65,21 +66,36 @@ export default function TicketThread({ ticket, onClose, onChanged }: TicketThrea
     inFlight.current = true;
     setSending(true);
     setReplyError(null);
+    setRefreshFailed(false);
+    let sent = false;
     try {
       await supportApi.reply(ticket.id, reply.trim());
-      setReply("");
-      setDetail(await supportApi.get(ticket.id));
-      setNow(new Date());
-      onChanged();
+      sent = true;
     } catch (err) {
+      // Not sent: keep the typed text so the student can retry.
       setReplyError(supportErrorMessage(err, "We couldn’t send your reply. Please try again."));
       if ((err as { status?: number })?.status === 409) {
         reload();
         onChanged();
       }
-    } finally {
-      inFlight.current = false;
-      setSending(false);
+    }
+    if (sent) {
+      setReply("");
+      onChanged();
+      await refreshThread();
+    }
+    inFlight.current = false;
+    setSending(false);
+  };
+
+  /** Refetch after a successful reply; a failure here must not look like a failed send. */
+  const refreshThread = async () => {
+    try {
+      setDetail(await supportApi.get(ticket.id));
+      setNow(new Date());
+      setRefreshFailed(false);
+    } catch {
+      setRefreshFailed(true);
     }
   };
 
@@ -186,6 +202,21 @@ export default function TicketThread({ ticket, onClose, onChanged }: TicketThrea
               <p role="alert" className="rounded-[10px] bg-[#FDECEC] px-[14px] py-[10px] text-sm text-[#B91C1C]">
                 {replyError}
               </p>
+            )}
+            {refreshFailed && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[#FEF3C7] px-[14px] py-[10px] text-sm text-[#92400E]"
+              >
+                <span>Reply sent, but we couldn’t refresh the conversation.</span>
+                <button
+                  type="button"
+                  onClick={refreshThread}
+                  className="font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0000F0]"
+                >
+                  Refresh
+                </button>
+              </div>
             )}
             <button type="submit" disabled={!canSend} className={`${btnPrimary} self-end`}>
               {sending ? "Sending…" : "Send reply"}
