@@ -40,6 +40,7 @@ export interface AdminEconomyConfig {
     referral_referrer: number;
     referral_referred: number;
     resource_approved: number;
+    forum_post: number;
   };
   allowance: {
     document_unlocks: number;

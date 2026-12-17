@@ -52,6 +52,7 @@ const CONFIG: AdminEconomyConfig = {
     referral_referrer: 300,
     referral_referred: 200,
     resource_approved: 80,
+    forum_post: 5,
   },
   allowance: {
     document_unlocks: 3,
