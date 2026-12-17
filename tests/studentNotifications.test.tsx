@@ -177,9 +177,9 @@ describe("student notification surfaces", () => {
     );
   });
 
-  test("dashboard notifications route is unified on /notifications", () => {
-    // The duplicate live inbox is gone: the dashboard section is deleted and
-    // the dashboard route redirects to the canonical provider-backed page.
+  test("dashboard notifications route renders the in-dashboard page", () => {
+    // The old dashboard section is deleted; the dashboard route renders the
+    // provider-backed in-dashboard page and does not redirect out of it.
     expect(
       fs.existsSync(
         path.join(
@@ -192,7 +192,11 @@ describe("student notification surfaces", () => {
       path.join(__dirname, "../app/user/dashboard/notifications/page.tsx"),
       "utf8",
     );
-    expect(src).toContain('redirect("/notifications")');
+    expect(src).toContain(
+      'import NotificationsPage from "@/components/user/dashboard/notifications/NotificationsPage"',
+    );
+    expect(src).toContain("<NotificationsPage />");
+    expect(src).not.toContain("redirect(");
     expect(src).not.toContain("dangerouslySetInnerHTML");
   });
 
