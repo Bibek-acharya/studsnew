@@ -159,7 +159,21 @@ export interface ReferralSummary {
    */
   referral_link: string;
   stats: ReferralStats;
+  holdDays: number;
+  /** Why referrals cannot pay yet. Empty when the server sends no notice. */
+  qualificationNotice: string;
+  /** Newest first, in the server's order. */
+  referrals: SummaryReferral[];
 }
+
+/** One of the caller's referral rows, from the §2.4 body. */
+export type SummaryReferral = {
+  id: number;
+  state: string;
+  referredAt: string;
+  eligibleAt: string | null;
+  awardedCoins: number;
+};
 
 /** One referral as `/api/v1/referrals/mine` would report it. */
 export type ReferralRowState = "settled" | "on-hold" | "not-confirmed" | "capped";
@@ -515,6 +529,25 @@ function nonNegative(value: unknown): number {
   return Math.max(0, Math.round(n));
 }
 
+function readSummaryReferrals(value: unknown): SummaryReferral[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const row = entry as Record<string, unknown>;
+    const id = row.referral_id;
+    if (typeof id !== "number" || !Number.isFinite(id) || id <= 0) return [];
+    return [
+      {
+        id,
+        state: typeof row.state === "string" ? row.state : "",
+        referredAt: typeof row.referred_at === "string" ? row.referred_at : "",
+        eligibleAt: typeof row.eligible_at === "string" ? row.eligible_at : null,
+        awardedCoins: nonNegative(row.awarded_coins),
+      },
+    ];
+  });
+}
+
 /**
  * §2.4, read defensively.
  *
@@ -554,6 +587,10 @@ function readReferralSummary(payload: unknown): ReferralSummary | null {
       monthly_cap_remaining: nonNegative(stats.monthly_cap_remaining),
       lifetime_cap_remaining: nonNegative(stats.lifetime_cap_remaining),
     },
+    holdDays: nonNegative(data.referral_hold_days),
+    qualificationNotice:
+      typeof data.qualification_notice === "string" ? data.qualification_notice : "",
+    referrals: readSummaryReferrals(data.referrals),
   };
 }
 

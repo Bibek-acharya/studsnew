@@ -251,6 +251,75 @@ describe("§2.4 is read defensively, and a missing figure is never a zero", () =
   });
 });
 
+describe("the summary carries the hold, the notice and the referral rows", () => {
+  const read = async (extra: Record<string, unknown>) => {
+    mockedApiRequest.mockResolvedValue({
+      success: true,
+      data: { referral_code: "7K2M9Q4XTB", stats: {}, ...extra },
+    });
+    return coinsApi.getReferralSummary();
+  };
+
+  afterEach(() => {
+    mockedApiRequest.mockReset();
+  });
+
+  test("snake case is read into the summary", async () => {
+    const summary = await read({
+      referral_hold_days: 7,
+      qualification_notice: "Cannot be added yet.",
+      referrals: [
+        {
+          referral_id: 42,
+          state: "waiting_for_window",
+          referred_at: "2026-12-10T08:00:00Z",
+          eligible_at: "2026-12-17T08:00:00Z",
+          awarded_coins: 0,
+        },
+        {
+          referral_id: 41,
+          state: "settled",
+          referred_at: "2026-11-01T08:00:00Z",
+          awarded_coins: 60,
+        },
+      ],
+    });
+    expect(summary?.holdDays).toBe(7);
+    expect(summary?.qualificationNotice).toBe("Cannot be added yet.");
+    expect(summary?.referrals).toEqual([
+      {
+        id: 42,
+        state: "waiting_for_window",
+        referredAt: "2026-12-10T08:00:00Z",
+        eligibleAt: "2026-12-17T08:00:00Z",
+        awardedCoins: 0,
+      },
+      {
+        id: 41,
+        state: "settled",
+        referredAt: "2026-11-01T08:00:00Z",
+        eligibleAt: null,
+        awardedCoins: 60,
+      },
+    ]);
+  });
+
+  test("null referrals read as an empty list", async () => {
+    expect((await read({ referrals: null }))?.referrals).toEqual([]);
+  });
+
+  test("an absent notice is empty", async () => {
+    expect((await read({}))?.qualificationNotice).toBe("");
+  });
+
+  test("a row without referral_id is dropped", async () => {
+    const summary = await read({
+      referrals: [{ state: "settled" }, null, { referral_id: 3, state: "settled" }],
+    });
+    expect(summary?.referrals.map((row) => row.id)).toEqual([3]);
+  });
+});
+
 describe("the per-referral list is an enrichment, never a dependency", () => {
   afterEach(() => {
     mockedApiRequest.mockReset();
