@@ -1,9 +1,9 @@
-import ApplicationsSection from "@/components/user/dashboard/sections/ApplicationsSection";
+import ApplicationsPage from "@/components/user/dashboard/applications/ApplicationsPage";
 
 export const metadata = {
   title: "My Applications",
 };
 
 export default function Page() {
-  return <ApplicationsSection />;
+  return <ApplicationsPage />;
 }
