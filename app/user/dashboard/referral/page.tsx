@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ReferralSection from "@/components/user/dashboard/sections/ReferralSection";
+import InvitePage from "@/components/user/dashboard/invite/InvitePage";
 
 /**
  * `/user/dashboard/referral` — the student's own referral code and the state of
@@ -18,7 +18,7 @@ import ReferralSection from "@/components/user/dashboard/sections/ReferralSectio
  * `/referral` still resolves, by redirecting here, so the URL in the spec and
  * any link already in a chat both land somewhere.
  *
- * ## Why the data read is in the section
+ * ## Why the data read is in the client component
  *
  * The same reason as the wallet: §2.4 is per-user, the bearer token lives in
  * `localStorage`, and no server component in this app can reach it.
@@ -37,5 +37,5 @@ export const metadata: Metadata = {
 };
 
 export default function ReferralPage() {
-  return <ReferralSection />;
+  return <InvitePage />;
 }

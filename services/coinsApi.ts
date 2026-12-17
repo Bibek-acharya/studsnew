@@ -114,8 +114,8 @@ export interface CoinBalance {
  * looked for it would find `undefined`, coerce it, and the held group would
  * render a figure the server never sent — which on that group is the specific
  * dishonesty this surface exists to prevent. §2.4 now answers "how much is on
- * hold" with per-referral `status` and `eligible_at` instead, which
- * `MyReferral` carries and no aggregate does.
+ * hold" with per-referral `state` and `eligibleAt` instead, which
+ * `SummaryReferral` carries and no aggregate does.
  *
  * `coins_earned_total` is the only coin figure here, and it is money in the
  * balance. `components/coins/referralView.ts` renders it in the settled group
@@ -174,25 +174,6 @@ export type SummaryReferral = {
   eligibleAt: string | null;
   awardedCoins: number;
 };
-
-/** One referral as `/api/v1/referrals/mine` would report it. */
-export type ReferralRowState = "settled" | "on-hold" | "not-confirmed" | "capped";
-
-/**
- * One referred friend, as far as this client is willing to claim.
- *
- * `label` is empty when the endpoint sends no name, and the row renders
- * generically. This client will not fall back to a generated placeholder like
- * "Friend 1", because a list that numbers its people is a list that has
- * invented them.
- */
-export interface MyReferral {
-  id: string;
-  label: string;
-  state: ReferralRowState;
-  /** The hold's end, when the endpoint reports one. Null renders no date. */
-  holdUntil: string | null;
-}
 
 /**
  * The per-resource state the gated list endpoint carries alongside each item.
@@ -551,8 +532,9 @@ function readSummaryReferrals(value: unknown): SummaryReferral[] {
 /**
  * §2.4, read defensively.
  *
- * Returns null — the page's error state — unless there is a `referral_code` to
- * show and a `stats` object to read. The alternative, filling a missing stat
+ * Returns null — the page's error state — unless there is a `referral_code`
+ * (a string, or an explicit null for a student without one yet) and a `stats`
+ * object to read. The alternative, filling a missing stat
  * with zero, is the exact lie this module exists to prevent: a student whose
  * `coins_earned_total` failed to parse would be shown as having earned nothing
  * and would stop expecting coins that are in fact in their balance.
@@ -568,7 +550,8 @@ function readReferralSummary(payload: unknown): ReferralSummary | null {
     data.stats && typeof data.stats === "object"
       ? (data.stats as Record<string, unknown>)
       : null;
-  if (!code || !stats) return null;
+  // An explicit null is the server saying "no code for this student yet".
+  if ((!code && data.referral_code !== null) || !stats) return null;
 
   return {
     referral_code: code,
@@ -592,135 +575,6 @@ function readReferralSummary(payload: unknown): ReferralSummary | null {
       typeof data.qualification_notice === "string" ? data.qualification_notice : "",
     referrals: readSummaryReferrals(data.referrals),
   };
-}
-
-/**
- * The status vocabulary `/api/v1/referrals/mine` is documented to use, mapped
- * onto the four states 06 §6 renders.
- *
- * Deliberately generous on spelling (`pending`/`pending_hold`/`held`/
- * `reserved`) and strict on meaning: anything not in this table maps to null and
- * the ROW IS DROPPED. A referral whose state this client cannot name is not
- * rendered in a state this client guessed, because every state here is a claim
- * about someone's money.
- */
-function toReferralRowState(value: unknown): ReferralRowState | null {
-  const key = String(value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  switch (key) {
-    case "pending":
-    case "pending_hold":
-    case "held":
-    case "reserved":
-    case "on_hold":
-      return "on-hold";
-    case "qualified":
-    case "released":
-    case "confirmed":
-    case "paid":
-      return "settled";
-    case "failed":
-    case "rejected":
-    case "revoked":
-    case "not_qualified":
-    case "not_confirmed":
-      return "not-confirmed";
-    case "capped":
-      return "capped";
-    default:
-      return null;
-  }
-}
-
-/** The first non-empty string among `keys`, or "". */
-function firstString(row: Record<string, unknown>, keys: string[]): string {
-  for (const key of keys) {
-    const value = row[key];
-    if (typeof value === "string" && value.trim().length > 0) {
-      return value.trim();
-    }
-  }
-  return "";
-}
-
-/**
- * A row's identity, accepting the number as readily as the string.
- *
- * A JSON list keyed by a numeric `id` is entirely ordinary, and reading it with
- * a string-only helper would silently drop it and fall back to a positional
- * index — which is stable only until the list is re-sorted, and `buildReferralRows`
- * sorts.
- */
-function rowId(row: Record<string, unknown>, fallback: number): string {
-  for (const key of ["id", "referral_id", "uuid"]) {
-    const value = row[key];
-    if (typeof value === "string" && value.trim().length > 0) return value.trim();
-    if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  }
-  return String(fallback);
-}
-
-/**
- * `/api/v1/referrals/mine`, read as an ENRICHMENT and never as a dependency.
- *
- * ## Why this function is allowed to exist at all
- *
- * `03-api-contract.md` lists this endpoint in its route table ("My referrals
- * and their status") and gives it a §2.x section number in §2's neighbours, but
- * no section in the document actually specifies its body. 06 §6 requires
- * per-referral rows with a name and a hold date, so the two documents are in
- * tension and neither can be satisfied without guessing.
- *
- * The guess is confined to here, and it is made safe by what it is NOT allowed
- * to do:
- *
- *  - The page's counts, coin figures, cap and every headline come from §2.4,
- *    which IS specified. A response this reader cannot make sense of cannot
- *    change a single number on the page.
- *  - Unrecognised rows are dropped, unrecognised statuses are dropped, and a
- *    failed request returns null. Absence renders nothing.
- *  - The caller treats null and [] identically, so the page is complete and
- *    correct before this endpoint exists.
- *
- * When the backend documents and ships its own shape, the mapping below is the
- * only thing that needs to change, and no number on the page moves.
- *
- * A bare array and a `{ items: [] }` envelope are both accepted, because those
- * are the two shapes §2.2 and §2.4 establish for this API and either is a
- * plausible reading of a list.
- */
-function readMyReferrals(payload: unknown): MyReferral[] | null {
-  const data = unwrapData(payload);
-  const list = Array.isArray(data)
-    ? data
-    : Array.isArray(data.items)
-      ? (data.items as unknown[])
-      : null;
-  if (!list) return null;
-
-  const rows: MyReferral[] = [];
-  for (const raw of list as unknown[]) {
-    if (!raw || typeof raw !== "object") continue;
-    const row = raw as Record<string, unknown>;
-    const state = toReferralRowState(row.status ?? row.state);
-    if (!state) continue;
-
-    const name = firstString(row, ["name", "friend_name", "referred_user_name"]);
-    const parts = [row.first_name, row.last_name]
-      .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
-      .map((part) => part.trim());
-    const label = name || (parts.length > 0 ? parts.join(" ") : "");
-
-    const holdUntil =
-      firstString(row, ["hold_until", "hold_expires_at", "release_at"]) || null;
-
-    rows.push({
-      id: rowId(row, rows.length),
-      label,
-      state,
-      holdUntil,
-    });
-  }
-  return rows;
 }
 
 /**
@@ -807,25 +661,6 @@ export const coinsApi = {
         ...(options.signal ? { signal: options.signal } : {}),
       });
       return readReferralSummary(response);
-    } catch {
-      return null;
-    }
-  },
-
-  /**
-   * `/api/v1/referrals/mine` — the per-referral list, as an optional
-   * enrichment. See `readMyReferrals` for why the payload is read this
-   * defensively and why the page does not depend on the result.
-   */
-  async listMyReferrals(
-    options: { signal?: AbortSignal } = {},
-  ): Promise<MyReferral[] | null> {
-    try {
-      const response = await apiRequest<unknown>("/api/v1/referrals/mine", {
-        suppressAuthExpired: true,
-        ...(options.signal ? { signal: options.signal } : {}),
-      });
-      return readMyReferrals(response);
     } catch {
       return null;
     }

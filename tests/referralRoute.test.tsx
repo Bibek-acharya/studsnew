@@ -157,6 +157,16 @@ describe("§2.4 is read defensively, and a missing figure is never a zero", () =
     expect(await coinsApi.getReferralSummary()).toBeNull();
   });
 
+  test("an explicitly null code is a student without one yet, not a failed read", async () => {
+    // The server sends null for both until its backfill reaches the account.
+    mockedApiRequest.mockResolvedValue(
+      envelope({ referral_code: null, referral_link: null, stats: validStats }),
+    );
+    const summary = await coinsApi.getReferralSummary();
+    expect(summary?.referral_code).toBe("");
+    expect(summary?.referral_link).toBe("");
+  });
+
   test("a body with no stats is null rather than a set of zeros", async () => {
     // THE case. Defaulting a missing `stats` to zeros would render a student with
     // nine paid referrals as having none, and one with 180 StudsTokens reserved as
@@ -198,7 +208,7 @@ describe("§2.4 is read defensively, and a missing figure is never a zero", () =
   });
 
   test("a missing link degrades to empty rather than being rebuilt", async () => {
-    // The client never concatenates a host and a code. See ReferralCodeShare.
+    // The client never concatenates a host and a code. See `ReferralSummary.referral_link`.
     mockedApiRequest.mockResolvedValue(
       envelope({ referral_code: "7K2M9Q4XTB", stats: validStats }),
     );
@@ -317,63 +327,5 @@ describe("the summary carries the hold, the notice and the referral rows", () =>
       referrals: [{ state: "settled" }, null, { referral_id: 3, state: "settled" }],
     });
     expect(summary?.referrals.map((row) => row.id)).toEqual([3]);
-  });
-});
-
-describe("the per-referral list is an enrichment, never a dependency", () => {
-  afterEach(() => {
-    mockedApiRequest.mockReset();
-  });
-
-  test("a bare array and an items envelope are both accepted", async () => {
-    mockedApiRequest.mockResolvedValueOnce({
-      success: true,
-      data: [
-        { id: 1, name: "Aarav Sharma", status: "pending_hold", hold_until: "2026-11-22" },
-        { id: 2, first_name: "Bina", last_name: "Rai", status: "released" },
-      ],
-    });
-    const bare = await coinsApi.listMyReferrals();
-    expect(bare).toEqual([
-      { id: "1", label: "Aarav Sharma", state: "on-hold", holdUntil: "2026-11-22" },
-      { id: "2", label: "Bina Rai", state: "settled", holdUntil: null },
-    ]);
-
-    mockedApiRequest.mockResolvedValueOnce({
-      success: true,
-      data: { items: [{ id: 3, name: "Chetan", status: "qualified" }] },
-    });
-    const wrapped = await coinsApi.listMyReferrals();
-    expect(wrapped?.[0]).toMatchObject({ label: "Chetan", state: "settled" });
-  });
-
-  test("a row whose state cannot be named is DROPPED, not guessed", async () => {
-    // Every state is a claim about someone's money, so an unrecognised one is not
-    // rendered in a state this client invented.
-    mockedApiRequest.mockResolvedValue({
-      success: true,
-      data: [
-        { id: 1, name: "Known", status: "qualified" },
-        { id: 2, name: "Mystery", status: "quantum_superposition" },
-        "not even an object",
-      ],
-    });
-    const rows = await coinsApi.listMyReferrals();
-    expect(rows).toHaveLength(1);
-    expect(rows?.[0].label).toBe("Known");
-  });
-
-  test("a failed list is null, and the page is still complete", async () => {
-    // This is the case that makes the whole enrichment safe: the endpoint not
-    // existing yet cannot take the §2.4 numbers down with it.
-    mockedApiRequest.mockRejectedValue({ status: 404 });
-    expect(await coinsApi.listMyReferrals()).toBeNull();
-  });
-
-  test("an unreadable envelope is null rather than an empty list", async () => {
-    // "There are no per-referral rows" and "we could not read the list" are
-    // different sentences, and only one of them is true here.
-    mockedApiRequest.mockResolvedValue({ success: true, data: { nope: true } });
-    expect(await coinsApi.listMyReferrals()).toBeNull();
   });
 });

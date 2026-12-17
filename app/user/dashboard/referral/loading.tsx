@@ -1,15 +1,6 @@
 /**
- * Skeleton for the referral page, shaped like the page it replaces.
- *
- * The same reasoning as `app/user/dashboard/coins/loading.tsx`, including the
- * reason it is not a centred spinner: this is a short static-shaped page that
- * will usually be ready in under a second, so a full-page spinner is a flash of
- * chrome rather than a loading state. The three blocks below are the three
- * regions the page actually has — the code and share card, the cap meter, the
- * groups — so the layout does not jump when the numbers arrive.
- *
- * No `h-screen`: the dashboard layout is a fixed-height flex shell with its own
- * scroll container, and a full-height skeleton would overflow it.
+ * Skeleton for the invite page: hero, the share and email cards, the invites
+ * list, so the layout does not jump when the page arrives.
  */
 export default function ReferralLoading() {
   return (
