@@ -1,9 +1,9 @@
-import CounsellingSection from "@/components/user/dashboard/sections/CounsellingSection";
+import CounsellingPage from "@/components/user/dashboard/counselling/CounsellingPage";
 
 export const metadata = {
   title: "Counselling",
 };
 
 export default function Page() {
-  return <CounsellingSection />;
+  return <CounsellingPage />;
 }

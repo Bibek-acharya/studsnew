@@ -133,6 +133,9 @@ const SuperadminCreateAdmissionSection = lazy(
 const SuperadminAdmissionDraftSection = lazy(
   () => import("./SuperadminAdmissionDraftSection"),
 );
+const SuperadminCounsellingSection = lazy(
+  () => import("./SuperadminCounsellingSection"),
+);
 const SuperadminAdmissionApplicationsSection = lazy(
   () => import("./SuperadminAdmissionApplicationsSection"),
 );
@@ -222,6 +225,7 @@ type SectionType =
   | "superadmin-create-admission"
   | "superadmin-admission-draft"
   | "superadmin-admission-applications"
+  | "superadmin-counselling"
   | "superadmin-admission-shortlist"
   | "university-reviews"
   | "superadmin-job-directory"
@@ -315,6 +319,7 @@ const navItems: NavItemData[] = [
       { section: "superadmin-create-admission", label: "Add Admission" },
       { section: "superadmin-admission-draft", label: "Draft Admissions" },
       { section: "superadmin-admission-applications", label: "Applications" },
+      { section: "superadmin-counselling", label: "Counselling requests" },
       {
         section: "superadmin-admission-directory",
         label: "Admission Directory",
@@ -739,6 +744,8 @@ function DashboardShellInner() {
         return (
           <SuperadminAdmissionDraftSection setActiveSection={navigateTo} />
         );
+      case "superadmin-counselling":
+        return <SuperadminCounsellingSection />;
       case "superadmin-admission-applications":
         return (
           <SuperadminAdmissionApplicationsSection
