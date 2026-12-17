@@ -61,6 +61,8 @@ export interface PostComment {
   replies: number;
 }
 
+// Wire objects are read field by field in the mappers below.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = Record<string, any>;
 type Envelope<T> = { data: T };
 
