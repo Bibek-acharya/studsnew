@@ -347,6 +347,7 @@ describe("email form", () => {
     ["daily_limit", "You’ve reached today’s invite limit. Try again tomorrow."],
     ["monthly_limit", "You’ve reached this month’s invite limit."],
     ["unavailable", "Email invites are unavailable right now. You can still share your link."],
+    ["note_has_link", "Please remove links or web addresses from your note."],
     ["rate_limited", "Too many attempts. Please wait a while and try again."],
     ["weird", "Something went wrong. Please try again."],
   ])("maps a %s failure and keeps the input", async (code, message) => {

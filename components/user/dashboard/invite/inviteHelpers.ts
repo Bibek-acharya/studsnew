@@ -41,6 +41,7 @@ const ERROR_MESSAGES = new Map<string, string>([
   ["no_addresses", "Enter at least one email address."],
   ["too_many", "You can invite up to 10 people at a time."],
   ["note_too_long", "The note can be at most 200 characters."],
+  ["note_has_link", "Please remove links or web addresses from your note."],
   ["own_email", "You can’t invite your own email address."],
   ["not_found", "This invite is no longer pending."],
   ["not_pending", "This invite is no longer pending."],
