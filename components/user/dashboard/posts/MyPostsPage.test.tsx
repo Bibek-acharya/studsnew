@@ -215,6 +215,18 @@ describe("MyPostsPage", () => {
     expect(api.createPost).not.toHaveBeenCalled();
   });
 
+  it("does not move a draft to General when its community is no longer joined", async () => {
+    api.listDrafts.mockResolvedValue([{ ...draft, communityId: 3, title: "For management students" }]);
+    await render();
+    await click("Drafts (1)");
+    await click("Edit draft");
+    expect(text()).toContain("Choose where to post this");
+    expect(button("Publish").disabled).toBe(true);
+    expect(button("Save draft").disabled).toBe(true);
+    type("#composer-community", "2");
+    expect(button("Publish").disabled).toBe(false);
+  });
+
   it("deletes a draft only after confirmation", async () => {
     api.deleteDraft.mockResolvedValue(undefined);
     await render();

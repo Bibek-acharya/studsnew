@@ -50,12 +50,15 @@ export default function Composer({ target, communities, onCancel, onPublished, o
 
   const postable = communities.filter((c) => c.isGeneral || c.isMember);
   const community = postable.find((c) => c.id === form.communityId) ?? postable.find((c) => c.isGeneral) ?? postable[0];
+  // A draft keeps its audience: if its community can't be posted to any more,
+  // the student picks another one rather than it falling back to General.
+  const needsCommunity = target.kind === "draft" && form.communityId !== 0 && !postable.some((c) => c.id === form.communityId);
   const tags = parseTags(form.tags);
   const title = form.title.trim();
   const titleLength = Array.from(title).length;
   const tagsProblem = tagError(tags);
   const editingPost = target.kind === "post";
-  const cannotDraft = busy || !title || titleLength > MAX_TITLE || Boolean(tagsProblem);
+  const cannotDraft = busy || needsCommunity || !title || titleLength > MAX_TITLE || Boolean(tagsProblem);
   const cannotPublish = cannotDraft || titleLength < MIN_PUBLISH_TITLE;
 
   const input = async (): Promise<PostInput> => {
@@ -117,11 +120,15 @@ export default function Composer({ target, communities, onCancel, onPublished, o
       {!editingPost && (
         <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#2E3450]">
           Posting in
-          <select id="composer-community" value={community?.id ?? ""} onChange={(e) => setForm({ ...form, communityId: Number(e.target.value) })} disabled={busy} className={`${field} h-11`}>
+          <select id="composer-community" value={needsCommunity ? "" : (community?.id ?? "")} onChange={(e) => setForm({ ...form, communityId: Number(e.target.value) })} disabled={busy} className={`${field} h-11`}>
+            {needsCommunity && <option value="" disabled>Choose a community</option>}
             {postable.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
+          {needsCommunity && (
+            <span role="alert" className="text-xs font-normal text-[#B91C1C]">You’re no longer in this draft’s community. Choose where to post this.</span>
+          )}
         </label>
       )}
       <div className="flex flex-col gap-1.5">
