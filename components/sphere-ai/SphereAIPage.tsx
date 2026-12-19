@@ -58,6 +58,9 @@ const quickCards = [
   },
 ];
 
+const STORAGE_KEY = "studsphere_ai_chat_v1";
+const MAX_PERSISTED_MESSAGES = 50;
+
 const SphereAIPage: React.FC = () => {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -92,6 +95,42 @@ const SphereAIPage: React.FC = () => {
     },
     [],
   );
+
+  // Bring back the last conversation, if any, once the page mounts. Doing it
+  // after mount (not in a useState initialiser) keeps server and client markup
+  // identical during hydration, so the one-time setState is intentional.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return;
+      const restored = parsed
+        .filter(
+          (m): m is Message =>
+            !!m &&
+            typeof m.text === "string" &&
+            (m.role === "user" || m.role === "ai" || m.role === "error"),
+        )
+        .slice(-MAX_PERSISTED_MESSAGES);
+      if (restored.length === 0) return;
+      setMessages(restored);
+      setChatStarted(true);
+    } catch {
+      // Unreadable storage: start with an empty chat.
+    }
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Keep the conversation for the next visit, but never a half-written answer.
+  useEffect(() => {
+    if (isStreaming || messages.length === 0) return;
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(messages.slice(-MAX_PERSISTED_MESSAGES)),
+    );
+  }, [messages, isStreaming]);
 
   const appendToStreamingMsg = useCallback((chunk: string) => {
     setMessages((prev) => {
@@ -261,6 +300,20 @@ const SphereAIPage: React.FC = () => {
     setIsStreaming(false);
   };
 
+  const newChat = () => {
+    abortRef.current?.();
+    abortRef.current = null;
+    stopTypewriter();
+    bufferRef.current = "";
+    setMessages([]);
+    setIsStreaming(false);
+    setChatStarted(false);
+    setHasError(false);
+    setStatus("");
+    setInput("");
+    localStorage.removeItem(STORAGE_KEY);
+  };
+
   const handleQuickCard = (prompt: string) => {
     sendMessage(prompt);
   };
@@ -311,6 +364,14 @@ const SphereAIPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <button
+              onClick={newChat}
+              type="button"
+              aria-label="New chat"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+            >
+              <i className="fa-solid fa-plus text-lg"></i>
+            </button>
             <button
               onClick={handleClose}
               type="button"

@@ -48,6 +48,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  localStorage.clear();
   stopMock.mockClear();
   streamMock.mockReset();
   streamMock.mockImplementation(
@@ -59,16 +60,20 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => {
-    root.render(<SphereAIPage />);
-  });
 });
 
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  localStorage.clear();
   jest.useRealTimers();
 });
+
+function renderPage() {
+  act(() => {
+    root.render(<SphereAIPage />);
+  });
+}
 
 function type(value: string) {
   const input = container.querySelector("input") as HTMLInputElement;
@@ -91,6 +96,7 @@ async function send(message: string) {
 }
 
 it("shows the backend search status under the three dots", async () => {
+  renderPage();
   await send("KIST");
   expect(container.textContent).not.toContain("Searching colleges and courses…");
 
@@ -100,6 +106,7 @@ it("shows the backend search status under the three dots", async () => {
 });
 
 it("overwrites the streaming bubble when the backend sends a replace", async () => {
+  renderPage();
   await send("KIST");
 
   const raw = `{"answer":"KIST offers BIT [College: KIST College]","sources":["College: KIST College"]}`;
@@ -130,6 +137,7 @@ it("keeps the error in the chat and retries the last question", async () => {
   );
   streamMock.mockImplementation(stream);
 
+  renderPage();
   await send("KIST");
   expect(container.textContent).toContain("Something went wrong.");
 
@@ -145,6 +153,7 @@ it("keeps the error in the chat and retries the last question", async () => {
 });
 
 it("removes the empty bubble when stopped", async () => {
+  renderPage();
   await send("KIST");
   expect(container.querySelectorAll(".animate-bounce").length).toBe(3);
 
@@ -162,6 +171,7 @@ it("removes the empty bubble when stopped", async () => {
 });
 
 it("marks a stopped bubble that already has text", async () => {
+  renderPage();
   await send("KIST");
   act(() => handlers.onToken("KIST offers BIT"));
   await act(async () => {
@@ -180,6 +190,7 @@ it("marks a stopped bubble that already has text", async () => {
 });
 
 it("matches the header status to the stream", async () => {
+  renderPage();
   expect(container.textContent).toContain("Online");
 
   await send("KIST");
@@ -190,4 +201,52 @@ it("matches the header status to the stream", async () => {
 
   await send("KIST");
   expect(container.textContent).toContain("Thinking…");
+});
+
+it("restores the conversation from localStorage", () => {
+  localStorage.setItem(
+    "studsphere_ai_chat_v1",
+    JSON.stringify([{ role: "user", text: "KIST" }]),
+  );
+
+  renderPage();
+
+  expect(container.textContent).toContain("KIST");
+});
+
+it("clears the conversation with New chat", async () => {
+  localStorage.setItem(
+    "studsphere_ai_chat_v1",
+    JSON.stringify([{ role: "user", text: "KIST" }]),
+  );
+  renderPage();
+  expect(container.textContent).toContain("KIST");
+
+  const newChat = container.querySelector(
+    'button[aria-label="New chat"]',
+  ) as HTMLButtonElement;
+  await act(async () => {
+    newChat.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  expect(container.textContent).toContain("Where should we start?");
+  expect(container.textContent).not.toContain("KIST");
+  expect(localStorage.getItem("studsphere_ai_chat_v1")).toBeNull();
+});
+
+it("keeps only the last 50 messages", () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    role: "user",
+    text: `message ${i}`,
+  }));
+  localStorage.setItem("studsphere_ai_chat_v1", JSON.stringify(many));
+
+  renderPage();
+
+  expect(container.querySelectorAll("div.bg-brand-blue").length).toBe(50);
+  expect(container.textContent).not.toContain("message 9");
+  expect(container.textContent).toContain("message 59");
+  expect(
+    JSON.parse(localStorage.getItem("studsphere_ai_chat_v1")!).length,
+  ).toBe(50);
 });
