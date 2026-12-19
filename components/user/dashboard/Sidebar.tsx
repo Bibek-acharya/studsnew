@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -23,7 +23,10 @@ import {
   LogOut,
   X,
   PenSquare,
+  GraduationCap,
+  ChevronDown,
 } from "lucide-react";
+import { STUDY_NAV } from "./study/studyKinds";
 
 interface SidebarProps {
   sidebarOpen: boolean;
@@ -38,6 +41,8 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const [unreadMessages, setUnreadMessages] = useState(0);
+  // null = follow the route (open on a Study Resources page); a click overrides.
+  const [studyOpenChoice, setStudyOpenChoice] = useState<boolean | null>(null);
   // Same hook instance the header bell reads — badge and bell agree.
   const { unreadCount: unreadNotifications } = useStudentNotifications();
 
@@ -146,6 +151,9 @@ export default function Sidebar({
     },
   ];
 
+  const studyActive = STUDY_NAV.some((n) => pathname.startsWith(n.href));
+  const studyOpen = studyOpenChoice ?? studyActive;
+
   const isActive = (href: string) => {
     if (href === "/user/dashboard") {
       return pathname === href;
@@ -195,13 +203,13 @@ export default function Sidebar({
 
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 no-scrollbar">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const active = isActive(item.href);
             const Icon = item.icon;
 
             return (
+              <Fragment key={item.id}>
               <Link
-                key={item.id}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
                 className={`w-full flex items-center justify-between px-4 py-3 mb-1 rounded-md transition-colors duration-200 ${
@@ -226,6 +234,57 @@ export default function Sidebar({
                   </span>
                 )}
               </Link>
+              {index === 0 && (
+                <div className="mb-1">
+                  <button
+                    type="button"
+                    aria-expanded={studyOpen}
+                    aria-controls="study-resources-group"
+                    onClick={() => setStudyOpenChoice(!studyOpen)}
+                    className={`w-full flex items-center justify-between px-4 py-3 rounded-md transition-colors duration-200 ${
+                      studyActive && !studyOpen
+                        ? "bg-blue-50 text-brand-blue"
+                        : "text-gray-600 hover:bg-blue-50 hover:text-brand-blue"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <GraduationCap className="w-5 h-5" />
+                      <span className="font-medium text-sm">Study Resources</span>
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${studyOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {studyOpen && (
+                    <div
+                      id="study-resources-group"
+                      role="group"
+                      aria-label="Study resources"
+                      className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-200 pl-2.5"
+                    >
+                      {STUDY_NAV.map((n) => {
+                        const on = pathname.startsWith(n.href);
+                        return (
+                          <Link
+                            key={n.id}
+                            href={n.href}
+                            aria-current={on ? "page" : undefined}
+                            onClick={() => setSidebarOpen(false)}
+                            className={`flex h-10 items-center rounded-md px-3 text-sm transition-colors ${
+                              on
+                                ? "bg-brand-blue font-semibold text-white"
+                                : "text-gray-600 hover:bg-blue-50 hover:text-brand-blue"
+                            }`}
+                          >
+                            {n.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+              </Fragment>
             );
           })}
         </nav>

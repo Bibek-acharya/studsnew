@@ -117,7 +117,10 @@ export default function ResourceCollectionPage({ kind }: { kind: StudyKind }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[15px] text-[#5B6178]">{cfg.description}</p>
+        <div>
+          <h1 className="text-2xl font-bold text-[#0B1035]">{cfg.label}</h1>
+          <p className="mt-1 max-w-xl text-[15px] text-[#5B6178]">{cfg.description}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <ClassPicker value={cls ?? ""} onChange={changeClass} disabled={cls === null} />
           <Link href={cfg.browseHref} className={btnOutline}>

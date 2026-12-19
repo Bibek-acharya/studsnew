@@ -121,7 +121,10 @@ export default function MockTestsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[15px] text-[#5B6178]">Tests picked for your class, and everything you’ve taken.</p>
+        <div>
+          <h1 className="text-2xl font-bold text-[#0B1035]">Mock Tests</h1>
+          <p className="mt-1 max-w-xl text-[15px] text-[#5B6178]">Tests picked for your class, and everything you’ve taken.</p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <ClassPicker value={cls ?? ""} onChange={changeClass} disabled={cls === null} />
           <Link href={BROWSE} className={btnOutline}>

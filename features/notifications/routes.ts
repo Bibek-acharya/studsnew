@@ -94,13 +94,19 @@ const STUDENT_DASH_FOLDERS = new Set([
   "coins",
   "counselling",
   "faq",
+  "mock-tests",
+  "model-questions",
   "my-posts",
   "notifications",
+  "past-questions",
   "profile",
   "referral",
   "resources",
   "reviews",
   "settings",
+  "study-notes",
+  "syllabus",
+  "video-lectures",
 ]);
 
 // Exact-path remaps from legacy/public registry links to dashboard pages.
