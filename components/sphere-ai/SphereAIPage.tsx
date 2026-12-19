@@ -62,6 +62,7 @@ const SphereAIPage: React.FC = () => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatStarted, setChatStarted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<(() => void) | null>(null);
   const typerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -138,6 +139,7 @@ const SphereAIPage: React.FC = () => {
       if (!trimmed || isStreaming) return;
 
       setErrorMsg(null);
+      setStatus("");
       setChatStarted(true);
 
       const userMsg: Message = { role: "user", text: trimmed };
@@ -157,6 +159,22 @@ const SphereAIPage: React.FC = () => {
       const stop = streamSphereAIChat(trimmed, history, {
         onToken: (token) => {
           bufferRef.current += token;
+        },
+        onStatus: (nextStatus) => setStatus(nextStatus),
+        onReplace: (text) => {
+          // The backend validated the streamed text and changed it; drop
+          // anything the typewriter has not revealed yet and show the final.
+          bufferRef.current = "";
+          setMessages((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i--) {
+              if (next[i].role === "ai" && next[i].streaming) {
+                next[i] = { ...next[i], text };
+                break;
+              }
+            }
+            return next;
+          });
         },
         onDone: () => {
           doneRef.current = true;
@@ -333,19 +351,26 @@ const SphereAIPage: React.FC = () => {
                             {msg.text}
                           </ReactMarkdown>
                         ) : msg.streaming ? (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "0ms" }}
-                            ></span>
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "150ms" }}
-                            ></span>
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "300ms" }}
-                            ></span>
+                          <div className="flex flex-col gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "0ms" }}
+                              ></span>
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "150ms" }}
+                              ></span>
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "300ms" }}
+                              ></span>
+                            </div>
+                            {status && (
+                              <span className="text-[12px] text-slate-400">
+                                {status}
+                              </span>
+                            )}
                           </div>
                         ) : (
                           " "

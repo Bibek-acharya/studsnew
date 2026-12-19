@@ -1047,6 +1047,10 @@ export interface SphereAIMessage {
 
 export interface SphereAIStreamHandlers {
   onToken: (token: string) => void;
+  /** Progress line from the backend, e.g. while it searches the database. */
+  onStatus: (status: string) => void;
+  /** Final text when validation changed what was streamed. */
+  onReplace: (text: string) => void;
   onDone: () => void;
   onError: (error: string) => void;
 }
