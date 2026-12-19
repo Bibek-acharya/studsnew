@@ -16,7 +16,7 @@
 export default function StudyResourcesLoading() {
   return (
     <div className="min-h-[70vh] bg-gray-50 py-8">
-      <div className="mx-auto w-full max-w-350 px-4 pb-14 sm:px-0">
+      <div className="mx-auto w-full max-w-350 px-4 pb-14 sm:px-6 min-[1440px]:px-0">
         <div className="mb-7">
           <div className="mb-2 h-8 w-64 animate-pulse rounded-md bg-gray-200" />
           <div className="h-4 w-96 max-w-full animate-pulse rounded bg-gray-100" />

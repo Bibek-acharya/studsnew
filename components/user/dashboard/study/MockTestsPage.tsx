@@ -238,7 +238,7 @@ export default function MockTestsPage() {
                     </button>
                   ))}
                 </div>
-                <div role="table" className={`${card} overflow-x-auto`}>
+                <div role="table" className={`${card} no-scrollbar overflow-x-auto`}>
                   <div role="row" className="grid min-w-[640px] grid-cols-[2fr_1fr_1fr_.7fr_1fr_.8fr] gap-3 border-b border-[#E4E7F2] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#5B6178]">
                     <span role="columnheader">Test</span>
                     <span role="columnheader">Date</span>

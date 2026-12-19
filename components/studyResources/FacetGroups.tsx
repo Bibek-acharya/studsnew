@@ -156,7 +156,7 @@ function GroupBody({
       <div
         className={`flex flex-col ${
           group.scroll || group.ui === "search"
-            ? "max-h-[252px] overflow-y-auto pr-1"
+            ? "no-scrollbar max-h-[252px] overflow-y-auto pr-1"
             : ""
         }`}
       >

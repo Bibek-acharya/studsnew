@@ -148,7 +148,7 @@ export default function CalendarPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Event type" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#EEF0F6] p-[5px]">
+        <div role="tablist" aria-label="Event type" className="flex max-w-full gap-1 no-scrollbar overflow-x-auto rounded-xl bg-[#EEF0F6] p-[5px]">
           {CATEGORIES.map((c) => {
             const on = category === c.label;
             const n = c.type ? events.filter((e) => e.type === c.type).length : events.length;
@@ -198,7 +198,7 @@ export default function CalendarPage() {
         )}
 
         {view !== "month" ? (
-          <div className="overflow-x-auto">
+          <div className="no-scrollbar overflow-x-auto">
             <div className={view === "week" ? "min-w-[760px]" : "min-w-[320px]"}>
               <div className="grid border-b border-[#E4E7F2]" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
                 <div />
@@ -252,7 +252,7 @@ export default function CalendarPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="no-scrollbar overflow-x-auto">
             <div className="min-w-[640px]">
               <div className="grid grid-cols-7 border-b border-[#E4E7F2]">
                 {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) => <div key={d} className="px-2 py-2 text-center text-xs font-bold text-[#5B6178]">{d}</div>)}

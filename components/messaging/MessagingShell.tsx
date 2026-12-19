@@ -47,23 +47,32 @@ function Shell({ userRole }: { userRole: "student" | "institution" }) {
   };
 
   return (
-    <div className="flex-1 flex overflow-hidden h-full max-w-[1920px] mx-auto w-full shadow-md">
-      <ConversationList userRole={userRole} selectedId={selectedConversation?.id || null}
-        onSelect={handleSelect} conversations={conversations} />
+    <div className="flex-1 flex overflow-hidden h-full max-w-[1920px] mx-auto w-full">
+      {/* Below md the list and the chat take turns instead of sharing the screen. */}
+      <div className={`${selectedConversation ? "hidden md:flex" : "flex"} w-full md:w-auto`}>
+        <ConversationList userRole={userRole} selectedId={selectedConversation?.id || null}
+          onSelect={handleSelect} conversations={conversations} />
+      </div>
       {selectedConversation ? (
         <>
-          <ChatWindow conversation={selectedConversation} userRole={userRole}
+          <ChatWindow key={selectedConversation.id} conversation={selectedConversation} userRole={userRole}
             userId={userId} onToggleContactInfo={() => setShowContactInfo(!showContactInfo)}
-            showContactInfo={showContactInfo} />
+            showContactInfo={showContactInfo}
+            onBack={() => { setSelectedConversation(null); setShowContactInfo(false); }} />
           {showContactInfo && (
             <ContactInfo conversation={selectedConversation} userRole={userRole}
               onClose={() => setShowContactInfo(false)} />
           )}
         </>
       ) : (
-        <main className="hidden md:flex flex-1 bg-white flex-col min-w-0 items-center justify-center text-slate-400">
-          <i className="fa-regular fa-comments text-4xl mb-3 text-slate-200"></i>
-          <p className="text-sm font-medium">Select a conversation to start chatting</p>
+        <main className="hidden md:flex flex-1 bg-white flex-col min-w-0 items-center justify-center gap-3 px-6 text-center">
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#EEF0FF] text-[#5B5BF0]">
+            <i className="fa-regular fa-comments text-4xl" aria-hidden="true"></i>
+          </span>
+          <h2 className="mt-2 text-[21px] font-bold text-slate-900">Pick a conversation</h2>
+          <p className="max-w-[420px] text-[15px] leading-relaxed text-slate-500">
+            Choose a conversation from the list to read it and reply.
+          </p>
         </main>
       )}
     </div>

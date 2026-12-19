@@ -9,6 +9,7 @@ import { getImageUrl } from "@/services/api";
 import MessageBubble from "./MessageBubble";
 import MessageInput from "./MessageInput";
 import TypingIndicator from "./TypingIndicator";
+import { dayLabel, sameDay } from "./messagingFormat";
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -16,15 +17,21 @@ interface ChatWindowProps {
   userId: number;
   onToggleContactInfo?: () => void;
   showContactInfo?: boolean;
+  /** Mobile: return to the conversation list. */
+  onBack?: () => void;
 }
 
-export default function ChatWindow({ conversation, userRole, userId, onToggleContactInfo, showContactInfo }: ChatWindowProps) {
+const STUDENT_QUICK_REPLIES = ["What documents do I need?", "What are the fees?", "Is hostel available?"];
+
+export default function ChatWindow({ conversation, userRole, userId, onToggleContactInfo, showContactInfo, onBack }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [typingUsers, setTypingUsers] = useState<Array<{ user_type: string; user_id: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [otherAvatarUrl, setOtherAvatarUrl] = useState<string>("");
   const [ownAvatarUrl, setOwnAvatarUrl] = useState<string>("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  // Set once the first batch of messages is on screen and scrolled to the latest.
+  const openedRef = useRef(false);
 
   useEffect(() => {
     const tokenKey = userRole === "student" ? "token" : "institutionToken";
@@ -200,7 +207,21 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   };
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll the message pane itself; scrollIntoView would also scroll the dashboard page.
+    const el = messagesRef.current;
+    if (!el || messages.length === 0) return;
+    if (!openedRef.current) {
+      // First paint of a conversation: land on the latest message, no animation.
+      openedRef.current = true;
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    // Later messages glide down, unless the reader scrolled up to read history.
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
+    const last = messages[messages.length - 1];
+    if (nearBottom || (last.sender_type === userRole && last.sender_id === userId)) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   };
 
   const handleEdit = async (message: Message, newContent: string) => {
@@ -228,39 +249,42 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   const otherInitials = contactInitials;
 
   return (
-    <main className="flex-1 bg-white flex-col min-w-0 relative flex">
-      <header className="h-[72px] flex-shrink-0 border-b border-slate-200 px-6 flex items-center justify-between bg-white z-10">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold text-sm">
-            {contactInitials}
-          </div>
-
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              {contactName || "Unknown"}
-            </h2>
-            <p className="text-xs text-slate-500 font-medium">
-              {userRole === "student" ? "Institution" : "Student"}
-            </p>
-          </div>
+    <main className="relative flex min-w-0 flex-1 flex-col bg-white">
+      <header className="flex flex-shrink-0 items-center gap-3 border-b border-[#E4E7F2] bg-white px-4 py-3.5 sm:px-[18px]">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to conversations"
+            className="flex h-10 w-10 items-center justify-center rounded-[10px] text-slate-600 hover:bg-slate-100 md:hidden"
+          >
+            <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          </button>
+        )}
+        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EEF3FF] text-sm font-bold text-blue-600">
+          {otherAvatarUrl ? <img src={otherAvatarUrl} alt="" className="h-full w-full object-cover" /> : contactInitials}
         </div>
-
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-bold text-slate-900">{contactName || "Unknown"}</h2>
+          <p className="text-[13px] text-slate-500">{userRole === "student" ? "College" : "Student"}</p>
+        </div>
         {onToggleContactInfo && (
           <button
+            type="button"
             onClick={onToggleContactInfo}
-            className={`w-8 h-8 flex items-center justify-center rounded-full border-2 text-xs font-bold transition-colors ${
-              showContactInfo
-                ? "border-blue-600 text-blue-600 bg-blue-50"
-                : "border-slate-300 text-slate-400 hover:text-slate-600 hover:border-slate-400"
+            aria-pressed={!!showContactInfo}
+            aria-label="Conversation details"
+            title="Details"
+            className={`flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors ${
+              showContactInfo ? "bg-[#F3F4FF] text-brand-blue" : "text-slate-500 hover:bg-slate-100"
             }`}
-            title="Info"
           >
-            <Info className="w-4 h-4" />
+            <Info className="h-5 w-5" />
           </button>
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/50" id="chatMessagesContainer">
+      <div className="no-scrollbar flex-1 overflow-y-auto bg-[#F8F9FC] px-4 py-5 sm:px-6" id="chatMessagesContainer" aria-live="polite" ref={messagesRef}>
         {loading ? (
           <div className="flex items-center justify-center h-full text-slate-400 text-sm">
             Loading messages...
@@ -272,31 +296,30 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
           </div>
         ) : (
           <>
-            <div className="flex justify-center my-2">
-              <span className="bg-slate-200 text-slate-600 text-[10px] px-3 py-0.5 rounded-sm font-medium">
-                {(() => {
-                  const first = messages[0];
-                  if (!first) return "";
-                  const d = new Date(first.created_at);
-                  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                })()}
-              </span>
-            </div>
-            {messages.map((message) => (
-               <MessageBubble
-                key={message.id}
-                message={message}
-                isOwn={message.sender_type === userRole && message.sender_id === userId}
-                otherInitials={otherInitials}
-                otherAvatarUrl={otherAvatarUrl}
-                ownAvatarUrl={ownAvatarUrl}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-              />
-            ))}
+            {messages.map((message, i) => {
+              const sent = new Date(message.created_at);
+              const newDay = i === 0 || !sameDay(sent, new Date(messages[i - 1].created_at));
+              return (
+                <React.Fragment key={message.id}>
+                  {newDay && (
+                    <div className="my-2 flex justify-center">
+                      <span className="rounded-full bg-[#E9EBF3] px-3 py-1 text-xs font-semibold text-slate-600">{dayLabel(sent)}</span>
+                    </div>
+                  )}
+                  <MessageBubble
+                    message={message}
+                    isOwn={message.sender_type === userRole && message.sender_id === userId}
+                    otherInitials={otherInitials}
+                    otherAvatarUrl={otherAvatarUrl}
+                    ownAvatarUrl={ownAvatarUrl}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                  />
+                </React.Fragment>
+              );
+            })}
           </>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       <TypingIndicator typingUsers={typingUsers} currentUserId={userId} />
@@ -306,6 +329,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
         onTypingStart={() => messageApi.sendTypingStart(conversation.id)}
         onTypingStop={() => messageApi.sendTypingStop(conversation.id)}
         onUpload={handleUpload}
+        suggestions={userRole === "student" ? STUDENT_QUICK_REPLIES : undefined}
       />
     </main>
   );

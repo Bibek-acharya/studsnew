@@ -260,7 +260,7 @@ export const SearchBar: React.FC<{
   };
 
   return (
-    <div className={isMobile ? "w-full" : "hidden max-w-480 flex-1 md:block"}>
+    <div className={isMobile ? "w-full" : "hidden min-w-0 max-w-480 flex-1 md:block"}>
       <div
         className={`group relative flex h-10 w-full items-center overflow-visible rounded-full border border-gray-300 bg-white transition-all focus-within:border-gray-400 sm:h-11.5 ${isMobile ? "" : "focus-within:shadow-sm"}`}
         ref={searchContainerRef}
@@ -320,7 +320,7 @@ export const SearchBar: React.FC<{
               ? "Search colleges, courses..."
               : "Search for colleges, courses, events..."
           }
-          className={`flex-1 bg-transparent border-none py-3.5 pr-2 text-[15px] text-gray-800 placeholder-[#6b7280] focus:outline-none focus:ring-0 ${isMobile ? "pl-2" : "pl-3"}`}
+          className={`min-w-0 flex-1 bg-transparent border-none py-3.5 pr-2 text-[15px] text-gray-800 placeholder-[#6b7280] focus:outline-none focus:ring-0 ${isMobile ? "pl-2" : "pl-3"}`}
           autoComplete="off"
         />
 

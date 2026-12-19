@@ -160,7 +160,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
 
           {/* Main Scrollable Area */}
-          <main className="flex-1 overflow-y-auto">
+          <main className="no-scrollbar flex-1 overflow-y-auto">
             <div className="px-4 lg:px-8 py-6">{children}</div>
           </main>
         </div>

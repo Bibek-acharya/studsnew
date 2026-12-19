@@ -511,7 +511,7 @@ export default function ProfileSection() {
 
         <div className="lg:col-span-3">
           <div className="bg-white rounded-md border border-slate-200 min-h-[600px]">
-            <div className="border-b border-slate-100 overflow-x-auto">
+            <div className="border-b border-slate-100 no-scrollbar overflow-x-auto">
               <div className="flex px-6 justify-between items-center">
                 <nav className="flex gap-6 min-w-max">
                   {[

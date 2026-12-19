@@ -15,9 +15,11 @@ interface MessageInputProps {
   onTypingStop: () => void;
   onUpload: (file: File) => Promise<number>;
   disabled?: boolean;
+  /** Tap-to-fill starter messages shown above the box. */
+  suggestions?: string[];
 }
 
-export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUpload, disabled }: MessageInputProps) {
+export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUpload, disabled, suggestions }: MessageInputProps) {
   const [content, setContent] = useState("");
   const [uploading, setUploading] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
@@ -99,7 +101,21 @@ export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUp
   const canSend = !disabled && (content.trim().length > 0 || pendingFiles.length > 0);
 
   return (
-    <div className="p-4 bg-white border-t border-slate-200">
+    <div className="flex flex-col gap-2.5 border-t border-[#E4E7F2] bg-white px-[18px] pb-4 pt-3">
+      {suggestions && suggestions.length > 0 && !content && pendingFiles.length === 0 && (
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((text) => (
+            <button
+              key={text}
+              type="button"
+              onClick={() => { setContent(text); textareaRef.current?.focus(); }}
+              className="h-8 rounded-full border border-[#C9CEFF] bg-[#F5F6FF] px-3 text-[13px] font-semibold text-brand-blue transition-colors hover:bg-[#EBEDFF]"
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       {uploadError && (
         <div className="mb-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-1.5 flex items-center gap-2">
           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -137,7 +153,7 @@ export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUp
       )}
       <form
         onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-        className="flex items-end space-x-2 max-w-4xl mx-auto"
+        className="flex items-end gap-2.5"
       >
         <input
           ref={fileInputRef}
@@ -150,7 +166,8 @@ export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUp
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading || disabled}
-          className="w-[42px] h-[42px] flex-shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-600 bg-slate-50 border border-slate-200 rounded-md transition-colors disabled:opacity-50"
+          aria-label="Attach a file"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[10px] border border-[#E4E7F2] text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-50"
         >
           {uploading ? (
             <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -169,17 +186,19 @@ export default function MessageInput({ onSend, onTypingStart, onTypingStop, onUp
             value={content}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder="Write your message..."
+            placeholder="Write a message…"
             disabled={disabled}
             rows={1}
-            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-600 focus:border-blue-600 transition-all text-slate-700 placeholder-slate-400 resize-none min-h-[42px] max-h-32"
+            aria-label="Write a message"
+            className="max-h-32 min-h-11 w-full resize-none rounded-xl border border-[#CDD2E4] bg-white px-3.5 py-[11px] text-sm leading-snug text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-blue focus:outline-none"
             style={{ overflowY: "hidden" }}
           />
         </div>
         <button
           type="submit"
           disabled={!canSend}
-          className="w-[42px] h-[42px] flex-shrink-0 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-all shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-600 disabled:opacity-50"
+          aria-label="Send message"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[10px] bg-brand-blue text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           <i className="fa-solid fa-paper-plane text-xs"></i>
         </button>

@@ -729,7 +729,7 @@ export default function StudyResourcesPage({
     <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
       {/* Header band: breadcrumb, title and the collection search */}
       <section className="border-b border-[#E4E7F2] bg-white">
-        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-0">
+        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-6 min-[1440px]:px-0">
           {backHref && (
             <nav
               aria-label="Breadcrumb"
@@ -800,7 +800,7 @@ export default function StudyResourcesPage({
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-350 px-4 pb-14 pt-7 sm:px-0">
+      <div className="mx-auto w-full max-w-350 px-4 pb-14 pt-7 sm:px-6 min-[1440px]:px-0">
         <div className="flex flex-col gap-6 lg:flex-row lg:flex-nowrap lg:gap-8">
           {/* Desktop filter sidebar */}
           <aside className="hidden w-full shrink-0 lg:block lg:w-75">
@@ -815,10 +815,25 @@ export default function StudyResourcesPage({
             >
               <div className="absolute inset-0 bg-black/50" />
               <div
-                className="absolute bottom-0 left-0 right-0 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Filters"
+                className="no-scrollbar absolute bottom-0 left-0 right-0 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl"
                 onClick={(e) => e.stopPropagation()}
               >
+                <div className="flex justify-center pt-2">
+                  <span className="h-1 w-10 rounded-sm bg-[#CDD2E4]" />
+                </div>
                 {filterPanel(() => setShowMobileFilters(false))}
+                <div className="sticky bottom-0 border-t border-[#E4E7F2] bg-white p-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileFilters(false)}
+                    className="h-12 w-full rounded-[10px] bg-[#2433F5] text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                  >
+                    Show {tallyTotal} {tallyTotal === 1 ? "result" : "results"}
+                  </button>
+                </div>
               </div>
             </div>
           )}

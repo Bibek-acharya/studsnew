@@ -76,7 +76,7 @@ export default function StudyResourcesHeroSearch() {
       </select>
       <button
         type="submit"
-        className="h-12 flex-none rounded-[10px] bg-[#2433F5] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+        className="h-12 w-full flex-none rounded-[10px] bg-[#2433F5] px-6 sm:w-auto text-[15px] font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
       >
         Search
       </button>

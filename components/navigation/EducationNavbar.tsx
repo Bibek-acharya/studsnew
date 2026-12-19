@@ -448,17 +448,18 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                   />
                 </Link>
 
-                <div className="hidden md:flex flex-1 max-w-3xl mx-4">
+                <div className="hidden md:flex min-w-0 flex-1 max-w-3xl mx-2 lg:mx-4">
                   <SearchBar />
                 </div>
 
                 <div className="hidden md:flex items-center gap-1.5 xs:gap-2 sm:gap-3 shrink-0 z-10">
                   <button
                     onClick={() => go("login")}
-                    className="hidden md:flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-4 py-2.5 rounded-md text-[14px] font-semibold transition-colors shrink-0"
+                    aria-label="Write a Review"
+                    className="hidden md:flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-3 lg:px-4 py-2.5 rounded-md text-[14px] font-semibold transition-colors shrink-0"
                   >
                     <i className="fa-solid fa-pen-to-square text-sm"></i>
-                    <span>Write a Review</span>
+                    <span className="hidden lg:inline">Write a Review</span>
                   </button>
 
                   <div className="flex items-center">
@@ -522,7 +523,7 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                   />
                 </Link>
 
-                <div className="hidden md:block flex-1 max-w-3xl mx-4">
+                <div className="hidden md:block min-w-0 flex-1 max-w-3xl mx-2 lg:mx-4">
                   <SearchBar />
                 </div>
 
@@ -806,15 +807,16 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                   {/* Write a Review - Desktop */}
                   <button
                     onClick={() => go("writeReview")}
-                    className="hidden md:flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-4 py-2.5 rounded-md text-[14px] font-semibold transition-colors shrink-0"
+                    aria-label="Write a Review"
+                    className="hidden md:flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-3 lg:px-4 py-2.5 rounded-md text-[14px] font-semibold transition-colors shrink-0"
                   >
                     <i className="fa-solid fa-pen-to-square text-sm"></i>
-                    <span>Write a Review</span>
+                    <span className="hidden lg:inline">Write a Review</span>
                   </button>
 
                   {/* Desktop Profile */}
                   <div className="hidden lg:block w-px h-8 bg-gray-200 mx-2"></div>
-                  <div className="hidden lg:flex items-center gap-3 cursor-pointer group relative py-1">
+                  <div className="hidden md:flex items-center gap-3 cursor-pointer group relative py-1">
                     <button
                       onClick={() =>
                         setActiveMenu((prev) =>
@@ -837,7 +839,7 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                         )}
                         <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
                       </div>
-                      <div className="flex flex-col text-left">
+                      <div className="hidden lg:flex flex-col text-left">
                         <div className="flex items-center gap-1">
                           <span className="text-[14px] font-bold text-gray-800 leading-tight group-hover:text-primary transition-colors">
                             {user.first_name} {user.last_name}
@@ -986,7 +988,7 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
         {/* Nav Links Row - Desktop */}
         <div className="relative hidden w-full border-b border-gray-200 px-3 xs:px-4 sm:px-6 lg:px-8 md:block font-semibold">
           <div className="mx-auto flex h-11 sm:h-11.5 w-full max-w-350 items-center gap-3 sm:gap-4 overflow-visible">
-            <nav className="no-scrollbar relative flex h-full min-w-0 flex-1 items-center gap-x-4 sm:gap-x-5 md:gap-x-6 lg:gap-x-7 xl:gap-x-8 overflow-visible whitespace-nowrap pr-2 text-[13px] sm:text-[14px] lg:text-[15px] font-semibold text-[#212529]">
+            <nav className="no-scrollbar relative flex h-full min-w-0 flex-1 items-center gap-x-4 sm:gap-x-5 md:gap-x-3 min-[900px]:gap-x-5 lg:gap-x-7 xl:gap-x-8 overflow-visible whitespace-nowrap pr-2 text-[13px] sm:text-[14px] lg:text-[15px] font-semibold text-[#212529]">
               <NavItem
                 onClick={() => go("findCollege")}
                 isActive={isViewActive("findCollege")}
