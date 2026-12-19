@@ -1452,11 +1452,11 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
             <>
               <button
                 onClick={() => {
-                  router.push("/notifications");
+                  router.push("/user/dashboard/notifications");
                   setIsMobileOpen(false);
                 }}
                 className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-full transition-colors relative ${
-                  isRouteActive("/notifications")
+                  isRouteActive("/user/dashboard/notifications")
                     ? "text-brand-blue"
                     : "text-gray-500"
                 }`}
