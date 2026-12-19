@@ -9,7 +9,14 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, Loader2, PlayCircle, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  Loader2,
+  PlayCircle,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   studyResourcesApi,
   STUDY_RESOURCE_VIDEO_TYPE,
@@ -68,6 +75,8 @@ export default function VideoLecturesPage({
     initialPage?.years ?? [],
   );
   const [page, setPage] = useState(1);
+  // Below lg the course and year pickers move into a bottom drawer, as on Find College.
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(
     initialPage?.items?.[0]?.id ?? null,
   );
@@ -189,6 +198,43 @@ export default function VideoLecturesPage({
     setPage(1);
   };
 
+  const activeFilters = (courseFilter ? 1 : 0) + (yearFilter ? 1 : 0);
+
+  // One set of pickers, rendered inline on desktop and inside the drawer below lg.
+  const filterFields = (
+    <>
+      <div className="lg:flex-1">
+        <CourseCombobox
+          value={courseFilter}
+          onChange={(value) => {
+            setCourseFilter(value);
+            setPage(1);
+          }}
+          allowEmpty
+          emptyLabel="All courses"
+          placeholder="All courses"
+          inputClassName={inputClass}
+        />
+      </div>
+      <select
+        value={yearFilter}
+        onChange={(e) => {
+          setYearFilter(e.target.value);
+          setPage(1);
+        }}
+        aria-label="Filter lectures by year"
+        className={`${inputClass} lg:flex-1`}
+      >
+        <option value="">All years</option>
+        {yearsSortedDesc.map((year) => (
+          <option key={year} value={year}>
+            {year}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+
   const showEmpty = !loading && !error && resources.length === 0;
 
   return (
@@ -267,40 +313,72 @@ export default function VideoLecturesPage({
             >
               Search
             </button>
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters(true)}
+              className="flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 lg:hidden"
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              Filters
+              {activeFilters > 0 && (
+                <span className="rounded-full bg-brand-blue px-1.5 text-[11px] font-bold text-white">
+                  {activeFilters}
+                </span>
+              )}
+            </button>
           </div>
 
-          <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row">
-            <div className="sm:flex-1">
-              <CourseCombobox
-                value={courseFilter}
-                onChange={(value) => {
-                  setCourseFilter(value);
-                  setPage(1);
-                }}
-                allowEmpty
-                emptyLabel="All courses"
-                placeholder="All courses"
-                inputClassName={inputClass}
-              />
-            </div>
-            <select
-              value={yearFilter}
-              onChange={(e) => {
-                setYearFilter(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Filter lectures by year"
-              className={`${inputClass} sm:flex-1`}
-            >
-              <option value="">All years</option>
-              {yearsSortedDesc.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
+          <div className="mt-2.5 hidden gap-2.5 lg:flex">
+            {filterFields}
           </div>
         </section>
+
+        {showMobileFilters && (
+          <div
+            className="fixed inset-0 z-[170] lg:hidden"
+            onClick={() => setShowMobileFilters(false)}
+          >
+            <div className="absolute inset-0 bg-black/50" />
+            <div
+              role="dialog"
+              aria-label="Filter lectures"
+              className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileFilters(false)}
+                  aria-label="Close filters"
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex flex-col gap-2.5">{filterFields}</div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleReset();
+                    setShowMobileFilters(false);
+                  }}
+                  className="h-11 rounded-md bg-gray-100 text-sm font-semibold text-gray-900 hover:bg-gray-200"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileFilters(false)}
+                  className="h-11 rounded-md bg-brand-blue text-sm font-semibold text-white hover:bg-brand-hover"
+                >
+                  Show results
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <section aria-label="Video lecture list">
           {loading ? (

@@ -575,7 +575,7 @@ export default function BookmarksSection() {
       `}</style>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-md mb-6 w-fit">
+      <div className="no-scrollbar mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-md bg-slate-100 p-1">
         {TABS.map((tab) => (
           <button
             key={tab}
