@@ -265,6 +265,11 @@ it("marks a stopped bubble that already has text", async () => {
   expect(container.textContent).toContain("Stopped");
 });
 
+it("shows one brand name in the header", () => {
+  renderPage();
+  expect(container.textContent).toContain("Sphere AI by Studsphere");
+});
+
 it("matches the header status to the stream", async () => {
   renderPage();
   expect(container.textContent).toContain("Online");

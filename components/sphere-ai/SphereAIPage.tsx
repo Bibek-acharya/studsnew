@@ -422,7 +422,7 @@ const SphereAIPage: React.FC = () => {
             </div>
             <div>
               <p className="font-semibold leading-tight text-slate-900">
-                Sphere AI
+                Sphere AI by Studsphere
               </p>
               <div className="flex items-center gap-2">
                 <span
@@ -438,8 +438,8 @@ const SphereAIPage: React.FC = () => {
                   {headerStatus === "thinking"
                     ? "Thinking…"
                     : headerStatus === "offline"
-                      ? "StudSphere AI · Offline"
-                      : "StudSphere AI · Online"}
+                      ? "Sphere AI by Studsphere · Offline"
+                      : "Sphere AI by Studsphere · Online"}
                 </span>
               </div>
             </div>
