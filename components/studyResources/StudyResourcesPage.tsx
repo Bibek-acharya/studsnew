@@ -818,7 +818,7 @@ export default function StudyResourcesPage({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Filters"
-                className="no-scrollbar absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl"
+                className="no-scrollbar absolute bottom-0 left-0 right-0 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex justify-center pt-2">
