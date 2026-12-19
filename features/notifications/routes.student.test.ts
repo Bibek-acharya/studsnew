@@ -100,8 +100,8 @@ describe("STUDENT_REGISTRY_LINKS", () => {
       .replace("{{.slug}}", "some-slug");
   const templated = STUDENT_REGISTRY_LINKS.filter((l) => l !== "{{.link}}");
 
-  it("has 22 entries", () => {
-    expect(STUDENT_REGISTRY_LINKS).toHaveLength(22);
+  it("has 23 entries", () => {
+    expect(STUDENT_REGISTRY_LINKS).toHaveLength(23);
   });
 
   it.each(templated.map((l) => [l]))("%s stays in the dashboard", (l) => {

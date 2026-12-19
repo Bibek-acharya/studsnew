@@ -1,9 +1,9 @@
-import CalendarSection from "@/components/user/dashboard/sections/CalendarSection";
+import CalendarPage from "@/components/user/dashboard/calendar/CalendarPage";
 
 export const metadata = {
   title: "My Calendar",
 };
 
 export default function Page() {
-  return <CalendarSection />;
+  return <CalendarPage />;
 }
