@@ -29,7 +29,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   const [loading, setLoading] = useState(true);
   const [otherAvatarUrl, setOtherAvatarUrl] = useState<string>("");
   const [ownAvatarUrl, setOwnAvatarUrl] = useState<string>("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const tokenKey = userRole === "student" ? "token" : "institutionToken";
@@ -205,7 +205,9 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   };
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll the message pane itself; scrollIntoView would also scroll the dashboard page.
+    const el = messagesRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   };
 
   const handleEdit = async (message: Message, newContent: string) => {
@@ -268,7 +270,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto bg-[#F8F9FC] px-4 py-5 sm:px-6" id="chatMessagesContainer" aria-live="polite">
+      <div className="flex-1 overflow-y-auto bg-[#F8F9FC] px-4 py-5 sm:px-6" id="chatMessagesContainer" aria-live="polite" ref={messagesRef}>
         {loading ? (
           <div className="flex items-center justify-center h-full text-slate-400 text-sm">
             Loading messages...
@@ -304,7 +306,6 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
             })}
           </>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       <TypingIndicator typingUsers={typingUsers} currentUserId={userId} />
