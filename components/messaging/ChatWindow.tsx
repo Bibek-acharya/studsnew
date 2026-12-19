@@ -30,6 +30,8 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   const [otherAvatarUrl, setOtherAvatarUrl] = useState<string>("");
   const [ownAvatarUrl, setOwnAvatarUrl] = useState<string>("");
   const messagesRef = useRef<HTMLDivElement>(null);
+  // Set once the first batch of messages is on screen and scrolled to the latest.
+  const openedRef = useRef(false);
 
   useEffect(() => {
     const tokenKey = userRole === "student" ? "token" : "institutionToken";
@@ -207,7 +209,19 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
   const scrollToBottom = () => {
     // Scroll the message pane itself; scrollIntoView would also scroll the dashboard page.
     const el = messagesRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (!el || messages.length === 0) return;
+    if (!openedRef.current) {
+      // First paint of a conversation: land on the latest message, no animation.
+      openedRef.current = true;
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    // Later messages glide down, unless the reader scrolled up to read history.
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
+    const last = messages[messages.length - 1];
+    if (nearBottom || (last.sender_type === userRole && last.sender_id === userId)) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   };
 
   const handleEdit = async (message: Message, newContent: string) => {
@@ -270,7 +284,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto bg-[#F8F9FC] px-4 py-5 sm:px-6" id="chatMessagesContainer" aria-live="polite" ref={messagesRef}>
+      <div className="no-scrollbar flex-1 overflow-y-auto bg-[#F8F9FC] px-4 py-5 sm:px-6" id="chatMessagesContainer" aria-live="polite" ref={messagesRef}>
         {loading ? (
           <div className="flex items-center justify-center h-full text-slate-400 text-sm">
             Loading messages...

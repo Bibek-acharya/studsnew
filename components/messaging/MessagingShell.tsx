@@ -55,7 +55,7 @@ function Shell({ userRole }: { userRole: "student" | "institution" }) {
       </div>
       {selectedConversation ? (
         <>
-          <ChatWindow conversation={selectedConversation} userRole={userRole}
+          <ChatWindow key={selectedConversation.id} conversation={selectedConversation} userRole={userRole}
             userId={userId} onToggleContactInfo={() => setShowContactInfo(!showContactInfo)}
             showContactInfo={showContactInfo}
             onBack={() => { setSelectedConversation(null); setShowContactInfo(false); }} />

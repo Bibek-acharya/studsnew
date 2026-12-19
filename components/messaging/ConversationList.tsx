@@ -73,7 +73,7 @@ export default function ConversationList({ userRole, selectedId, onSelect, conve
         </div>
       </div>
 
-      <div role="list" className="flex-1 overflow-y-auto border-t border-slate-100">
+      <div role="list" className="no-scrollbar flex-1 overflow-y-auto border-t border-slate-100">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF0FF] text-[#5B5BF0]">
