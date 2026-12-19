@@ -10,7 +10,7 @@ import type { SphereAIStreamHandlers } from "@/services/api.types";
 /**
  * The two events that only exist while an answer is being written: the search
  * status shown before the model has said anything, and the replace that swaps
- * the raw streamed text for the validated answer.
+ * the streamed answer text for the validated answer.
  *
  * The stream is mocked at the service boundary, so these assert what the page
  * does with each event, not how the parser splits the wire format.
@@ -129,17 +129,18 @@ it("overwrites the streaming bubble when the backend sends a replace", async () 
   renderPage();
   await send("KIST");
 
-  const raw = `{"answer":"KIST offers BIT [College: KIST College]","sources":["College: KIST College"]}`;
-  act(() => handlers.onToken(raw));
+  // The backend extracts the answer out of the forced-JSON reply, so tokens
+  // are plain answer text, never the JSON envelope.
+  act(() => handlers.onToken("KIST offers BIT "));
   await act(async () => {
     await jest.advanceTimersByTimeAsync(200);
   });
-  expect(container.textContent).toContain('"answer"');
+  expect(container.textContent).toContain("KIST offers BIT");
+  expect(container.textContent).not.toContain('"answer"');
 
   act(() => handlers.onReplace("KIST offers BIT [College: KIST College]"));
 
   expect(container.textContent).toContain("KIST offers BIT [College: KIST College]");
-  expect(container.textContent).not.toContain('"answer"');
 
   act(() => handlers.onDone());
   await act(async () => {
