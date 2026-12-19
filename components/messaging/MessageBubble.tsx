@@ -174,8 +174,8 @@ export default function MessageBubble({ message, isOwn, otherInitials, otherAvat
   );
 
   const bubbleClass = isOwn
-    ? "bg-blue-600 text-white rounded-2xl"
-    : "bg-white text-slate-800 border border-slate-200 rounded-2xl";
+    ? "bg-brand-blue text-white rounded-2xl rounded-br-[4px]"
+    : "bg-white text-slate-900 border border-[#E4E7F2] rounded-2xl rounded-bl-[4px]";
 
   const statusEl = isOwn && !isDeleted && (
     <span className={`flex ${isOwn ? "justify-end" : "justify-start"} mt-0.5`}>
@@ -216,7 +216,7 @@ export default function MessageBubble({ message, isOwn, otherInitials, otherAvat
 
         <div className="flex flex-col">
           {isDeleted ? (
-            <div className={`relative ${bubbleClass} px-3 py-2 text-xs leading-relaxed opacity-60`}>
+            <div className={`relative ${bubbleClass} px-3.5 py-2.5 text-sm leading-relaxed opacity-60`}>
               <p className={isOwn ? "italic" : "italic text-slate-500"}>This message was deleted</p>
             </div>
           ) : isImageOnly ? (
@@ -224,7 +224,7 @@ export default function MessageBubble({ message, isOwn, otherInitials, otherAvat
               {attachmentsEl}
             </div>
           ) : (
-            <div className={`relative ${bubbleClass} px-3 py-2 text-xs leading-relaxed`}>
+            <div className={`relative ${bubbleClass} px-3.5 py-2.5 text-sm leading-relaxed`}>
               {bubbleContent}
               {attachmentsEl}
             </div>

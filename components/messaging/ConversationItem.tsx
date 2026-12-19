@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Conversation } from "@/services/message.api";
+import { listTime } from "./messagingFormat";
 
 interface ConversationItemProps {
   conversation: Conversation;
@@ -11,53 +12,40 @@ interface ConversationItemProps {
 }
 
 export default function ConversationItem({ conversation, isSelected, onClick, userRole }: ConversationItemProps) {
-  const name = userRole === "student"
-    ? conversation.institution_name
-    : conversation.student_name;
-
-  const initials = (name || "U")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-
-  const timeStr = conversation.last_message_at
-    ? new Date(conversation.last_message_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "";
+  const name = (userRole === "student" ? conversation.institution_name : conversation.student_name) || "Unknown";
+  const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  const time = listTime(conversation.last_message_at ? new Date(conversation.last_message_at) : null);
+  const unread = conversation.unread_count > 0;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className={`p-2.5 rounded-xl cursor-pointer transition-all flex items-center justify-between group ${
-        isSelected
-          ? "bg-blue-50 border border-blue-200"
-          : "hover:bg-slate-50 border border-transparent"
+      aria-current={isSelected ? "true" : undefined}
+      className={`flex w-full items-start gap-3 border-b border-l-[3px] border-b-slate-100 px-4 py-3.5 text-left transition-colors ${
+        isSelected ? "border-l-brand-blue bg-[#F3F4FF]" : "border-l-transparent hover:bg-slate-50"
       }`}
     >
-      <div className="flex items-center space-x-2.5 overflow-hidden">
-        <div className="relative flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold text-xs">
-            {initials}
-          </div>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className={`text-xs font-bold truncate ${isSelected ? "text-blue-600" : "text-slate-900"}`}>
-            {name}
-          </h3>
-          <p className={`text-xs truncate mt-0.5 ${conversation.unread_count > 0 ? "font-semibold text-slate-800" : "text-slate-500"}`}>
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#EEF3FF] text-sm font-bold text-blue-600">
+        {initials}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <span className={`min-w-0 flex-1 truncate text-[15px] text-slate-900 ${unread ? "font-bold" : "font-semibold"}`}>{name}</span>
+          <span className="flex-shrink-0 text-xs text-slate-400">{time}</span>
+        </span>
+        <span className="text-xs text-slate-500">{userRole === "student" ? "College" : "Student"}</span>
+        <span className="flex items-center gap-2">
+          <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? "font-semibold text-slate-800" : "text-slate-600"}`}>
             {conversation.last_message_preview || "No messages yet"}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-col items-end justify-center ml-2 flex-shrink-0 text-[10px]">
-        <span className="text-slate-400">{timeStr}</span>
-        {conversation.unread_count > 0 && (
-          <span className="mt-1 bg-blue-600 text-white font-bold w-4 h-4 rounded-full flex items-center justify-center text-[9px]">
-            {conversation.unread_count}
           </span>
-        )}
-      </div>
-    </div>
+          {unread && (
+            <span className="inline-flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-blue px-1.5 text-[11px] font-bold text-white">
+              {conversation.unread_count}
+            </span>
+          )}
+        </span>
+      </span>
+    </button>
   );
 }
