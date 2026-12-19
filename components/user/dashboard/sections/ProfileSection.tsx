@@ -35,6 +35,7 @@ import {
 import { SkeletonProfileForm } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Toast } from "@/components/ui/Toast";
+import DocumentsTab from "@/components/user/dashboard/profile/DocumentsTab";
 
 interface EducationEntry {
   id: number;
@@ -88,21 +89,6 @@ export default function ProfileSection() {
     targetLevel: "",
   });
 
-  interface ProfileDocument {
-    id: number;
-    file_name: string;
-    file_size: number;
-    type: string;
-    mime_type: string;
-    url: string;
-    created_at: string;
-  }
-
-  const [profileDocuments, setProfileDocuments] = useState<ProfileDocument[]>(
-    [],
-  );
-  const [docsLoading, setDocsLoading] = useState(false);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -147,54 +133,6 @@ export default function ProfileSection() {
     setEducation(
       education.map((e) => (e.id === id ? { ...e, [field]: value } : e)),
     );
-  };
-
-  const handleDocumentUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setUploadingDoc(true);
-    try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const type = file.type.startsWith("image/") ? "image" : "document";
-        const res = await apiService.uploadProfileDocument(file, type);
-        if (res.data) {
-          setProfileDocuments((prev) => [...prev, res.data]);
-        }
-      }
-      setToast({ message: "Documents uploaded successfully", type: "success" });
-      setTimeout(() => setToast(null), 3000);
-    } catch (err: any) {
-      setToast({
-        message: err.message || "Failed to upload document",
-        type: "error",
-      });
-      setTimeout(() => setToast(null), 3000);
-    } finally {
-      setUploadingDoc(false);
-      e.target.value = "";
-    }
-  };
-
-  const handleDeleteDocument = async (docId: number) => {
-    try {
-      await apiService.deleteProfileDocument(docId);
-      setProfileDocuments((prev) => prev.filter((d) => d.id !== docId));
-      setToast({ message: "Document deleted", type: "success" });
-      setTimeout(() => setToast(null), 3000);
-    } catch {
-      setToast({ message: "Failed to delete document", type: "error" });
-      setTimeout(() => setToast(null), 3000);
-    }
-  };
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
 
   const handleSave = async () => {
@@ -422,13 +360,6 @@ export default function ProfileSection() {
         setSelectedProvince(province || "");
         setSelectedDistrict(district || "");
 
-        // Fetch documents
-        try {
-          const docRes = await apiService.getProfileDocuments();
-          setProfileDocuments(docRes.data || []);
-        } catch {
-          // backend endpoint may not exist yet - silent fail
-        }
       } catch (err: any) {
         setError(err.message || "Failed to load profile");
       } finally {
@@ -659,11 +590,11 @@ export default function ProfileSection() {
                                   firstName: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.firstName}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.firstName || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -681,11 +612,11 @@ export default function ProfileSection() {
                                   middleName: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.middleName || "-"}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.middleName || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -703,11 +634,11 @@ export default function ProfileSection() {
                                   lastName: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.lastName}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.lastName || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -727,11 +658,11 @@ export default function ProfileSection() {
                                   dateOfBirth: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.dateOfBirth}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.dateOfBirth || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -748,7 +679,7 @@ export default function ProfileSection() {
                                   gender: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                             >
                               {/*
                                 The placeholder IS the empty state. Without it,
@@ -768,8 +699,8 @@ export default function ProfileSection() {
                               <option>Other</option>
                             </select>
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.gender}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.gender || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -787,11 +718,11 @@ export default function ProfileSection() {
                                   nationality: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.nationality}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.nationality || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -810,8 +741,8 @@ export default function ProfileSection() {
                         <label className="block text-xs font-semibold text-slate-500 mb-1">
                           Email
                         </label>
-                        <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                          {personalData.email}
+                        <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                          {personalData.email || <span className="font-normal text-slate-400">–</span>}
                         </p>
                       </div>
 
@@ -831,11 +762,11 @@ export default function ProfileSection() {
                                   phone: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.phone}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.phone || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -854,11 +785,11 @@ export default function ProfileSection() {
                                 })
                               }
                               placeholder="Optional"
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                             />
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.alternatePhone || "-"}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.alternatePhone || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -888,7 +819,7 @@ export default function ProfileSection() {
                                 });
                                 setSelectedDistrict(districts?.[0] || "");
                               }}
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             >
                               {NEPAL_PROVINCES.map((prov) => (
                                 <option key={prov} value={prov}>
@@ -897,8 +828,8 @@ export default function ProfileSection() {
                               ))}
                             </select>
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.province}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.province || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -917,7 +848,7 @@ export default function ProfileSection() {
                                   localLevel: "",
                                 });
                               }}
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             >
                               {(
                                 NEPAL_DISTRICTS[
@@ -930,8 +861,8 @@ export default function ProfileSection() {
                               ))}
                             </select>
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.district}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.district || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -948,7 +879,7 @@ export default function ProfileSection() {
                                   localLevel: e.target.value,
                                 })
                               }
-                              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+                              className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
                             >
                               <option value="">Select Local Level</option>
                               {localBodies.map((body: { name: string }) => (
@@ -958,8 +889,8 @@ export default function ProfileSection() {
                               ))}
                             </select>
                           ) : (
-                            <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                              {personalData.localLevel}
+                            <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                              {personalData.localLevel || <span className="font-normal text-slate-400">–</span>}
                             </p>
                           )}
                         </div>
@@ -985,11 +916,11 @@ export default function ProfileSection() {
                                   })
                                 }
                                 rows={3}
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="min-h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm text-slate-800 font-medium bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {personalData.bio || "-"}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {personalData.bio || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1050,7 +981,7 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               >
                                 <option value="">Select Level</option>
                                 <option>SEE</option>
@@ -1060,8 +991,8 @@ export default function ProfileSection() {
                                 <option>Bachelor</option>
                               </select>
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.level}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.level || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1080,11 +1011,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.institutionName}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.institutionName || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1103,11 +1034,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.boardUniversity}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.boardUniversity || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1126,11 +1057,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.country}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.country || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1149,11 +1080,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.stream}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.stream || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1172,11 +1103,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.startYear}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.startYear || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1195,11 +1126,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.endYear}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.endYear || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1217,14 +1148,14 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               >
                                 <option>GPA</option>
                                 <option>Percentage</option>
                               </select>
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.gradingSystem}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.gradingSystem || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1243,11 +1174,11 @@ export default function ProfileSection() {
                                     e.target.value,
                                   )
                                 }
-                                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                                className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                               />
                             ) : (
-                              <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                                {entry.grade}
+                              <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                                {entry.grade || <span className="font-normal text-slate-400">–</span>}
                               </p>
                             )}
                           </div>
@@ -1280,7 +1211,7 @@ export default function ProfileSection() {
                                 tuitionBudgetRange: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="">Select Range</option>
                             <option value="<50000">Under Rs. 50,000</option>
@@ -1298,8 +1229,8 @@ export default function ProfileSection() {
                             </option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.tuitionBudgetRange || "-"}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.tuitionBudgetRange || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1318,7 +1249,7 @@ export default function ProfileSection() {
                                 livingExpenseBudget: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="">Select Range</option>
                             <option value="<5000">Under Rs. 5,000</option>
@@ -1331,8 +1262,8 @@ export default function ProfileSection() {
                             <option value=">30000">Above Rs. 30,000</option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.livingExpenseBudget || "-"}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.livingExpenseBudget || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1386,8 +1317,8 @@ export default function ProfileSection() {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.fundingSources.join(", ") || "-"}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.fundingSources.join(", ") || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1406,7 +1337,7 @@ export default function ProfileSection() {
                                 willingLoan: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="yes">Yes</option>
                             <option value="no">No</option>
@@ -1415,8 +1346,8 @@ export default function ProfileSection() {
                             </option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.willingLoan}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.willingLoan || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1435,14 +1366,14 @@ export default function ProfileSection() {
                                 scholarshipRequired: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="yes">Yes</option>
                             <option value="no">No</option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.scholarshipRequired}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.scholarshipRequired || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1461,7 +1392,7 @@ export default function ProfileSection() {
                                 scholarshipType: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option>Merit Based</option>
                             <option>Need Based</option>
@@ -1470,8 +1401,8 @@ export default function ProfileSection() {
                             <option>Any</option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.scholarshipType}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.scholarshipType || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1490,7 +1421,7 @@ export default function ProfileSection() {
                                 targetLevel: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="">Select</option>
                             <option>+2</option>
@@ -1499,8 +1430,8 @@ export default function ProfileSection() {
                             <option>Bachelor</option>
                           </select>
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.targetLevel}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.targetLevel || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1520,11 +1451,11 @@ export default function ProfileSection() {
                                 preferredField: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                            className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           />
                         ) : (
-                          <p className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.preferredField || "-"}
+                          <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                            {budgetFunding.preferredField || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1587,92 +1518,7 @@ export default function ProfileSection() {
                 </div>
               )}
 
-              {profileTab === "documents" && (
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                    Documents
-                  </h3>
-                  <p className="text-sm text-slate-500 mb-6">
-                    Upload and manage your academic documents, certificates, and
-                    other files.
-                  </p>
-
-                  {/* Upload Area */}
-                  {editMode && (
-                    <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center mb-6 hover:border-blue-300 transition-colors">
-                      <Upload className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                      <p className="text-sm text-slate-500 mb-1">
-                        Upload academic documents
-                      </p>
-                      <p className="text-xs text-slate-400 mb-4">
-                        PDF, JPG, PNG (max 10MB each)
-                      </p>
-                      <label className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 cursor-pointer transition-colors">
-                        {uploadingDoc ? "Uploading..." : "Choose Files"}
-                        <input
-                          type="file"
-                          multiple
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={handleDocumentUpload}
-                          disabled={uploadingDoc}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Document List */}
-                  {docsLoading ? (
-                    <div className="flex items-center justify-center py-12">
-                      <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                    </div>
-                  ) : profileDocuments.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                      <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                      <p className="text-sm text-slate-500">
-                        No documents uploaded yet.
-                      </p>
-                      {editMode && (
-                        <p className="text-xs text-slate-400 mt-1">
-                          Click the upload area above to add documents.
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {profileDocuments.map((doc) => (
-                        <div
-                          key={doc.id}
-                          className="flex items-center justify-between border border-slate-200 rounded-lg p-4 hover:border-blue-200 transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                              <FileText className="w-5 h-5 text-blue-600" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-slate-800 truncate">
-                                {doc.file_name}
-                              </p>
-                              <p className="text-xs text-slate-500">
-                                {formatFileSize(doc.file_size)} •{" "}
-                                {new Date(doc.created_at).toLocaleDateString()}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => handleDeleteDocument(doc.id)}
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
-                            title="Delete document"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+              {profileTab === "documents" && <DocumentsTab />}
             </div>
           </div>
         </div>
