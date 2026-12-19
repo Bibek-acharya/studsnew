@@ -658,6 +658,8 @@ export interface ForumPost {
   content: string;
   image_url?: string;
   video_url?: string;
+  post_type?: string;
+  tags?: string[];
   is_poll: boolean;
   poll_options?: string; // JSON string
   poll_results?: Record<number, number>;

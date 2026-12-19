@@ -41,12 +41,14 @@ export const forumApi = {
     communityId?: number,
     page?: number,
     category?: string,
+    tag?: string,
   ): Promise<{ posts: ForumPost[]; has_more: boolean }> {
     const params = new URLSearchParams();
     if (limit) params.set("limit", String(limit));
     if (communityId) params.set("community_id", String(communityId));
     if (page) params.set("page", String(page));
     if (category) params.set("category", category);
+    if (tag) params.set("tag", tag);
     const response = await fetch(
       `${API_BASE_URL}/api/v1/forum/posts?${params.toString()}`,
       {

@@ -8,6 +8,9 @@ import DynamicIcon from "@/components/shared/DynamicIcon";
 import { Heart, MessageCircle, Image, BarChart2, Video, X, Plus, Send, ChevronDown, ChevronUp, Maximize2, ChevronRight, ChevronLeft, ArrowUp, ArrowDown, MessageSquare, Share2, MoreVertical } from "lucide-react";
 import ShareCollegeModal from "@/app/find-college/[id]/ShareCollegeModal";
 import ActionMenu from "./ActionMenu";
+import { ComposerTypeAndTags, PostTagChips, PostTypeBadge } from "./PostMeta";
+import { parseTags, tagError } from "@/components/user/dashboard/posts/postHelpers";
+import type { PostType } from "@/services/myPostsApi";
 import ReportPostModal from "./ReportPostModal";
 
 /* ── helpers ─────────────────────────────────────────────────────────── */
@@ -102,8 +105,9 @@ const PostCard: React.FC<{
   onNotInterested?: (postId: number) => void;
   onReport?: (postId: number) => void;
   onPollVote?: (postId: number, optionIdx: number) => void;
+  onTagFilter?: (tag: string) => void;
   onRequireLogin?: () => void;
-}> = ({ post, currentUser, onLike, onDislike, onCommentClick, onShare, onLightbox, comments = [], commentsOpen, onJoinCommunity, onCommentAdded, onNotInterested, onReport, onPollVote, onRequireLogin }) => {
+}> = ({ post, currentUser, onLike, onDislike, onCommentClick, onShare, onLightbox, comments = [], commentsOpen, onJoinCommunity, onCommentAdded, onNotInterested, onReport, onPollVote, onTagFilter, onRequireLogin }) => {
   const images = parseImageUrls(post);
   const pollOptions = parsePollOptions(post);
   const user = post.user;
@@ -146,6 +150,7 @@ const PostCard: React.FC<{
               <span className="font-bold text-sm text-gray-900">{communityName || "General"}</span>
               <span className="text-gray-400 text-xs">•</span>
               <span className="text-gray-400 text-xs">{relativeTime(post.created_at || post.CreatedAt || new Date().toISOString())}</span>
+              <PostTypeBadge type={post.post_type} />
             </div>
             <div className="text-xs text-gray-500 font-normal">
               {user ? `${user.first_name} ${user.last_name}` : "Anonymous"} <span className="mx-0.5">•</span> {userRole}
@@ -202,6 +207,8 @@ const PostCard: React.FC<{
           )}
         </p>
       )}
+
+      <PostTagChips tags={post.tags} onTag={(t) => onTagFilter?.(t)} />
 
       {images.length > 0 && (
         <div className="w-full h-72 rounded-xl overflow-hidden mb-3 bg-gray-100">
@@ -671,6 +678,8 @@ const CreatePostModal: React.FC<{
     video: File | null;
     poll: { question: string; options: PollOption[]; duration: string } | null;
     communityId: number;
+    postType: PostType;
+    tags: string[];
   }) => Promise<void> | void;
   isSubmitting: boolean;
   user: { first_name: string; last_name: string; image_url?: string } | null;
@@ -688,6 +697,8 @@ const CreatePostModal: React.FC<{
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const [pollDuration, setPollDuration] = useState("2 Weeks");
+  const [postType, setPostType] = useState<PostType>("Discussion");
+  const [tagsText, setTagsText] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -721,6 +732,8 @@ const CreatePostModal: React.FC<{
     setPollQuestion("");
     setPollOptions(["", ""]);
     setPollDuration("2 Weeks");
+    setPostType("Discussion");
+    setTagsText("");
     setError(null);
   };
 
@@ -778,6 +791,13 @@ const CreatePostModal: React.FC<{
       return;
     }
 
+    const tags = parseTags(tagsText);
+    const tagsProblem = tagError(tags);
+    if (tagsProblem) {
+      setError(tagsProblem);
+      return;
+    }
+
     setError(null);
 
     const poll =
@@ -790,7 +810,7 @@ const CreatePostModal: React.FC<{
             duration: pollDuration,
           }
         : null;
-    await onSubmit({ title, content, images, video, poll, communityId: selectedCommunityId });
+    await onSubmit({ title, content, images, video, poll, communityId: selectedCommunityId, postType, tags });
     reset();
   };
 
@@ -880,6 +900,8 @@ const CreatePostModal: React.FC<{
               className="min-h-[104px] w-full resize-none overflow-y-auto rounded-lg border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base text-slate-700 placeholder-slate-400 outline-none transition-all focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
+
+          <ComposerTypeAndTags type={postType} onType={setPostType} tags={tagsText} onTags={setTagsText} />
 
           <div className="mb-3 sm:mb-4 space-y-3">
             {imagePreviews.length > 0 && (
@@ -1120,6 +1142,7 @@ const CampusForumPage: React.FC = () => {
   const [trending, setTrending] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [joinLoading, setJoinLoading] = useState<Record<number, boolean>>({});
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1165,7 +1188,7 @@ const CampusForumPage: React.FC = () => {
     else setIsLoading(true);
     try {
       const category = (!selectedCommunityId && token) ? "Feed" : undefined;
-      const data = await apiService.getForumPosts(10, token || undefined, selectedCommunityId || undefined, pageNum, category);
+      const data = await apiService.getForumPosts(10, token || undefined, selectedCommunityId || undefined, pageNum, category, tagFilter || undefined);
       const result = data as any;
       const list: ForumPost[] = result?.posts || (isArray(result) ? result : []);
       const more = result?.has_more ?? false;
@@ -1182,7 +1205,7 @@ const CampusForumPage: React.FC = () => {
       setIsLoading(false);
       setLoadingMore(false);
     }
-  }, [token, selectedCommunityId]);
+  }, [token, selectedCommunityId, tagFilter]);
 
   const fetchTrending = useCallback(async () => {
     try {
@@ -1300,6 +1323,8 @@ const CampusForumPage: React.FC = () => {
     video: File | null;
     poll: { question: string; options: PollOption[]; duration: string } | null;
     communityId: number;
+    postType: PostType;
+    tags: string[];
   }) => {
     if (!data.title.trim()) {
       showToast("Please add a title");
@@ -1340,6 +1365,8 @@ const CampusForumPage: React.FC = () => {
         category: "General",
         title: data.title.trim(),
         content: data.content,
+        post_type: data.postType,
+        tags: data.tags,
         poll_options: pollItems.length > 1 ? pollItems : undefined,
         is_poll: pollItems.length > 1,
         image_url: imageUrlValue,
@@ -1656,6 +1683,13 @@ const CampusForumPage: React.FC = () => {
               </div>
             </div>
 
+            {tagFilter && (
+              <div className="mb-3 flex items-center justify-between rounded-md border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+                <span>Showing posts tagged <strong>#{tagFilter}</strong></span>
+                <button type="button" onClick={() => setTagFilter(null)} className="font-semibold hover:underline">Clear</button>
+              </div>
+            )}
+
             {/* Posts Feed */}
             {isLoading ? (
               <div className="flex justify-center py-12">
@@ -1715,6 +1749,7 @@ const CampusForumPage: React.FC = () => {
                     onNotInterested={handleNotInterested}
                     onReport={handleReport}
                     onPollVote={handlePollVote}
+                    onTagFilter={setTagFilter}
                     onRequireLogin={() => showToast("Please login to comment")}
                   />
                   </div>
