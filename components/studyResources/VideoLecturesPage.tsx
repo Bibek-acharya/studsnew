@@ -239,7 +239,7 @@ export default function VideoLecturesPage({
 
   return (
     <div className="min-h-[70vh] bg-gray-50 py-8">
-      <div className="mx-auto w-full max-w-350 px-4 pb-14 sm:px-0">
+      <div className="mx-auto w-full max-w-350 px-4 pb-14 sm:px-6 min-[1440px]:px-0">
         <section className="mb-7">
           <Link
             href="/study-resources"
@@ -342,7 +342,7 @@ export default function VideoLecturesPage({
             <div
               role="dialog"
               aria-label="Filter lectures"
-              className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl"
+              className="no-scrollbar absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-3 flex items-center justify-between">

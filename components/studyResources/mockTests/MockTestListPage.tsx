@@ -444,7 +444,7 @@ export default function MockTestListPage({
   return (
     <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
       <section className="border-b border-[#E4E7F2] bg-white">
-        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-0">
+        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-6 min-[1440px]:px-0">
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-[13px] text-[#5B6178]"
@@ -529,7 +529,7 @@ export default function MockTestListPage({
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-350 flex-col gap-6 px-4 pb-14 pt-7 sm:px-0 lg:flex-row lg:items-start lg:gap-6">
+      <div className="mx-auto flex w-full max-w-350 flex-col gap-6 px-4 pb-14 pt-7 sm:px-6 min-[1440px]:px-0 lg:flex-row lg:items-start lg:gap-6">
         <aside
           aria-label="Filters"
           className="hidden w-full shrink-0 lg:block lg:w-75"
@@ -547,7 +547,7 @@ export default function MockTestListPage({
               role="dialog"
               aria-modal="true"
               aria-label="Filters"
-              className="absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto rounded-t-[20px] bg-white shadow-[0_-10px_40px_rgba(11,16,53,0.2)]"
+              className="no-scrollbar absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto rounded-t-[20px] bg-white shadow-[0_-10px_40px_rgba(11,16,53,0.2)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-center pt-2">
