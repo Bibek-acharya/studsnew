@@ -10,6 +10,7 @@ import {
   type SphereAIMessage,
   type SphereAISource,
 } from "@/services/api";
+import GuidedFlow, { type GuidedFlowStep } from "./GuidedFlow";
 
 interface Message {
   role: "user" | "ai" | "error";
@@ -65,6 +66,13 @@ const quickCards = [
   },
 ];
 
+// The questions the Find Colleges card asks before sending anything.
+const findCollegesSteps: GuidedFlowStep[] = [
+  { key: "level", options: ["+2", "Bachelor", "Master"] },
+  { key: "course", options: ["BSc CSIT", "BBA", "BE Civil"] },
+  { key: "district", options: ["Kathmandu", "Lalitpur", "Pokhara"] },
+];
+
 const STORAGE_KEY = "studsphere_ai_chat_v1";
 const MAX_PERSISTED_MESSAGES = 50;
 
@@ -76,6 +84,7 @@ const SphereAIPage: React.FC = () => {
   const [chatStarted, setChatStarted] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [status, setStatus] = useState("");
+  const [findCollegesOpen, setFindCollegesOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<(() => void) | null>(null);
   const typerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -330,11 +339,23 @@ const SphereAIPage: React.FC = () => {
     setHasError(false);
     setStatus("");
     setInput("");
+    setFindCollegesOpen(false);
     localStorage.removeItem(STORAGE_KEY);
   };
 
-  const handleQuickCard = (prompt: string) => {
-    sendMessage(prompt);
+  const handleQuickCard = (card: (typeof quickCards)[number]) => {
+    if (card.label === "Find Colleges") {
+      setFindCollegesOpen(true);
+      return;
+    }
+    sendMessage(card.prompt);
+  };
+
+  const sendFindColleges = (answers: Record<GuidedFlowStep["key"], string>) => {
+    setFindCollegesOpen(false);
+    sendMessage(
+      `Find colleges in ${answers.district} for ${answers.course} at ${answers.level} level.`,
+    );
   };
 
   const handleClose = () => router.back();
@@ -423,27 +444,35 @@ const SphereAIPage: React.FC = () => {
                   in Nepal. Powered by Sphere AI.
                 </p>
               </div>
-              <div className="flex w-full flex-wrap justify-center gap-4">
-                {quickCards.map((card) => (
-                  <div
-                    key={card.label}
-                    onClick={() => handleQuickCard(card.prompt)}
-                    className="flex h-[120px] w-[160px] cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 group md:h-[130px] md:w-[170px]"
-                  >
-                    <i
-                      className={`fa-solid ${card.icon} ${card.color} text-[22px] transition-transform group-hover:scale-110 origin-left`}
-                    ></i>
-                    <div>
-                      <div className="mb-1 text-[13px] font-semibold text-slate-800">
-                        {card.label}
-                      </div>
-                      <div className="text-[11px] leading-[1.4] text-slate-400">
-                        {card.desc}
+              {findCollegesOpen ? (
+                <GuidedFlow
+                  steps={findCollegesSteps}
+                  onComplete={sendFindColleges}
+                  onSkip={() => setFindCollegesOpen(false)}
+                />
+              ) : (
+                <div className="flex w-full flex-wrap justify-center gap-4">
+                  {quickCards.map((card) => (
+                    <div
+                      key={card.label}
+                      onClick={() => handleQuickCard(card)}
+                      className="flex h-[120px] w-[160px] cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 group md:h-[130px] md:w-[170px]"
+                    >
+                      <i
+                        className={`fa-solid ${card.icon} ${card.color} text-[22px] transition-transform group-hover:scale-110 origin-left`}
+                      ></i>
+                      <div>
+                        <div className="mb-1 text-[13px] font-semibold text-slate-800">
+                          {card.label}
+                        </div>
+                        <div className="text-[11px] leading-[1.4] text-slate-400">
+                          {card.desc}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-6 pb-8">

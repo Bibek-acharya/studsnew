@@ -276,6 +276,58 @@ it("clears the conversation with New chat", async () => {
   expect(localStorage.getItem("studsphere_ai_chat_v1")).toBeNull();
 });
 
+function clickText(text: string) {
+  const matches = (node: HTMLElement) => node.textContent?.trim() === text;
+  // Buttons first: a wrapper div around a lone button reads the same text.
+  const target =
+    Array.from(container.querySelectorAll<HTMLElement>("button")).find(
+      matches,
+    ) ??
+    Array.from(container.querySelectorAll<HTMLElement>("div")).find(matches);
+  if (!target) throw new Error(`Nothing on the page reads "${text}"`);
+  act(() => {
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
+it("turns Find Colleges into a guided flow that sends the composed question", () => {
+  renderPage();
+
+  clickText("Find Colleges");
+
+  clickText("+2");
+  clickText("BSc CSIT");
+  clickText("Kathmandu");
+
+  expect(streamMock).toHaveBeenCalledTimes(1);
+  expect(streamMock.mock.calls[0][0]).toBe(
+    "Find colleges in Kathmandu for BSc CSIT at +2 level.",
+  );
+  expect(container.textContent).toContain(
+    "Find colleges in Kathmandu for BSc CSIT at +2 level.",
+  );
+});
+
+it("closes the guided flow on Skip without sending anything", () => {
+  renderPage();
+
+  clickText("Find Colleges");
+  clickText("Skip");
+
+  expect(streamMock).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("Scholarships");
+  expect(container.textContent).toContain("Where should we start?");
+});
+
+it("keeps sending the prompt from the other starter cards", () => {
+  renderPage();
+
+  clickText("Scholarships");
+
+  expect(streamMock).toHaveBeenCalledTimes(1);
+  expect(streamMock.mock.calls[0][0]).toContain("What scholarships");
+});
+
 it("keeps only the last 50 messages", () => {
   const many = Array.from({ length: 60 }, (_, i) => ({
     role: "user",
