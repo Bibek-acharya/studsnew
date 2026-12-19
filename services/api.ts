@@ -247,6 +247,7 @@ export type {
   ApiRequestOptions,
   SphereAIRole,
   SphereAIMessage,
+  SphereAISource,
   SphereAIStreamHandlers,
   SphereAIModelInfo,
   SphereAIModelsResponse,
@@ -619,6 +620,7 @@ export function streamSphereAIChat(
           token?: string;
           status?: string;
           replace?: string;
+          sources?: import("./api.types").SphereAISource[];
           done?: boolean;
           error?: string;
         };
@@ -628,6 +630,8 @@ export function streamSphereAIChat(
           handlers.onStatus(event.status);
         } else if (typeof event.replace === "string" && event.replace.length > 0) {
           handlers.onReplace(event.replace);
+        } else if (Array.isArray(event.sources)) {
+          handlers.onSources(event.sources);
         } else if (event.done) {
           handlers.onDone();
         } else if (event.error) {

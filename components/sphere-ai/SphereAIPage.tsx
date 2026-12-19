@@ -2,15 +2,22 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { streamSphereAIChat, type SphereAIMessage } from "@/services/api";
+import {
+  streamSphereAIChat,
+  type SphereAIMessage,
+  type SphereAISource,
+} from "@/services/api";
 
 interface Message {
   role: "user" | "ai" | "error";
   text: string;
   streaming?: boolean;
   stopped?: boolean;
+  /** Pages for the sources the answer cites, shown as chips below it. */
+  sources?: SphereAISource[];
   /** The question a Retry on an error entry should send again. */
   retryQuestion?: string;
 }
@@ -222,6 +229,18 @@ const SphereAIPage: React.FC = () => {
         },
         onDone: () => {
           doneRef.current = true;
+        },
+        onSources: (sources) => {
+          setMessages((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i--) {
+              if (next[i].role === "ai" && next[i].streaming) {
+                next[i] = { ...next[i], sources };
+                break;
+              }
+            }
+            return next;
+          });
         },
         onError: (error) => {
           setHasError(true);
@@ -496,6 +515,20 @@ const SphereAIPage: React.FC = () => {
                           " "
                         )}
                       </div>
+                      {msg.sources && msg.sources.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {msg.sources.map((source) => (
+                            <Link
+                              key={`${source.type}:${source.label}`}
+                              href={source.url}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[12px] font-medium text-slate-600 shadow-sm transition hover:border-brand-blue hover:text-brand-blue"
+                            >
+                              <i className="fa-solid fa-link text-[10px]"></i>
+                              {source.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                       {msg.stopped && (
                         <div className="mt-1 text-[11px] italic text-slate-400">
                           Stopped

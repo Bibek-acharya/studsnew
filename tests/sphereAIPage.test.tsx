@@ -20,6 +20,22 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
 }));
 
+jest.mock("next/link", () => ({
+  __esModule: true,
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 // react-markdown and remark-gfm ship ESM only; the page just needs them to
 // render text, so a pass-through stands in for both.
 jest.mock("react-markdown", () => ({
@@ -126,6 +142,32 @@ it("overwrites the streaming bubble when the backend sends a replace", async () 
     await jest.advanceTimersByTimeAsync(200);
   });
   expect(container.textContent).toContain("KIST offers BIT");
+});
+
+it("renders cited sources as link chips under the answer", async () => {
+  renderPage();
+  await send("KIST");
+
+  act(() => handlers.onReplace("KIST offers BIT [College: KIST College]"));
+  act(() =>
+    handlers.onSources([
+      {
+        label: "College: KIST College",
+        url: "/find-college/12",
+        type: "college",
+      },
+    ]),
+  );
+  act(() => handlers.onDone());
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(200);
+  });
+
+  const chip = Array.from(container.querySelectorAll("a")).find((a) =>
+    a.textContent?.includes("College: KIST College"),
+  );
+  expect(chip).toBeDefined();
+  expect(chip!.getAttribute("href")).toBe("/find-college/12");
 });
 
 it("keeps the error in the chat and retries the last question", async () => {
