@@ -120,3 +120,74 @@ it("overwrites the streaming bubble when the backend sends a replace", async () 
   });
   expect(container.textContent).toContain("KIST offers BIT");
 });
+
+it("keeps the error in the chat and retries the last question", async () => {
+  const stream = jest.fn(
+    (_message: string, _history: unknown, h: SphereAIStreamHandlers) => {
+      h.onError("Something went wrong.");
+      return () => {};
+    },
+  );
+  streamMock.mockImplementation(stream);
+
+  await send("KIST");
+  expect(container.textContent).toContain("Something went wrong.");
+
+  const retry = Array.from(container.querySelectorAll("button")).find((b) =>
+    /retry/i.test(b.textContent ?? ""),
+  )!;
+  await act(async () => {
+    retry.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  expect(stream).toHaveBeenCalledTimes(2);
+  expect(stream.mock.calls[1][0]).toBe("KIST");
+});
+
+it("removes the empty bubble when stopped", async () => {
+  await send("KIST");
+  expect(container.querySelectorAll(".animate-bounce").length).toBe(3);
+
+  const stop = container.querySelector(
+    'button[aria-label="Stop"]',
+  ) as HTMLButtonElement;
+  act(() => {
+    stop.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  expect(stopMock).toHaveBeenCalled();
+  expect(container.querySelectorAll(".animate-bounce").length).toBe(0);
+  // Only the header logo is left: the empty AI bubble is gone, not just idle.
+  expect(container.querySelectorAll('img[alt="StudSphere"]').length).toBe(1);
+});
+
+it("marks a stopped bubble that already has text", async () => {
+  await send("KIST");
+  act(() => handlers.onToken("KIST offers BIT"));
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(200);
+  });
+
+  const stop = container.querySelector(
+    'button[aria-label="Stop"]',
+  ) as HTMLButtonElement;
+  act(() => {
+    stop.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  expect(container.textContent).toContain("KIST offers BIT");
+  expect(container.textContent).toContain("Stopped");
+});
+
+it("matches the header status to the stream", async () => {
+  expect(container.textContent).toContain("Online");
+
+  await send("KIST");
+  expect(container.textContent).toContain("Thinking…");
+
+  act(() => handlers.onError("Something went wrong."));
+  expect(container.textContent).toContain("Offline");
+
+  await send("KIST");
+  expect(container.textContent).toContain("Thinking…");
+});

@@ -7,9 +7,12 @@ import remarkGfm from "remark-gfm";
 import { streamSphereAIChat, type SphereAIMessage } from "@/services/api";
 
 interface Message {
-  role: "user" | "ai";
+  role: "user" | "ai" | "error";
   text: string;
   streaming?: boolean;
+  stopped?: boolean;
+  /** The question a Retry on an error entry should send again. */
+  retryQuestion?: string;
 }
 
 const quickCards = [
@@ -61,7 +64,7 @@ const SphereAIPage: React.FC = () => {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatStarted, setChatStarted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
   const [status, setStatus] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<(() => void) | null>(null);
@@ -138,7 +141,7 @@ const SphereAIPage: React.FC = () => {
       const trimmed = text.trim();
       if (!trimmed || isStreaming) return;
 
-      setErrorMsg(null);
+      setHasError(false);
       setStatus("");
       setChatStarted(true);
 
@@ -151,10 +154,12 @@ const SphereAIPage: React.FC = () => {
       doneRef.current = false;
       stopTypewriter();
 
-      const history: SphereAIMessage[] = messages.map((m) => ({
-        role: m.role === "user" ? "user" : "assistant",
-        content: m.text,
-      }));
+      const history: SphereAIMessage[] = messages
+        .filter((m) => m.role !== "error")
+        .map((m) => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: m.text,
+        }));
 
       const stop = streamSphereAIChat(trimmed, history, {
         onToken: (token) => {
@@ -180,7 +185,7 @@ const SphereAIPage: React.FC = () => {
           doneRef.current = true;
         },
         onError: (error) => {
-          setErrorMsg(error);
+          setHasError(true);
           stopTypewriter();
           const rest = bufferRef.current;
           bufferRef.current = "";
@@ -197,6 +202,11 @@ const SphereAIPage: React.FC = () => {
                 break;
               }
             }
+            next.push({
+              role: "error",
+              text: error,
+              retryQuestion: trimmed,
+            });
             return next;
           });
           setIsStreaming(false);
@@ -230,7 +240,25 @@ const SphereAIPage: React.FC = () => {
   const handleStop = () => {
     abortRef.current?.();
     abortRef.current = null;
-    flushAndFinalize();
+    stopTypewriter();
+    const rest = bufferRef.current;
+    bufferRef.current = "";
+    setMessages((prev) => {
+      const next = [...prev];
+      for (let i = next.length - 1; i >= 0; i--) {
+        if (next[i].role === "ai" && next[i].streaming) {
+          const text = next[i].text + rest;
+          if (text.length === 0) {
+            next.splice(i, 1);
+          } else {
+            next[i] = { ...next[i], text, streaming: false, stopped: true };
+          }
+          break;
+        }
+      }
+      return next;
+    });
+    setIsStreaming(false);
   };
 
   const handleQuickCard = (prompt: string) => {
@@ -238,6 +266,12 @@ const SphereAIPage: React.FC = () => {
   };
 
   const handleClose = () => router.back();
+
+  const headerStatus: "online" | "thinking" | "offline" = isStreaming
+    ? "thinking"
+    : hasError
+      ? "offline"
+      : "online";
 
   return (
     <>
@@ -258,10 +292,20 @@ const SphereAIPage: React.FC = () => {
               </p>
               <div className="flex items-center gap-2">
                 <span
-                  className={`block h-1.5 w-1.5 rounded-full ${isStreaming ? "bg-amber-500 animate-pulse" : "bg-green-500"}`}
+                  className={`block h-1.5 w-1.5 rounded-full ${
+                    headerStatus === "thinking"
+                      ? "bg-amber-500 animate-pulse"
+                      : headerStatus === "offline"
+                        ? "bg-red-500"
+                        : "bg-green-500"
+                  }`}
                 ></span>
                 <span className="text-[11px] text-slate-500">
-                  {isStreaming ? "Thinking…" : "StudSphere AI · Online"}
+                  {headerStatus === "thinking"
+                    ? "Thinking…"
+                    : headerStatus === "offline"
+                      ? "StudSphere AI · Offline"
+                      : "StudSphere AI · Online"}
                 </span>
               </div>
             </div>
@@ -330,6 +374,21 @@ const SphereAIPage: React.FC = () => {
                       {msg.text}
                     </div>
                   </div>
+                ) : msg.role === "error" ? (
+                  <div
+                    key={i}
+                    className="mx-auto w-full max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700 fade-in-up"
+                  >
+                    <div className="font-semibold">Sphere AI is unavailable</div>
+                    <div className="mt-0.5">{msg.text}</div>
+                    <button
+                      type="button"
+                      onClick={() => sendMessage(msg.retryQuestion ?? "")}
+                      className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700"
+                    >
+                      Retry
+                    </button>
+                  </div>
                 ) : (
                   <div
                     key={i}
@@ -376,15 +435,14 @@ const SphereAIPage: React.FC = () => {
                           " "
                         )}
                       </div>
+                      {msg.stopped && (
+                        <div className="mt-1 text-[11px] italic text-slate-400">
+                          Stopped
+                        </div>
+                      )}
                     </div>
                   </div>
                 ),
-              )}
-              {errorMsg && (
-                <div className="mx-auto w-full max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
-                  <div className="font-semibold">Sphere AI is unavailable</div>
-                  <div className="mt-0.5">{errorMsg}</div>
-                </div>
               )}
             </div>
           )}
