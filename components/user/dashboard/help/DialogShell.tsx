@@ -96,9 +96,9 @@ export default function DialogShell({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-[calc(100vh-32px)] w-full max-w-[540px] flex-col overflow-y-auto rounded-[18px] bg-white text-[#0B1035] shadow-[0_30px_80px_rgba(11,16,53,0.35)] outline-none"
+        className="flex max-h-[calc(100dvh-32px)] w-full max-w-[540px] flex-col overflow-hidden rounded-[18px] bg-white text-[#0B1035] shadow-[0_30px_80px_rgba(11,16,53,0.35)] outline-none"
       >
-        <div className="flex items-center gap-3 border-b border-[#E4E7F2] py-[14px] pl-6 pr-4 pt-5">
+        <div className="flex items-center gap-3 border-b border-[#E4E7F2] py-[14px] pl-5 pr-4 pt-5 sm:pl-6">
           <div className="min-w-0 flex-1">{title}</div>
           <button
             type="button"
@@ -110,9 +110,9 @@ export default function DialogShell({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex flex-col gap-[14px] px-6 py-5">{children}</div>
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex flex-wrap justify-end gap-[10px] border-t border-[#E4E7F2] px-6 pb-5 pt-[14px]">
+          <div className="flex flex-wrap justify-end gap-[10px] border-t border-[#E4E7F2] px-5 pb-5 pt-[14px] sm:px-6">
             {footer}
           </div>
         )}

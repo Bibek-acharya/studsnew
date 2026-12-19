@@ -181,11 +181,11 @@ export default function CalendarPage() {
             <button type="button" aria-label="Previous" onClick={() => step(-1)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CDD2E4] bg-white"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Next" onClick={() => step(1)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CDD2E4] bg-white"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
           </div>
-          <span className="flex-1" />
-          <div role="tablist" aria-label="Calendar view" className="inline-flex gap-1 rounded-xl bg-[#EEF0F6] p-1">
+          <span className="hidden flex-1 sm:block" />
+          <div role="tablist" aria-label="Calendar view" className="flex w-full gap-1 rounded-xl bg-[#EEF0F6] p-1 sm:inline-flex sm:w-auto">
             {(["day", "week", "month"] as View[]).map((v) => (
               <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                className={`h-8 rounded-lg px-3.5 text-sm font-semibold capitalize ${view === v ? "bg-white text-[#0B1035] shadow-sm" : "text-[#5B6178]"}`}>
+                className={`h-8 flex-1 rounded-lg px-3.5 text-sm font-semibold capitalize sm:flex-none ${view === v ? "bg-white text-[#0B1035] shadow-sm" : "text-[#5B6178]"}`}>
                 {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
               </button>
             ))}
@@ -253,7 +253,7 @@ export default function CalendarPage() {
           </div>
         ) : (
           <div className="no-scrollbar overflow-x-auto">
-            <div className="min-w-[640px]">
+            <div>
               <div className="grid grid-cols-7 border-b border-[#E4E7F2]">
                 {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) => <div key={d} className="px-2 py-2 text-center text-xs font-bold text-[#5B6178]">{d}</div>)}
               </div>
@@ -263,15 +263,20 @@ export default function CalendarPage() {
                   const inMonth = d.getMonth() === anchorDate.getMonth();
                   const evs = dayEvents(key).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
                   return (
-                    <div key={key} className={`relative flex min-h-[104px] flex-col gap-1 border-b border-r border-[#EEF0F6] p-1.5 ${inMonth ? "bg-white" : "bg-[#FAFBFE]"}`}>
+                    <div key={key} className={`relative flex min-h-[64px] flex-col gap-1 border-b border-r border-[#EEF0F6] p-1 sm:min-h-[104px] sm:p-1.5 ${inMonth ? "bg-white" : "bg-[#FAFBFE]"}`}>
                       <button type="button" aria-label={`Add an event on ${slotLabel(d)}`} onClick={() => openNew(key, "09:00")} className="absolute inset-0" />
                       <button type="button" aria-label="Open day view" onClick={() => { setAnchor(key); setView("day"); }}
                         className={`relative z-10 flex h-6 w-6 items-center justify-center self-start rounded-full text-xs font-bold ${key === todayKey ? "bg-[#0000F0] text-white" : inMonth ? "text-[#0B1035]" : "text-[#B8BDD1]"}`}>
                         {d.getDate()}
                       </button>
-                      {evs.slice(0, 3).map((e) => <Chip key={e.id} event={e} onOpen={() => open(e.id)} className="relative z-10 h-5 w-full truncate">{e.title}</Chip>)}
+                      {evs.length > 0 && (
+                        <span aria-hidden="true" className="pointer-events-none flex flex-wrap gap-0.5 sm:hidden">
+                          {evs.slice(0, 4).map((e) => <span key={e.id} className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_STYLES[e.type].fg }} />)}
+                        </span>
+                      )}
+                      {evs.slice(0, 3).map((e) => <Chip key={e.id} event={e} onOpen={() => open(e.id)} className="relative z-10 hidden h-5 w-full truncate sm:block">{e.title}</Chip>)}
                       {evs.length > 3 && (
-                        <button type="button" onClick={() => { setAnchor(key); setView("day"); }} className="relative z-10 self-start px-1 text-xs font-semibold text-[#5B6178]">+{evs.length - 3} more</button>
+                        <button type="button" onClick={() => { setAnchor(key); setView("day"); }} className="relative z-10 hidden self-start px-1 text-xs font-semibold text-[#5B6178] sm:block">+{evs.length - 3} more</button>
                       )}
                     </div>
                   );
