@@ -683,6 +683,27 @@ export function streamSphereAIChat(
   return () => controller.abort();
 }
 
+export async function sendSphereAIFeedback(
+  message: string,
+  answer: string,
+  rating: "up" | "down",
+): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/ai/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      message,
+      answer,
+      rating,
+      session_id: getSphereAISessionId(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Sphere AI feedback could not be sent (${res.status})`);
+  }
+}
+
 export async function listSphereAIModels(): Promise<import("./api.types").SphereAIModelsResponse> {
   const res = await fetch(`${API_BASE_URL}/api/v1/ai/models`, {
     credentials: "include",

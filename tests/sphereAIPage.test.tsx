@@ -4,7 +4,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import SphereAIPage from "@/components/sphere-ai/SphereAIPage";
-import { streamSphereAIChat } from "@/services/api";
+import { streamSphereAIChat, sendSphereAIFeedback } from "@/services/api";
 import type { SphereAIStreamHandlers } from "@/services/api.types";
 
 /**
@@ -46,11 +46,13 @@ jest.mock("remark-gfm", () => ({ __esModule: true, default: () => {} }));
 
 jest.mock("@/services/api", () => ({
   streamSphereAIChat: jest.fn(),
+  sendSphereAIFeedback: jest.fn(),
 }));
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
 const streamMock = streamSphereAIChat as jest.Mock;
+const feedbackMock = sendSphereAIFeedback as jest.Mock;
 const stopMock = jest.fn();
 
 let container: HTMLElement;
@@ -67,6 +69,8 @@ beforeEach(() => {
   localStorage.clear();
   stopMock.mockClear();
   streamMock.mockReset();
+  feedbackMock.mockReset();
+  feedbackMock.mockResolvedValue(undefined);
   streamMock.mockImplementation(
     (_message, _history, h: SphereAIStreamHandlers) => {
       handlers = h;
@@ -168,6 +172,36 @@ it("renders cited sources as link chips under the answer", async () => {
   );
   expect(chip).toBeDefined();
   expect(chip!.getAttribute("href")).toBe("/find-college/12");
+});
+
+it("posts thumbs feedback once for a finished answer and confirms it", async () => {
+  renderPage();
+  await send("KIST");
+
+  act(() => handlers.onReplace("KIST offers BIT"));
+  // A streaming answer is not finished, so there is nothing to rate yet.
+  expect(container.querySelector('button[aria-label="Bad answer"]')).toBeNull();
+
+  act(() => handlers.onDone());
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(200);
+  });
+
+  const down = container.querySelector(
+    'button[aria-label="Bad answer"]',
+  ) as HTMLButtonElement;
+  expect(down).not.toBeNull();
+  await act(async () => {
+    down.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  expect(feedbackMock).toHaveBeenCalledTimes(1);
+  expect(feedbackMock).toHaveBeenCalledWith("KIST", "KIST offers BIT", "down");
+
+  // The confirmed state replaces the buttons: the same answer cannot be rated twice.
+  expect(container.querySelector('button[aria-label="Bad answer"]')).toBeNull();
+  expect(container.querySelector('button[aria-label="Good answer"]')).toBeNull();
+  expect(container.textContent).toContain("Thanks for the feedback");
 });
 
 it("keeps the error in the chat and retries the last question", async () => {

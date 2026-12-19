@@ -7,6 +7,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   streamSphereAIChat,
+  sendSphereAIFeedback,
   type SphereAIMessage,
   type SphereAISource,
 } from "@/services/api";
@@ -21,6 +22,8 @@ interface Message {
   sources?: SphereAISource[];
   /** The question a Retry on an error entry should send again. */
   retryQuestion?: string;
+  /** The thumbs rating already recorded for this answer, if any. */
+  feedback?: "up" | "down";
 }
 
 const quickCards = [
@@ -297,6 +300,44 @@ const SphereAIPage: React.FC = () => {
     [messages, isStreaming, appendToStreamingMsg, flushAndFinalize],
   );
 
+  // questionBefore is the student question the answer at index replies to.
+  const questionBefore = (index: number): string => {
+    for (let i = index - 1; i >= 0; i--) {
+      if (messages[i].role === "user") return messages[i].text;
+    }
+    return "";
+  };
+
+  // rateAnswer records a thumbs rating on one finished answer. The message is
+  // marked before the request so the buttons disappear on the first click and
+  // the same answer cannot be submitted twice; a failed request clears the mark
+  // so the student can try again.
+  const rateAnswer = async (index: number, rating: "up" | "down") => {
+    const answer = messages[index];
+    if (
+      !answer ||
+      answer.role !== "ai" ||
+      answer.streaming ||
+      !answer.text ||
+      answer.feedback
+    ) {
+      return;
+    }
+    const question = questionBefore(index);
+    setMessages((prev) =>
+      prev.map((m, i) => (i === index ? { ...m, feedback: rating } : m)),
+    );
+    try {
+      await sendSphereAIFeedback(question, answer.text, rating);
+    } catch {
+      setMessages((prev) =>
+        prev.map((m, i) =>
+          i === index ? { ...m, feedback: undefined } : m,
+        ),
+      );
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const value = input;
@@ -561,6 +602,37 @@ const SphereAIPage: React.FC = () => {
                       {msg.stopped && (
                         <div className="mt-1 text-[11px] italic text-slate-400">
                           Stopped
+                        </div>
+                      )}
+                      {!msg.streaming && msg.text.length > 0 && (
+                        <div className="mt-2 flex items-center gap-1">
+                          {msg.feedback ? (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                              <i
+                                className={`fa-solid fa-thumbs-${msg.feedback} text-slate-500`}
+                              ></i>
+                              Thanks for the feedback
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                aria-label="Good answer"
+                                onClick={() => rateAnswer(i, "up")}
+                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                              >
+                                <i className="fa-regular fa-thumbs-up text-[12px]"></i>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Bad answer"
+                                onClick={() => rateAnswer(i, "down")}
+                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                              >
+                                <i className="fa-regular fa-thumbs-down text-[12px]"></i>
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
