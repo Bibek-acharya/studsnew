@@ -10,7 +10,7 @@ import RetryError from "@/components/user/dashboard/help/RetryError";
 import { btnOutline, btnPrimary, card, errorMessage, field } from "@/components/user/dashboard/posts/postHelpers";
 import BookingDialog from "./BookingDialog";
 import InvitationsTab from "./InvitationsTab";
-import { dateParts, MODE_LABELS, STATUS_BADGES, timeLabel } from "./counsellingHelpers";
+import { dateParts, MODE_LABELS, STATUS_BADGES, timeLabel, timeRange } from "./counsellingHelpers";
 
 type Tab = "upcoming" | "past" | "invitations";
 
@@ -58,7 +58,7 @@ function SessionCard({ session, onReschedule, onCancel, onFollowUp, onRate }: Ca
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.className}`}>{badge.label}</span>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#5B6178]">
-          <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" aria-hidden="true" />{date ? `${date.long} · ${timeLabel(session.time)}` : `${session.date} ${session.time}`}</span>
+          <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" aria-hidden="true" />{date ? `${date.long} · ${timeRange(session.time, 45)}` : `${session.date} ${session.time}`}</span>
           {session.mode && <span className="inline-flex items-center gap-1.5"><ModeIcon className="h-4 w-4" aria-hidden="true" />{MODE_LABELS[session.mode] ?? session.mode}</span>}
         </div>
         {session.college && <span className="text-sm text-[#2E3450]">With {session.college}</span>}

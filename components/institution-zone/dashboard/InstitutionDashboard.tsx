@@ -14,6 +14,7 @@ import ScholarshipListPage from "./institution/ScholarshipListPage";
 import ScholarshipApplicationsPage from "./institution/ScholarshipApplicationsPage";
 import CounsellingRequestsPage from "./institution/CounsellingRequestsPage";
 import CounsellingHistoryPage from "./institution/CounsellingHistoryPage";
+import CounsellingInvitationsPage from "./institution/CounsellingInvitationsPage";
 import EntrancePage from "./institution/EntrancePage";
 import EntranceDraftPage from "./institution/EntranceDraftPage";
 import EntranceDirectoryPage from "./institution/EntranceDirectoryPage";
@@ -51,6 +52,7 @@ const InstitutionDashboard: React.FC = () => {
       case "scholarshipApplications": return <ScholarshipApplicationsPage />;
       case "counsellingRequests": return <CounsellingRequestsPage />;
       case "counsellingHistory": return <CounsellingHistoryPage />;
+      case "counsellingInvitations": return <CounsellingInvitationsPage />;
       case "entranceDetails": return <EntrancePage />;
       case "entranceDraft": return <EntranceDraftPage />;
       case "entranceDirectory": return <EntranceDirectoryPage />;

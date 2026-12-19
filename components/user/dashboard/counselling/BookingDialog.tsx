@@ -31,10 +31,22 @@ export default function BookingDialog({ session, topic, onClose, onSaved }: Prop
 
   const problem = dateError(form.date);
   const topics = TOPICS.includes(form.topic) ? TOPICS : [form.topic, ...TOPICS];
-  const cannot = busy || !form.date || !!problem || !form.time || (form.mode === "phone" && !form.phone.trim());
+  const [tried, setTried] = useState(false);
+  const errors = {
+    date: !form.date ? "Choose a date." : problem,
+    time: form.time ? "" : "Choose a time.",
+    notes: form.notes.trim().length < 10 ? "Tell us a little more (at least 10 characters)." : "",
+    phone: form.mode === "phone" && !/^\+?[0-9 ]{7,15}$/.test(form.phone.trim()) ? "Enter a phone number we can call." : "",
+  };
+  const invalid = Object.values(errors).some(Boolean);
+  const cannot = busy;
 
   const save = async () => {
     if (cannot || inFlight.current) return;
+    if (invalid) {
+      setTried(true);
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -82,12 +94,13 @@ export default function BookingDialog({ session, topic, onClose, onSaved }: Prop
           <div className="flex flex-col gap-1.5">
             <label htmlFor="booking-phone" className={label}>Phone number</label>
             <input id="booking-phone" type="tel" value={form.phone} disabled={busy} maxLength={40} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={`${field} h-11`} />
+            {tried && errors.phone && <span role="alert" className="text-xs text-[#B91C1C]">{errors.phone}</span>}
           </div>
         )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="booking-date" className={label}>Date</label>
           <input id="booking-date" type="date" min={minDate} value={form.date} disabled={busy} onChange={(e) => setForm({ ...form, date: e.target.value })} className={`${field} h-11`} />
-          {problem && <span role="alert" className="text-xs text-[#B91C1C]">{problem}</span>}
+          {(problem || (tried && errors.date)) && <span role="alert" className="text-xs text-[#B91C1C]">{problem || errors.date}</span>}
         </div>
         <div className="flex flex-col gap-1.5">
           <span id="booking-time" className={label}>Time</span>
@@ -96,11 +109,13 @@ export default function BookingDialog({ session, topic, onClose, onSaved }: Prop
               <button key={t} type="button" role="radio" aria-checked={form.time === t} disabled={busy} onClick={() => setForm({ ...form, time: t })} className={choice(form.time === t)}>{timeLabel(t)}</button>
             ))}
           </div>
+          {tried && errors.time && <span role="alert" className="text-xs text-[#B91C1C]">{errors.time}</span>}
           <span className="text-xs text-[#5B6178]">Nepal time. We’ll confirm the slot before the session.</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="booking-notes" className={label}>Anything we should know? <span className="font-normal text-[#5B6178]">(optional)</span></label>
+          <label htmlFor="booking-notes" className={label}>What should we know before the session?</label>
           <textarea id="booking-notes" rows={3} value={form.notes} disabled={busy} maxLength={600} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={`${field} resize-y py-2.5`} />
+          {tried && errors.notes && <span role="alert" className="text-xs text-[#B91C1C]">{errors.notes}</span>}
         </div>
         {error && <p role="alert" className="text-sm font-medium text-[#B91C1C]">{error}</p>}
       </div>

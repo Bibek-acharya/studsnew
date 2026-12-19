@@ -28,6 +28,7 @@ export default function DashboardLayout({
       return "scholarshipApplications";
     if (path.includes("/scholarship/list")) return "scholarshipList";
     if (path.includes("/counselling/history")) return "counsellingHistory";
+    if (path.includes("/counselling/invitations")) return "counsellingInvitations";
     if (path.includes("/counselling")) return "counsellingRequests";
     if (path.includes("/entrance/results")) return "entranceResults";
     if (path.includes("/entrance/applicants")) return "entranceApplicants";
@@ -74,6 +75,7 @@ export default function DashboardLayout({
         "/institution-zone/dashboard/scholarship/applications",
       counsellingRequests: "/institution-zone/dashboard/counselling/requests",
       counsellingHistory: "/institution-zone/dashboard/counselling/history",
+      counsellingInvitations: "/institution-zone/dashboard/counselling/invitations",
       entranceDetails: "/institution-zone/dashboard/entrance",
       entranceDraft: "/institution-zone/dashboard/entrance/draft",
       entranceDirectory: "/institution-zone/dashboard/entrance/directory",

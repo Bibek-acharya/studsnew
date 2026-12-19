@@ -47,6 +47,7 @@ export type InstitutionPage =
   | "scholarshipApplications"
   | "counsellingRequests"
   | "counsellingHistory"
+  | "counsellingInvitations"
   | "entranceDetails"
   | "entranceDraft"
   | "entranceDirectory"
@@ -261,6 +262,7 @@ const InstitutionShell: React.FC<Props> = ({
       items: [
         { page: "counsellingRequests", label: "Counselling Requests" },
         { page: "counsellingHistory", label: "Session History" },
+        { page: "counsellingInvitations", label: "Invitations" },
       ],
     },
     {

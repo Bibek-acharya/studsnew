@@ -117,9 +117,24 @@ describe("CounsellingPage", () => {
     await click("Phone");
     type("#booking-date", "2099-12-21");
     await click("11:00 AM");
-    expect(buttons("Confirm booking")[0].disabled).toBe(true);
+    type("#booking-notes", "Help me choose a course");
+    await click("Confirm booking");
+    expect(text()).toContain("Enter a phone number we can call.");
+    expect(api.book).not.toHaveBeenCalled();
     type("#booking-phone", "9800000000");
-    expect(buttons("Confirm booking")[0].disabled).toBe(false);
+    await click("Confirm booking");
+    expect(api.book).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a few words about what the student needs", async () => {
+    await render();
+    await click("Book a session", "first");
+    type("#booking-date", "2099-12-21");
+    await click("11:00 AM");
+    type("#booking-notes", "Hi");
+    await click("Confirm booking");
+    expect(text()).toContain("at least 10 characters");
+    expect(api.book).not.toHaveBeenCalled();
   });
 
   it("refuses a Saturday before sending", async () => {
@@ -127,7 +142,8 @@ describe("CounsellingPage", () => {
     await click("Book a session", "first");
     type("#booking-date", "2099-12-19");
     expect(text()).toContain("aren’t available on Saturdays");
-    expect(buttons("Confirm booking")[0].disabled).toBe(true);
+    await click("Confirm booking");
+    expect(api.book).not.toHaveBeenCalled();
   });
 
   it("keeps the form when booking fails", async () => {

@@ -11,6 +11,14 @@ export function timeLabel(hhmm: string): string {
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/** "10:00 AM – 10:45 AM" for a start time and a length in minutes. */
+export function timeRange(hhmm: string, minutes: number): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) return hhmm;
+  const end = (Number(m[1]) * 60 + Number(m[2]) + minutes) % 1440;
+  return `${timeLabel(hhmm)} – ${timeLabel(`${Math.floor(end / 60)}:${String(end % 60).padStart(2, "0")}`)}`;
+}
+
 /** Parts of a YYYY-MM-DD date, read as a calendar date with no timezone shift. */
 export function dateParts(date: string) {
   const t = Date.parse(`${date}T00:00:00Z`);
