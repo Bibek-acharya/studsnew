@@ -23,7 +23,6 @@ export default function InviteHero({ summary, sent, sentLoading, joined }: Invit
 
   return (
     <section className="relative flex flex-wrap items-center gap-5 overflow-hidden rounded-2xl bg-[#0000F0] px-5 py-6 text-white sm:px-[30px] sm:py-[26px]">
-      <div aria-hidden="true" className="absolute -right-[60px] -top-[100px] h-[340px] w-[340px] rounded-full bg-[#5B5BFA]" />
       <div className="relative flex min-w-0 flex-[1_1_300px] flex-col gap-1.5">
         <h2 className="text-[22px] font-bold sm:text-2xl">Invite friends, earn coins</h2>
         <p className="text-[15px] leading-[1.55] text-[#E3E6FF]">

@@ -207,7 +207,6 @@ export default function CounsellingPage() {
   return (
     <div className="flex flex-col gap-[22px]">
       <section className="relative flex flex-wrap items-center gap-5 overflow-hidden rounded-2xl bg-[#0B1035] px-6 py-7 text-white sm:px-8">
-        <div aria-hidden="true" className="absolute -right-20 -top-28 h-[360px] w-[360px] rounded-full bg-[#1E2BD9] opacity-55" />
         <div className="relative flex min-w-0 flex-1 basis-72 flex-col gap-2">
           <h2 className="text-2xl font-bold">Talk to a counsellor, free</h2>
           <p className="max-w-[520px] text-[15px] leading-relaxed text-[#C9CEFF]">Get one-to-one help choosing a course, shortlisting colleges, preparing for entrance exams or finding scholarships. Sessions last 45 minutes.</p>
