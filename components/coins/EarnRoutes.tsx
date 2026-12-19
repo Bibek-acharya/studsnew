@@ -20,6 +20,7 @@
  * omission looks like a bug; a stated unavailability looks like a fact. The
  * server sends them in a separate array precisely so the two cannot be confused.
  */
+import { UPLOAD_RESOURCE_HREF } from "./earnLinks";
 import React from "react";
 import { FileUp, UserCheck, UserPlus } from "lucide-react";
 import Link from "next/link";
@@ -56,7 +57,7 @@ const ROUTE_HREF: Record<string, string> = {
   // because there was nowhere else to send a student: a route list whose
   // "Invite" button lands on the balance page is a route that does not exist.
   REFERRAL: "/user/dashboard/referral",
-  UPLOAD: "/user/dashboard/coins",
+  UPLOAD: UPLOAD_RESOURCE_HREF,
 };
 
 const ROUTE_CTA: Record<string, string> = {

@@ -44,6 +44,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { UPLOAD_RESOURCE_HREF } from "@/components/coins/earnLinks";
 import { Coins, Info, RefreshCw } from "lucide-react";
 import { useAuth } from "@/services/AuthContext";
 import StarterAllowanceCard from "@/components/coins/StarterAllowanceCard";
@@ -259,7 +260,7 @@ export default function WalletSection() {
               },
               {
                 label: "Upload a study resource",
-                href: "/user/dashboard/coins",
+                href: UPLOAD_RESOURCE_HREF,
                 cta: "Upload",
               },
             ].map((route) => (
