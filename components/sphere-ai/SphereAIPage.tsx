@@ -145,10 +145,14 @@ const SphereAIPage: React.FC = () => {
   // Keep the conversation for the next visit, but never a half-written answer.
   useEffect(() => {
     if (isStreaming || messages.length === 0) return;
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(messages.slice(-MAX_PERSISTED_MESSAGES)),
-    );
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(messages.slice(-MAX_PERSISTED_MESSAGES)),
+      );
+    } catch {
+      // Storage unavailable or full: persistence is best-effort.
+    }
   }, [messages, isStreaming]);
 
   const appendToStreamingMsg = useCallback((chunk: string) => {
