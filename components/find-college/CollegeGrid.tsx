@@ -1142,11 +1142,15 @@ export const ProgramCard: React.FC<{
         </div>
 
         <div className="mb-2 flex min-w-0 items-center text-[14px] text-gray-500">
-          <div className="flex items-center gap-1 font-bold text-slate-700">
-            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-            <span>{Number(college.rating || 0).toFixed(1)}</span>
-          </div>
-          <span className="mx-3 text-gray-300 font-light">|</span>
+          {Number(college.reviews || 0) > 0 && (
+            <>
+              <div className="flex items-center gap-1 font-bold text-slate-700">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                <span>{Number(college.rating || 0).toFixed(1)}</span>
+              </div>
+              <span className="mx-3 text-gray-300 font-light">|</span>
+            </>
+          )}
           <div className="flex items-center gap-1.5">
             <Award className="w-4.5 h-4.5 text-gray-400" />
             <span className="font-semibold text-slate-700">
