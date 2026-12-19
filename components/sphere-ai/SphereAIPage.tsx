@@ -2,14 +2,28 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { streamSphereAIChat, type SphereAIMessage } from "@/services/api";
+import {
+  streamSphereAIChat,
+  sendSphereAIFeedback,
+  type SphereAIMessage,
+  type SphereAISource,
+} from "@/services/api";
+import GuidedFlow, { type GuidedFlowStep } from "./GuidedFlow";
 
 interface Message {
-  role: "user" | "ai";
+  role: "user" | "ai" | "error";
   text: string;
   streaming?: boolean;
+  stopped?: boolean;
+  /** Pages for the sources the answer cites, shown as chips below it. */
+  sources?: SphereAISource[];
+  /** The question a Retry on an error entry should send again. */
+  retryQuestion?: string;
+  /** The thumbs rating already recorded for this answer, if any. */
+  feedback?: "up" | "down";
 }
 
 const quickCards = [
@@ -55,13 +69,25 @@ const quickCards = [
   },
 ];
 
+// The questions the Find Colleges card asks before sending anything.
+const findCollegesSteps: GuidedFlowStep[] = [
+  { key: "level", options: ["+2", "Bachelor", "Master"] },
+  { key: "course", options: ["BSc CSIT", "BBA", "BE Civil"] },
+  { key: "district", options: ["Kathmandu", "Lalitpur", "Pokhara"] },
+];
+
+const STORAGE_KEY = "studsphere_ai_chat_v1";
+const MAX_PERSISTED_MESSAGES = 50;
+
 const SphereAIPage: React.FC = () => {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatStarted, setChatStarted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
+  const [status, setStatus] = useState("");
+  const [findCollegesOpen, setFindCollegesOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<(() => void) | null>(null);
   const typerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -88,6 +114,46 @@ const SphereAIPage: React.FC = () => {
     },
     [],
   );
+
+  // Bring back the last conversation, if any, once the page mounts. Doing it
+  // after mount (not in a useState initialiser) keeps server and client markup
+  // identical during hydration, so the one-time setState is intentional.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return;
+      const restored = parsed
+        .filter(
+          (m): m is Message =>
+            !!m &&
+            typeof m.text === "string" &&
+            (m.role === "user" || m.role === "ai" || m.role === "error"),
+        )
+        .slice(-MAX_PERSISTED_MESSAGES);
+      if (restored.length === 0) return;
+      setMessages(restored);
+      setChatStarted(true);
+    } catch {
+      // Unreadable storage: start with an empty chat.
+    }
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Keep the conversation for the next visit, but never a half-written answer.
+  useEffect(() => {
+    if (isStreaming || messages.length === 0) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(messages.slice(-MAX_PERSISTED_MESSAGES)),
+      );
+    } catch {
+      // Storage unavailable or full: persistence is best-effort.
+    }
+  }, [messages, isStreaming]);
 
   const appendToStreamingMsg = useCallback((chunk: string) => {
     setMessages((prev) => {
@@ -137,7 +203,8 @@ const SphereAIPage: React.FC = () => {
       const trimmed = text.trim();
       if (!trimmed || isStreaming) return;
 
-      setErrorMsg(null);
+      setHasError(false);
+      setStatus("");
       setChatStarted(true);
 
       const userMsg: Message = { role: "user", text: trimmed };
@@ -149,20 +216,50 @@ const SphereAIPage: React.FC = () => {
       doneRef.current = false;
       stopTypewriter();
 
-      const history: SphereAIMessage[] = messages.map((m) => ({
-        role: m.role === "user" ? "user" : "assistant",
-        content: m.text,
-      }));
+      const history: SphereAIMessage[] = messages
+        .filter((m) => m.role !== "error")
+        .map((m) => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: m.text,
+        }));
 
       const stop = streamSphereAIChat(trimmed, history, {
         onToken: (token) => {
           bufferRef.current += token;
         },
+        onStatus: (nextStatus) => setStatus(nextStatus),
+        onReplace: (text) => {
+          // The backend validated the streamed text and changed it; drop
+          // anything the typewriter has not revealed yet and show the final.
+          bufferRef.current = "";
+          setMessages((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i--) {
+              if (next[i].role === "ai" && next[i].streaming) {
+                next[i] = { ...next[i], text };
+                break;
+              }
+            }
+            return next;
+          });
+        },
         onDone: () => {
           doneRef.current = true;
         },
+        onSources: (sources) => {
+          setMessages((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i--) {
+              if (next[i].role === "ai" && next[i].streaming) {
+                next[i] = { ...next[i], sources };
+                break;
+              }
+            }
+            return next;
+          });
+        },
         onError: (error) => {
-          setErrorMsg(error);
+          setHasError(true);
           stopTypewriter();
           const rest = bufferRef.current;
           bufferRef.current = "";
@@ -179,6 +276,11 @@ const SphereAIPage: React.FC = () => {
                 break;
               }
             }
+            next.push({
+              role: "error",
+              text: error,
+              retryQuestion: trimmed,
+            });
             return next;
           });
           setIsStreaming(false);
@@ -202,6 +304,44 @@ const SphereAIPage: React.FC = () => {
     [messages, isStreaming, appendToStreamingMsg, flushAndFinalize],
   );
 
+  // questionBefore is the student question the answer at index replies to.
+  const questionBefore = (index: number): string => {
+    for (let i = index - 1; i >= 0; i--) {
+      if (messages[i].role === "user") return messages[i].text;
+    }
+    return "";
+  };
+
+  // rateAnswer records a thumbs rating on one finished answer. The message is
+  // marked before the request so the buttons disappear on the first click and
+  // the same answer cannot be submitted twice; a failed request clears the mark
+  // so the student can try again.
+  const rateAnswer = async (index: number, rating: "up" | "down") => {
+    const answer = messages[index];
+    if (
+      !answer ||
+      answer.role !== "ai" ||
+      answer.streaming ||
+      !answer.text ||
+      answer.feedback
+    ) {
+      return;
+    }
+    const question = questionBefore(index);
+    setMessages((prev) =>
+      prev.map((m, i) => (i === index ? { ...m, feedback: rating } : m)),
+    );
+    try {
+      await sendSphereAIFeedback(question, answer.text, rating);
+    } catch {
+      setMessages((prev) =>
+        prev.map((m, i) =>
+          i === index ? { ...m, feedback: undefined } : m,
+        ),
+      );
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const value = input;
@@ -212,14 +352,64 @@ const SphereAIPage: React.FC = () => {
   const handleStop = () => {
     abortRef.current?.();
     abortRef.current = null;
-    flushAndFinalize();
+    stopTypewriter();
+    const rest = bufferRef.current;
+    bufferRef.current = "";
+    setMessages((prev) => {
+      const next = [...prev];
+      for (let i = next.length - 1; i >= 0; i--) {
+        if (next[i].role === "ai" && next[i].streaming) {
+          const text = next[i].text + rest;
+          if (text.length === 0) {
+            next.splice(i, 1);
+          } else {
+            next[i] = { ...next[i], text, streaming: false, stopped: true };
+          }
+          break;
+        }
+      }
+      return next;
+    });
+    setIsStreaming(false);
   };
 
-  const handleQuickCard = (prompt: string) => {
-    sendMessage(prompt);
+  const newChat = () => {
+    abortRef.current?.();
+    abortRef.current = null;
+    stopTypewriter();
+    bufferRef.current = "";
+    setMessages([]);
+    setIsStreaming(false);
+    setChatStarted(false);
+    setHasError(false);
+    setStatus("");
+    setInput("");
+    setFindCollegesOpen(false);
+    localStorage.removeItem(STORAGE_KEY);
+  };
+
+  const handleQuickCard = (card: (typeof quickCards)[number]) => {
+    if (card.label === "Find Colleges") {
+      setFindCollegesOpen(true);
+      return;
+    }
+    sendMessage(card.prompt);
+  };
+
+  const sendFindColleges = (answers: Record<GuidedFlowStep["key"], string>) => {
+    setFindCollegesOpen(false);
+    sendMessage(
+      `Find colleges in ${answers.district} for ${answers.course} at ${answers.level} level.`,
+    );
   };
 
   const handleClose = () => router.back();
+
+  const headerStatus: "online" | "thinking" | "offline" = isStreaming
+    ? "thinking"
+    : hasError
+      ? "offline"
+      : "online";
 
   return (
     <>
@@ -236,19 +426,37 @@ const SphereAIPage: React.FC = () => {
             </div>
             <div>
               <p className="font-semibold leading-tight text-slate-900">
-                Sphere AI
+                Sphere AI by Studsphere
               </p>
               <div className="flex items-center gap-2">
                 <span
-                  className={`block h-1.5 w-1.5 rounded-full ${isStreaming ? "bg-amber-500 animate-pulse" : "bg-green-500"}`}
+                  className={`block h-1.5 w-1.5 rounded-full ${
+                    headerStatus === "thinking"
+                      ? "bg-amber-500 animate-pulse"
+                      : headerStatus === "offline"
+                        ? "bg-red-500"
+                        : "bg-green-500"
+                  }`}
                 ></span>
                 <span className="text-[11px] text-slate-500">
-                  {isStreaming ? "Thinking…" : "StudSphere AI · Online"}
+                  {headerStatus === "thinking"
+                    ? "Thinking…"
+                    : headerStatus === "offline"
+                      ? "Sphere AI by Studsphere · Offline"
+                      : "Sphere AI by Studsphere · Online"}
                 </span>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <button
+              onClick={newChat}
+              type="button"
+              aria-label="New chat"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+            >
+              <i className="fa-solid fa-plus text-lg"></i>
+            </button>
             <button
               onClick={handleClose}
               type="button"
@@ -281,27 +489,35 @@ const SphereAIPage: React.FC = () => {
                   in Nepal. Powered by Sphere AI.
                 </p>
               </div>
-              <div className="flex w-full flex-wrap justify-center gap-4">
-                {quickCards.map((card) => (
-                  <div
-                    key={card.label}
-                    onClick={() => handleQuickCard(card.prompt)}
-                    className="flex h-[120px] w-[160px] cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 group md:h-[130px] md:w-[170px]"
-                  >
-                    <i
-                      className={`fa-solid ${card.icon} ${card.color} text-[22px] transition-transform group-hover:scale-110 origin-left`}
-                    ></i>
-                    <div>
-                      <div className="mb-1 text-[13px] font-semibold text-slate-800">
-                        {card.label}
-                      </div>
-                      <div className="text-[11px] leading-[1.4] text-slate-400">
-                        {card.desc}
+              {findCollegesOpen ? (
+                <GuidedFlow
+                  steps={findCollegesSteps}
+                  onComplete={sendFindColleges}
+                  onSkip={() => setFindCollegesOpen(false)}
+                />
+              ) : (
+                <div className="flex w-full flex-wrap justify-center gap-4">
+                  {quickCards.map((card) => (
+                    <div
+                      key={card.label}
+                      onClick={() => handleQuickCard(card)}
+                      className="flex h-[120px] w-[160px] cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 group md:h-[130px] md:w-[170px]"
+                    >
+                      <i
+                        className={`fa-solid ${card.icon} ${card.color} text-[22px] transition-transform group-hover:scale-110 origin-left`}
+                      ></i>
+                      <div>
+                        <div className="mb-1 text-[13px] font-semibold text-slate-800">
+                          {card.label}
+                        </div>
+                        <div className="text-[11px] leading-[1.4] text-slate-400">
+                          {card.desc}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-6 pb-8">
@@ -311,6 +527,21 @@ const SphereAIPage: React.FC = () => {
                     <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-blue px-5 py-3.5 text-[15px] leading-relaxed text-white shadow-sm sm:max-w-[75%] whitespace-pre-wrap">
                       {msg.text}
                     </div>
+                  </div>
+                ) : msg.role === "error" ? (
+                  <div
+                    key={i}
+                    className="mx-auto w-full max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700 fade-in-up"
+                  >
+                    <div className="font-semibold">Sphere AI is unavailable</div>
+                    <div className="mt-0.5">{msg.text}</div>
+                    <button
+                      type="button"
+                      onClick={() => sendMessage(msg.retryQuestion ?? "")}
+                      className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700"
+                    >
+                      Retry
+                    </button>
                   </div>
                 ) : (
                   <div
@@ -333,33 +564,84 @@ const SphereAIPage: React.FC = () => {
                             {msg.text}
                           </ReactMarkdown>
                         ) : msg.streaming ? (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "0ms" }}
-                            ></span>
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "150ms" }}
-                            ></span>
-                            <span
-                              className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
-                              style={{ animationDelay: "300ms" }}
-                            ></span>
+                          <div className="flex flex-col gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "0ms" }}
+                              ></span>
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "150ms" }}
+                              ></span>
+                              <span
+                                className="w-2 h-2 rounded-full bg-slate-400 animate-bounce"
+                                style={{ animationDelay: "300ms" }}
+                              ></span>
+                            </div>
+                            {status && (
+                              <span className="text-[12px] text-slate-400">
+                                {status}
+                              </span>
+                            )}
                           </div>
                         ) : (
                           " "
                         )}
                       </div>
+                      {msg.sources && msg.sources.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {msg.sources.map((source) => (
+                            <Link
+                              key={`${source.type}:${source.label}`}
+                              href={source.url}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[12px] font-medium text-slate-600 shadow-sm transition hover:border-brand-blue hover:text-brand-blue"
+                            >
+                              <i className="fa-solid fa-link text-[10px]"></i>
+                              {source.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {msg.stopped && (
+                        <div className="mt-1 text-[11px] italic text-slate-400">
+                          Stopped
+                        </div>
+                      )}
+                      {!msg.streaming && msg.text.length > 0 && (
+                        <div className="mt-2 flex items-center gap-1">
+                          {msg.feedback ? (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                              <i
+                                className={`fa-solid fa-thumbs-${msg.feedback} text-slate-500`}
+                              ></i>
+                              Thanks for the feedback
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                aria-label="Good answer"
+                                onClick={() => rateAnswer(i, "up")}
+                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                              >
+                                <i className="fa-regular fa-thumbs-up text-[12px]"></i>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Bad answer"
+                                onClick={() => rateAnswer(i, "down")}
+                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                              >
+                                <i className="fa-regular fa-thumbs-down text-[12px]"></i>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ),
-              )}
-              {errorMsg && (
-                <div className="mx-auto w-full max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
-                  <div className="font-semibold">Sphere AI is unavailable</div>
-                  <div className="mt-0.5">{errorMsg}</div>
-                </div>
               )}
             </div>
           )}

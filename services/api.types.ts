@@ -1047,8 +1047,21 @@ export interface SphereAIMessage {
   content: string;
 }
 
+/** One cited source, rendered as a link chip under an answer. */
+export interface SphereAISource {
+  label: string;
+  url: string;
+  type: string;
+}
+
 export interface SphereAIStreamHandlers {
   onToken: (token: string) => void;
+  /** Progress line from the backend, e.g. while it searches the database. */
+  onStatus: (status: string) => void;
+  /** Final text when validation changed what was streamed. */
+  onReplace: (text: string) => void;
+  /** Pages backing the answer's citations, sent before done. */
+  onSources: (sources: SphereAISource[]) => void;
   onDone: () => void;
   onError: (error: string) => void;
 }

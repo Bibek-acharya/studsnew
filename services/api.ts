@@ -247,6 +247,7 @@ export type {
   ApiRequestOptions,
   SphereAIRole,
   SphereAIMessage,
+  SphereAISource,
   SphereAIStreamHandlers,
   SphereAIModelInfo,
   SphereAIModelsResponse,
@@ -614,6 +615,30 @@ export function streamSphereAIChat(
       const decoder = new TextDecoder();
       let buffer = "";
 
+      const dispatch = (parsed: unknown) => {
+        const event = parsed as {
+          token?: string;
+          status?: string;
+          replace?: string;
+          sources?: import("./api.types").SphereAISource[];
+          done?: boolean;
+          error?: string;
+        };
+        if (typeof event.token === "string" && event.token.length > 0) {
+          handlers.onToken(event.token);
+        } else if (typeof event.status === "string" && event.status.length > 0) {
+          handlers.onStatus(event.status);
+        } else if (typeof event.replace === "string" && event.replace.length > 0) {
+          handlers.onReplace(event.replace);
+        } else if (Array.isArray(event.sources)) {
+          handlers.onSources(event.sources);
+        } else if (event.done) {
+          handlers.onDone();
+        } else if (event.error) {
+          handlers.onError(event.error);
+        }
+      };
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -630,14 +655,7 @@ export function streamSphereAIChat(
               continue;
             }
             try {
-              const parsed = JSON.parse(data);
-              if (typeof parsed.token === "string" && parsed.token.length > 0) {
-                handlers.onToken(parsed.token);
-              } else if (parsed.done) {
-                handlers.onDone();
-              } else if (parsed.error) {
-                handlers.onError(parsed.error);
-              }
+              dispatch(JSON.parse(data));
             } catch {
               // ignore malformed chunk
             }
@@ -649,9 +667,7 @@ export function streamSphereAIChat(
       if (buffer.trim().startsWith("data:")) {
         const data = buffer.trim().slice(5).trim();
         try {
-          const parsed = JSON.parse(data);
-          if (parsed.done) handlers.onDone();
-          else if (parsed.error) handlers.onError(parsed.error);
+          dispatch(JSON.parse(data));
         } catch {
           // ignore
         }
@@ -665,6 +681,27 @@ export function streamSphereAIChat(
   })();
 
   return () => controller.abort();
+}
+
+export async function sendSphereAIFeedback(
+  message: string,
+  answer: string,
+  rating: "up" | "down",
+): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/ai/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      message,
+      answer,
+      rating,
+      session_id: getSphereAISessionId(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Sphere AI feedback could not be sent (${res.status})`);
+  }
 }
 
 export async function listSphereAIModels(): Promise<import("./api.types").SphereAIModelsResponse> {

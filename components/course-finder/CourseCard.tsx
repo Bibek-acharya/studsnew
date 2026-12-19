@@ -66,7 +66,7 @@ export default function CourseCard({
       <div className="mb-5 space-y-2.5">
         <CourseDetail icon={Building2} label="Affiliation" value={course.affiliation || "-"} />
         <CourseDetail icon={GraduationCap} label="Field" value={course.field || "-"} />
-        <CourseDetail icon={CreditCard} label="Est. Fee" value={course.estFee || "-"} highlight />
+        <CourseDetail icon={CreditCard} label="Est. Fee" value={course.estFee || "Fee not listed"} highlight />
       </div>
 
       <div className="mb-4 border-t border-dashed border-gray-300" />
