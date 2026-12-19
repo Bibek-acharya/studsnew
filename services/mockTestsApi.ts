@@ -369,6 +369,7 @@ function unwrapData(response: unknown): unknown {
 export interface MockTestProgress {
   taken: number;
   average_percent: number;
+  best_percent: number;
   last: {
     attempt_id: number;
     test_id: number;
@@ -380,7 +381,49 @@ export interface MockTestProgress {
   } | null;
 }
 
+/** One graded run in the student's history. */
+export interface MockTestHistoryItem {
+  attemptId: number;
+  testId: number;
+  title: string;
+  subject: string;
+  difficulty: string;
+  score: number;
+  total: number;
+  percent: number;
+  at: string;
+}
+
 export const mockTestsApi = {
+  /** Every graded run of the signed-in student, newest first. */
+  async getMyHistory(): Promise<MockTestHistoryItem[]> {
+    const raw = unwrapData(
+      await apiRequest<unknown>("/api/v1/user/mock-test-history"),
+    ) as { attempts?: Record<string, unknown>[] } | null;
+    return (raw?.attempts ?? []).map((a) => ({
+      attemptId: Number(a.attempt_id ?? 0),
+      testId: Number(a.test_id ?? 0),
+      title: String(a.title ?? "Mock test"),
+      subject: String(a.subject ?? ""),
+      difficulty: String(a.difficulty ?? ""),
+      score: Number(a.score ?? 0),
+      total: Number(a.total_questions ?? 0),
+      percent: Number(a.percent ?? 0),
+      at: String(a.at ?? ""),
+    }));
+  },
+
+  /** One of the student's own past attempts, for answer review. */
+  async getAttempt(
+    testId: number | string,
+    attemptId: number | string,
+  ): Promise<MockTestAttemptResult> {
+    const response = await apiRequest<unknown>(
+      `/api/v1/mock-tests/${testId}/attempts/${attemptId}`,
+    );
+    return normalizeMockTestAttemptResult(unwrapData(response));
+  },
+
   /** The signed-in student's own attempt count, average and latest run. */
   async getMyProgress(): Promise<MockTestProgress> {
     const raw = unwrapData(
@@ -389,6 +432,7 @@ export const mockTestsApi = {
     return {
       taken: Number(raw?.taken ?? 0),
       average_percent: Number(raw?.average_percent ?? 0),
+      best_percent: Number(raw?.best_percent ?? 0),
       last: raw?.last ?? null,
     };
   },

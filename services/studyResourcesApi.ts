@@ -705,6 +705,20 @@ export const studyResourcesApi = {
     return res?.data?.study_resources ?? [];
   },
 
+  /** The signed-in student's bookmarked resources of one type, newest save first. */
+  async listSavedResources(
+    type: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<StudyResource[]> {
+    const res = await apiRequest<{
+      data?: { study_resources?: StudyResource[] };
+    }>(
+      `/api/v1/study-resources/saved?type=${encodeURIComponent(type)}&limit=100`,
+      { signal: options.signal },
+    );
+    return res?.data?.study_resources ?? [];
+  },
+
   /** Correct the details of a submission still in review. */
   async editMyUpload(
     id: number,
