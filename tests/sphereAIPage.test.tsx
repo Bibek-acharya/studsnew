@@ -140,7 +140,9 @@ it("overwrites the streaming bubble when the backend sends a replace", async () 
 
   act(() => handlers.onReplace("KIST offers BIT [College: KIST College]"));
 
-  expect(container.textContent).toContain("KIST offers BIT [College: KIST College]");
+  // The citation marker is hidden from the text; the source shows as a chip.
+  expect(container.textContent).toContain("KIST offers BIT");
+  expect(container.textContent).not.toContain("[College:");
 
   act(() => handlers.onDone());
   await act(async () => {
@@ -169,9 +171,10 @@ it("renders cited sources as link chips under the answer", async () => {
   });
 
   const chip = Array.from(container.querySelectorAll("a")).find((a) =>
-    a.textContent?.includes("College: KIST College"),
+    a.textContent?.includes("KIST College"),
   );
   expect(chip).toBeDefined();
+  expect(chip!.textContent).not.toContain("College: ");
   expect(chip!.getAttribute("href")).toBe("/find-college/12");
 });
 

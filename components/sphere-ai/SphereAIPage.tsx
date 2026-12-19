@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import { chipLabel, cleanAnswer } from "./formatAnswer";
 import remarkGfm from "remark-gfm";
 import {
   streamSphereAIChat,
@@ -332,7 +333,7 @@ const SphereAIPage: React.FC = () => {
       prev.map((m, i) => (i === index ? { ...m, feedback: rating } : m)),
     );
     try {
-      await sendSphereAIFeedback(question, answer.text, rating);
+      await sendSphereAIFeedback(question, cleanAnswer(answer.text) || answer.text, rating);
     } catch {
       setMessages((prev) =>
         prev.map((m, i) =>
@@ -557,11 +558,11 @@ const SphereAIPage: React.FC = () => {
                     </div>
                     <div className="max-w-[90%] sm:max-w-[80%]">
                       <div
-                        className={`prose prose-sm prose-slate max-w-none rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-5 py-3.5 text-[15px] leading-relaxed text-slate-800 shadow-sm min-h-[3rem] ${!msg.text && msg.streaming ? "flex items-center" : ""}`}
+                        className={`prose prose-sm prose-slate max-w-none rounded-2xl rounded-bl-md border border-slate-200 bg-white px-5 py-4 text-[15px] leading-7 text-slate-800 shadow-sm min-h-[3rem] prose-p:my-2 prose-p:leading-7 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-strong:text-slate-900 prose-a:text-brand-blue prose-a:no-underline hover:prose-a:underline first:prose-p:mt-0 last:prose-p:mb-0 ${!msg.text && msg.streaming ? "flex items-center" : ""}`}
                       >
                         {msg.text ? (
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {msg.text}
+                            {cleanAnswer(msg.text) || msg.text}
                           </ReactMarkdown>
                         ) : msg.streaming ? (
                           <div className="flex flex-col gap-2">
@@ -595,10 +596,11 @@ const SphereAIPage: React.FC = () => {
                             <Link
                               key={`${source.type}:${source.label}`}
                               href={source.url}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[12px] font-medium text-slate-600 shadow-sm transition hover:border-brand-blue hover:text-brand-blue"
+                              title={source.label}
+                              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-medium text-slate-700 transition hover:border-brand-blue hover:bg-white hover:text-brand-blue"
                             >
-                              <i className="fa-solid fa-link text-[10px]"></i>
-                              {source.label}
+                              <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+                              <span className="truncate">{chipLabel(source.label)}</span>
                             </Link>
                           ))}
                         </div>
