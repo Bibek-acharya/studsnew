@@ -13,7 +13,7 @@ jest.mock("@/services/myPostsApi", () => ({
   ...jest.requireActual("@/services/myPostsApi"),
   myPostsApi: {
     listPosts: jest.fn(), createPost: jest.fn(), updatePost: jest.fn(), deletePost: jest.fn(),
-    toggleUpvote: jest.fn(), toggleSave: jest.fn(), listDrafts: jest.fn(), createDraft: jest.fn(),
+    toggleUpvote: jest.fn(), votePoll: jest.fn(), toggleSave: jest.fn(), listDrafts: jest.fn(), createDraft: jest.fn(),
     updateDraft: jest.fn(), deleteDraft: jest.fn(), publishDraft: jest.fn(), communities: jest.fn(),
     toggleJoin: jest.fn(), comments: jest.fn(), addComment: jest.fn(), deleteComment: jest.fn(), upload: jest.fn(),
   },
@@ -25,9 +25,9 @@ const api = myPostsApi as unknown as Record<string, jest.Mock>;
 const post = (over: Partial<MyPost> = {}): MyPost => ({
   id: 9, createdAt: new Date().toISOString(), communityId: 1, communityName: "General", postType: "Tip", tags: ["neb"],
   title: "Revise in a week", content: "Start early", imageUrl: "", videoUrl: "", upvotes: 2, comments: 1,
-  upvoted: false, saved: false, coinsAwarded: 0, ...over,
+  upvoted: false, saved: false, coinsAwarded: 0, isPoll: false, pollOptions: [], pollResults: {}, totalVotes: 0, votedOption: null, ...over,
 });
-const draft: Draft = { id: 4, updatedAt: new Date().toISOString(), communityId: 1, postType: "Question", title: "Half written", content: "", tags: [], imageUrl: "" };
+const draft: Draft = { id: 4, updatedAt: new Date().toISOString(), communityId: 1, postType: "Question", title: "Half written", content: "", tags: [], imageUrl: "", videoUrl: "", pollOptions: [] };
 const list = (posts: MyPost[], hasMore = false) => ({ posts, hasMore, totals: { posts: 7, upvotes: 31, comments: 12 } });
 
 let root: Root;
@@ -121,7 +121,7 @@ describe("MyPostsPage", () => {
     type("#composer-title", "  How do I revise?  ");
     type("#composer-tags", "NEB, #chem");
     await click("Publish");
-    expect(api.createPost).toHaveBeenCalledWith({ communityId: 1, postType: "Discussion", title: "How do I revise?", content: "", tags: ["neb", "chem"], imageUrl: "" });
+    expect(api.createPost).toHaveBeenCalledWith({ communityId: 1, postType: "Discussion", title: "How do I revise?", content: "", tags: ["neb", "chem"], imageUrl: "", videoUrl: "", pollOptions: [] });
     expect(text()).toContain("Posted to General · +5 coins");
     expect(document.querySelector("#composer-title")).toBeNull();
   });
@@ -332,5 +332,144 @@ describe("MyPostsPage", () => {
     expect(text()).toContain("You haven’t posted anything yet");
     await click("Drafts (0)");
     expect(text()).toContain("No drafts");
+  });
+});
+
+describe("MyPostsPage video and poll", () => {
+  const openComposer = async () => {
+    await render();
+    await click("Create a post");
+    type("#composer-title", "Which stream should I pick?");
+  };
+  const pickFile = async (accept: string, file: File) => {
+    const input = document.querySelector(`input[type="file"][accept="${accept}"]`) as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+  };
+
+  it("needs two filled options before a poll can be published, then sends them", async () => {
+    api.createPost.mockResolvedValue(post());
+    await openComposer();
+    await click("Add poll");
+    expect(button("Publish").disabled).toBe(true);
+    type('input[aria-label="Poll option 1"]', "Science");
+    expect(button("Publish").disabled).toBe(true);
+    type('input[aria-label="Poll option 2"]', " Management ");
+    expect(button("Publish").disabled).toBe(false);
+    await click("Publish");
+    expect(api.createPost).toHaveBeenCalledWith(expect.objectContaining({ pollOptions: ["Science", "Management"] }));
+  });
+
+  it("allows up to five options and never fewer than two", async () => {
+    await openComposer();
+    await click("Add poll");
+    for (let i = 0; i < 3; i++) await click("Add option");
+    expect(document.querySelectorAll('input[aria-label^="Poll option"]')).toHaveLength(5);
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Add option")).toBe(false);
+    await click("Remove option 5");
+    await click("Remove option 4");
+    await click("Remove option 3");
+    expect(document.querySelectorAll('input[aria-label^="Poll option"]')).toHaveLength(2);
+    expect(document.querySelector('button[aria-label="Remove option 2"]')).toBeNull();
+  });
+
+  it("removing the poll sends no options", async () => {
+    api.createPost.mockResolvedValue(post());
+    await openComposer();
+    await click("Add poll");
+    type('input[aria-label="Poll option 1"]', "A");
+    type('input[aria-label="Poll option 2"]', "B");
+    await click("Remove poll");
+    await click("Publish");
+    expect(api.createPost).toHaveBeenCalledWith(expect.objectContaining({ pollOptions: [] }));
+  });
+
+  it("uploads a chosen video once and publishes its URL", async () => {
+    api.upload.mockResolvedValue("/uploads/forum/clip.mp4");
+    api.createPost.mockRejectedValueOnce(new Error("nope")).mockResolvedValue(post());
+    URL.createObjectURL = jest.fn(() => "blob:v");
+    URL.revokeObjectURL = jest.fn();
+    await openComposer();
+    await pickFile("video/*", new File(["v"], "clip.mp4", { type: "video/mp4" }));
+    expect(document.querySelector("video")).not.toBeNull();
+    await click("Publish");
+    await click("Publish");
+    expect(api.upload).toHaveBeenCalledTimes(1);
+    expect(api.createPost).toHaveBeenLastCalledWith(expect.objectContaining({ videoUrl: "/uploads/forum/clip.mp4" }));
+  });
+
+  it("rejects an oversized video before uploading", async () => {
+    URL.createObjectURL = jest.fn(() => "blob:v");
+    await openComposer();
+    const big = new File(["v"], "big.mp4", { type: "video/mp4" });
+    Object.defineProperty(big, "size", { value: 51 * 1024 * 1024 });
+    await pickFile("video/*", big);
+    expect(text()).toContain("Video must be 50 MB or smaller");
+    expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("keeps the poll and video when saved as a draft", async () => {
+    api.createDraft.mockResolvedValue(draft);
+    await openComposer();
+    await click("Add poll");
+    type('input[aria-label="Poll option 1"]', "A");
+    type('input[aria-label="Poll option 2"]', "B");
+    await click("Save draft");
+    expect(api.createDraft).toHaveBeenCalledWith(expect.objectContaining({ pollOptions: ["A", "B"], videoUrl: "" }));
+  });
+
+  it("shows a poll on a post and records a vote", async () => {
+    const poll = post({ isPoll: true, pollOptions: ["Science", "Management"], pollResults: {}, totalVotes: 0 });
+    api.listPosts.mockResolvedValue(list([poll]));
+    api.votePoll.mockResolvedValue({ ...poll, pollResults: { 0: 3, 1: 1 }, totalVotes: 4, votedOption: 0 });
+    await render();
+    expect(text()).toContain("Science");
+    await click("Vote for Science");
+    expect(api.votePoll).toHaveBeenCalledWith(9, 0);
+    expect(text()).toContain("75%");
+    expect(text()).toContain("4 votes");
+  });
+
+  it("does not offer a poll or video while editing a published post", async () => {
+    await render();
+    await click("Edit post");
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Add poll")).toBe(false);
+    expect(document.querySelector('input[type="file"][accept="video/*"]')).toBeNull();
+  });
+});
+
+describe("MyPostsPage suggested communities", () => {
+  const many = (n: number) =>
+    [{ id: 1, name: "General", isGeneral: true, isMember: false, members: 100 }].concat(
+      Array.from({ length: n }, (_, i) => ({ id: 10 + i, name: `Community ${i + 1}`, isGeneral: false, isMember: false, members: i })),
+    );
+  const joinButtons = () => Array.from(document.querySelectorAll('button[aria-label^="Join "]'));
+
+  it("shows six at a time and loads six more on request", async () => {
+    api.communities.mockResolvedValue(many(14));
+    await render();
+    expect(joinButtons()).toHaveLength(6);
+    await click("Load more");
+    expect(joinButtons()).toHaveLength(12);
+    await click("Load more");
+    expect(joinButtons()).toHaveLength(14);
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Load more" && b.getAttribute("aria-label") === "Load more communities")).toBe(false);
+  });
+
+  it("offers no button when six or fewer are suggested", async () => {
+    api.communities.mockResolvedValue(many(6));
+    await render();
+    expect(joinButtons()).toHaveLength(6);
+    expect(document.querySelector('button[aria-label="Load more communities"]')).toBeNull();
+  });
+
+  it("keeps showing what was loaded after joining one", async () => {
+    api.communities.mockResolvedValue(many(14));
+    api.toggleJoin.mockResolvedValue({});
+    await render();
+    await click("Load more");
+    await click("Join Community 1");
+    expect(document.querySelector('button[aria-label="Load more communities"]')).not.toBeNull();
+    expect(joinButtons().length).toBeGreaterThanOrEqual(11);
   });
 });

@@ -17,12 +17,13 @@ interface Props {
   onEdit: () => void;
   onDelete: () => void;
   onTag: (tag: string) => void;
+  onVote: (optionIndex: number) => void;
   children?: React.ReactNode;
 }
 
 const action = "inline-flex h-[38px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors hover:bg-[#F1F2F8]";
 
-export default function PostCard({ post, name, image, commentsOpen, onToggleComments, onUpvote, onSave, onShare, onEdit, onDelete, onTag, children }: Props) {
+export default function PostCard({ post, name, image, commentsOpen, onToggleComments, onUpvote, onSave, onShare, onEdit, onDelete, onTag, onVote, children }: Props) {
   return (
     <article className={`${card} flex flex-col gap-3.5 px-5 pb-3.5 pt-[22px] sm:px-6`}>
       <div className="flex items-center gap-3">
@@ -56,6 +57,32 @@ export default function PostCard({ post, name, image, commentsOpen, onToggleComm
       {post.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={mediaUrl(post.imageUrl)} alt="" className="max-h-[420px] w-full rounded-xl bg-[#F6F7FB] object-contain" />
+      )}
+      {post.isPoll && post.pollOptions.length > 0 && (
+        <div role="group" aria-label="Poll" className="flex flex-col gap-2">
+          {post.pollOptions.map((option, i) => {
+            const voted = post.votedOption !== null;
+            const pct = post.totalVotes > 0 ? Math.round(((post.pollResults[i] ?? 0) / post.totalVotes) * 100) : 0;
+            const mine = post.votedOption === i;
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={voted}
+                aria-label={voted ? undefined : `Vote for ${option}`}
+                onClick={() => onVote(i)}
+                className={`relative overflow-hidden rounded-[10px] border px-3.5 py-2.5 text-left text-sm font-semibold ${mine ? "border-[#0000F0] bg-[#F3F4FF] text-[#0000F0]" : "border-[#E4E7F2] bg-white text-[#0B1035]"} ${voted ? "cursor-default" : "hover:bg-[#F6F7FB]"}`}
+              >
+                {voted && <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-[#E3E6FF]" style={{ width: `${pct}%` }} />}
+                <span className="relative flex items-center justify-between gap-3">
+                  <span className="break-words">{option}</span>
+                  {voted && <span>{pct}%</span>}
+                </span>
+              </button>
+            );
+          })}
+          <span className="text-xs font-medium text-[#5B6178]">{post.totalVotes} {post.totalVotes === 1 ? "vote" : "votes"}</span>
+        </div>
       )}
       {post.videoUrl && <video src={mediaUrl(post.videoUrl)} controls preload="metadata" className="max-h-[420px] w-full rounded-xl bg-black" />}
       <div className="flex flex-wrap items-center gap-1 border-t border-[#EEF0F6] pt-2.5">

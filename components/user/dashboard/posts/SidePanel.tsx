@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus, Users } from "lucide-react";
 import type { Community, PostTotals } from "@/services/myPostsApi";
 import Avatar from "./Avatar";
@@ -40,7 +41,10 @@ function Row({ community, joined, active, busy, onPick, onToggle }: { community:
   );
 }
 
+const SUGGESTED_PAGE = 6;
+
 export default function SidePanel({ name, image, totals, communities, activeCommunity, busyCommunity, onCompose, onPick, onToggleJoin }: Props) {
+  const [shown, setShown] = useState(SUGGESTED_PAGE);
   const joinable = communities.filter((c) => !c.isGeneral);
   const mine = joinable.filter((c) => c.isMember);
   const suggested = joinable.filter((c) => !c.isMember);
@@ -77,7 +81,12 @@ export default function SidePanel({ name, image, totals, communities, activeComm
       <section className={`${card} flex flex-col gap-1.5 p-[18px]`}>
         <h2 className="mb-1.5 text-base font-bold">Suggested communities</h2>
         {suggested.length === 0 && <span className="text-[13px] leading-normal text-[#5B6178]">You’ve joined every community.</span>}
-        {suggested.map((c) => row(c, false))}
+        {suggested.slice(0, shown).map((c) => row(c, false))}
+        {suggested.length > shown && (
+          <button type="button" aria-label="Load more communities" onClick={() => setShown((n) => n + SUGGESTED_PAGE)} className="mt-1 h-9 rounded-lg border border-[#E4E7F2] bg-white text-[13px] font-semibold text-[#0000F0] hover:bg-[#F6F7FB]">
+            Load more
+          </button>
+        )}
       </section>
       <section className={`${card} flex flex-col gap-2 p-[18px]`}>
         <h2 className="text-base font-bold">Posting guidelines</h2>

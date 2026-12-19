@@ -172,6 +172,20 @@ export default function MyPostsPage() {
     }
   };
 
+  const vote = async (post: MyPost, optionIndex: number) => {
+    const key = `vote:${post.id}`;
+    if (busyPosts.current.has(key)) return;
+    busyPosts.current.add(key);
+    try {
+      const res = await myPostsApi.votePoll(post.id, optionIndex);
+      patchPost(post.id, { pollResults: res.pollResults, totalVotes: res.totalVotes, votedOption: res.votedOption });
+    } catch {
+      notify("Your vote didn’t go through. Please try again.", "error");
+    } finally {
+      busyPosts.current.delete(key);
+    }
+  };
+
   const share = async (post: MyPost) => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/campus-forum/${post.id}`);
@@ -346,6 +360,7 @@ export default function MyPostsPage() {
                     onEdit={() => compose({ kind: "post", post })}
                     onDelete={() => setConfirm({ kind: "post", post })}
                     onTag={(t) => setQuery(t)}
+                    onVote={(i) => void vote(post, i)}
                   >
                     {openComments === post.id && (
                       <Comments

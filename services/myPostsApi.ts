@@ -22,6 +22,12 @@ export interface MyPost {
   upvoted: boolean;
   saved: boolean;
   coinsAwarded: number;
+  /** Poll posts: the choices, tallies per choice index, and the caller's vote. */
+  isPoll: boolean;
+  pollOptions: string[];
+  pollResults: Record<number, number>;
+  totalVotes: number;
+  votedOption: number | null;
 }
 
 export interface PostInput {
@@ -31,6 +37,9 @@ export interface PostInput {
   content: string;
   tags: string[];
   imageUrl: string;
+  videoUrl: string;
+  /** Two to five choices makes the post a poll; empty is a plain post. */
+  pollOptions: string[];
 }
 
 export interface Draft extends PostInput {
@@ -66,6 +75,18 @@ export interface PostComment {
 type Raw = Record<string, any>;
 type Envelope<T> = { data: T };
 
+/** A post's poll_options is a JSON string of strings (older rows: {text} objects). */
+function parsePollOptions(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((o) => (typeof o === "string" ? o : String((o as { text?: string })?.text ?? ""))).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 const toPost = (p: Raw): MyPost => ({
   id: p.id,
   createdAt: p.created_at ?? "",
@@ -82,6 +103,11 @@ const toPost = (p: Raw): MyPost => ({
   upvoted: Boolean(p.is_liked),
   saved: Boolean(p.is_saved),
   coinsAwarded: p.coins_awarded ?? 0,
+  isPoll: Boolean(p.is_poll),
+  pollOptions: parsePollOptions(p.poll_options),
+  pollResults: p.poll_results ?? {},
+  totalVotes: p.total_votes ?? 0,
+  votedOption: typeof p.voted_option === "number" ? p.voted_option : null,
 });
 
 const toDraft = (d: Raw): Draft => ({
@@ -93,6 +119,8 @@ const toDraft = (d: Raw): Draft => ({
   content: d.content ?? "",
   tags: d.tags ?? [],
   imageUrl: d.image_url ?? "",
+  videoUrl: d.video_url ?? "",
+  pollOptions: Array.isArray(d.poll_options) ? d.poll_options : [],
 });
 
 const toComment = (c: Raw): PostComment => ({
@@ -111,6 +139,8 @@ const wire = (input: PostInput) => ({
   content: input.content,
   tags: input.tags,
   image_url: input.imageUrl,
+  video_url: input.videoUrl,
+  poll_options: input.pollOptions,
 });
 
 const send = <T>(path: string, method: string, body?: unknown) =>
@@ -147,6 +177,8 @@ export const myPostsApi = {
     }).then(toPost),
   deletePost: (id: number) => send<unknown>(`/posts/${id}`, "DELETE"),
   toggleUpvote: (id: number) => send<Raw>(`/posts/${id}/like`, "POST").then(toPost),
+  votePoll: (id: number, optionIndex: number) =>
+    send<Raw>(`/posts/${id}/poll/vote`, "POST", { option_index: optionIndex }).then(toPost),
   toggleSave: (id: number) => send<Raw>(`/posts/${id}/save`, "POST").then(toPost),
 
   listDrafts: () => send<Raw>("/me/drafts", "GET").then((d) => ((d.drafts ?? []) as Raw[]).map(toDraft)),
@@ -180,7 +212,7 @@ export const myPostsApi = {
     form.append("files", file);
     const res = await apiRequest<Envelope<{ urls?: string[] }>>(`${BASE}/upload`, { method: "POST", body: form });
     const url = res.data?.urls?.[0];
-    if (!url) throw new Error("The image could not be uploaded");
+    if (!url) throw new Error("The file could not be uploaded");
     return url;
   },
 };

@@ -5,8 +5,8 @@ import { myPostsApi } from "../myPostsApi";
 
 const request = apiRequest as jest.Mock;
 const F = "/api/v1/forum";
-const input = { communityId: 3, postType: "Tip" as const, title: "A title", content: "Body", tags: ["neb"], imageUrl: "/uploads/forum/a.jpg" };
-const wire = { community_id: 3, post_type: "Tip", title: "A title", content: "Body", tags: ["neb"], image_url: "/uploads/forum/a.jpg" };
+const input = { communityId: 3, postType: "Tip" as const, title: "A title", content: "Body", tags: ["neb"], imageUrl: "/uploads/forum/a.jpg", videoUrl: "", pollOptions: [] as string[] };
+const wire = { community_id: 3, post_type: "Tip", title: "A title", content: "Body", tags: ["neb"], image_url: "/uploads/forum/a.jpg", video_url: "", poll_options: [] as string[] };
 const rawPost = {
   id: 9, created_at: "2026-12-17T10:00:00Z", community: { id: 3, name: "Science" }, community_id: 3, post_type: "Tip", tags: ["neb"],
   title: "A title", content: "Body", image_url: "/uploads/forum/a.jpg", video_url: "", upvotes: 2, comment_count: 1, is_liked: true, is_saved: false,
@@ -14,6 +14,7 @@ const rawPost = {
 const post = {
   id: 9, createdAt: "2026-12-17T10:00:00Z", communityId: 3, communityName: "Science", postType: "Tip", tags: ["neb"],
   title: "A title", content: "Body", imageUrl: "/uploads/forum/a.jpg", videoUrl: "", upvotes: 2, comments: 1, upvoted: true, saved: false, coinsAwarded: 0,
+  isPoll: false, pollOptions: [], pollResults: {}, totalVotes: 0, votedOption: null,
 };
 
 beforeEach(() => request.mockReset());
@@ -81,6 +82,28 @@ describe("myPostsApi", () => {
     request.mockResolvedValue({ data: { ...rawPost, coins_awarded: 5 } });
     expect((await myPostsApi.publishDraft(4)).coinsAwarded).toBe(5);
     expect(call()).toMatchObject({ path: `${F}/me/drafts/4/publish`, method: "POST" });
+  });
+
+  it("sends a video and poll choices and reads a poll back", async () => {
+    const withMedia = { ...input, videoUrl: "/uploads/forum/v.mp4", pollOptions: ["A", "B"] };
+    request.mockResolvedValue({ data: rawPost });
+    await myPostsApi.createPost(withMedia);
+    expect(call().body).toMatchObject({ video_url: "/uploads/forum/v.mp4", poll_options: ["A", "B"] });
+    request.mockReset();
+    request.mockResolvedValue({
+      data: { ...rawPost, is_poll: true, poll_options: '["A","B"]', poll_results: { 0: 2, 1: 1 }, total_votes: 3, voted_option: 1 },
+    });
+    expect(await myPostsApi.votePoll(9, 1)).toMatchObject({
+      isPoll: true, pollOptions: ["A", "B"], pollResults: { 0: 2, 1: 1 }, totalVotes: 3, votedOption: 1,
+    });
+    expect(call()).toEqual({ path: `${F}/posts/9/poll/vote`, method: "POST", body: { option_index: 1 } });
+  });
+
+  it("reads older poll rows stored as objects, and bad poll data as no poll", async () => {
+    request.mockResolvedValue({ data: { posts: [{ ...rawPost, is_poll: true, poll_options: '[{"text":"X","votes":0},{"text":"Y","votes":0}]' }, { ...rawPost, id: 10, poll_options: "not json" }], totals: {} } });
+    const res = await myPostsApi.listPosts({ q: "", sort: "newest", communityId: null, page: 1 });
+    expect(res.posts[0].pollOptions).toEqual(["X", "Y"]);
+    expect(res.posts[1].pollOptions).toEqual([]);
   });
 
   it("maps communities", async () => {
