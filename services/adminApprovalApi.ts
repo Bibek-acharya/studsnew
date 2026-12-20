@@ -40,7 +40,16 @@ export interface PendingResource {
   uploaded_by?: number;
   uploader_name?: string;
   uploaded_at?: string;
+  created_at?: string;
   approval_status?: string;
+  level?: string;
+  faculty?: string;
+  board?: string;
+  year?: string;
+  course?: string;
+  file_name?: string;
+  file_size?: number;
+  pages?: number;
 }
 
 /** The paged queue. */
@@ -72,7 +81,29 @@ async function unwrap<T>(request: Promise<unknown>): Promise<T> {
   return res as T;
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
 export const adminApprovalApi = {
+  /**
+   * The stored file, fetched with the admin token (a plain link cannot send it) and
+   * opened from a blob URL. The server marks anything a browser cannot render safely
+   * as an attachment, so non-PDF/image/video files download instead of opening.
+   */
+  async openFile(id: number): Promise<void> {
+    const res = await fetch(
+      `${API_BASE_URL}/api/v1/admin/study-resources/${encodeURIComponent(String(id))}/file`,
+      { headers: { Authorization: `Bearer ${superadminToken() ?? ""}` } },
+    );
+    if (!res.ok) throw new Error("Could not load the file.");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (window.open(url, "_blank", "noopener") === null) {
+      throw new Error("The browser blocked the new tab. Allow pop-ups and try again.");
+    }
+    // Long enough for the new tab to load it.
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+  },
+
   /** The queue, newest-first as the service returns it. */
   async listPending(page = 1, limit = 20): Promise<PendingQueuePage> {
     const qs = `?page=${Math.max(1, Math.trunc(page))}&limit=${Math.max(1, Math.trunc(limit))}`;

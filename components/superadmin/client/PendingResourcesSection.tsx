@@ -103,6 +103,15 @@ export default function PendingResourcesSection() {
     });
   }
 
+  async function viewFile(resource: PendingResource) {
+    setError(null);
+    try {
+      await adminApprovalApi.openFile(resource.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not open the file.");
+    }
+  }
+
   async function doApprove(resource: PendingResource) {
     setConfirming(null);
     try {
@@ -255,6 +264,27 @@ export default function PendingResourcesSection() {
                   </td>
                   <th scope="row" className="py-3 pr-3 font-medium text-gray-900">
                     {r.title}
+                    {r.description ? (
+                      <span className="mt-1 line-clamp-3 max-w-md text-xs font-normal text-gray-600">
+                        {r.description}
+                      </span>
+                    ) : null}
+                    {[r.level, r.faculty, r.subject, r.board, r.year]
+                      .filter(Boolean)
+                      .join(" · ") ? (
+                      <span className="block text-xs font-normal text-gray-500">
+                        {[r.level, r.faculty, r.subject, r.board, r.year]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    ) : null}
+                    {r.file_name ? (
+                      <span className="block text-xs font-normal text-gray-500">
+                        {r.file_name}
+                        {r.file_size ? ` · ${(r.file_size / 1024 / 1024).toFixed(1)} MB` : ""}
+                        {r.pages ? ` · ${r.pages} pages` : ""}
+                      </span>
+                    ) : null}
                     {r.uploader_name ? (
                       <span className="block text-xs font-normal text-gray-500">
                         by {r.uploader_name}
@@ -263,9 +293,9 @@ export default function PendingResourcesSection() {
                   </th>
                   <td className="py-3 pr-3 text-gray-700">{r.resource_type ?? "—"}</td>
                   <td className="py-3 pr-3 text-gray-600">
-                    {r.uploaded_at ? (
-                      <time dateTime={r.uploaded_at}>
-                        {new Date(r.uploaded_at).toLocaleDateString()}
+                    {r.uploaded_at || r.created_at ? (
+                      <time dateTime={r.uploaded_at ?? r.created_at}>
+                        {new Date((r.uploaded_at ?? r.created_at)!).toLocaleDateString()}
                       </time>
                     ) : (
                       "—"
@@ -280,6 +310,13 @@ export default function PendingResourcesSection() {
                   </td>
                   <td className="py-3">
                     <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void viewFile(r)}
+                        className="rounded border border-blue-700 px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-50"
+                      >
+                        View file
+                      </button>
                       <button
                         type="button"
                         onClick={() => setConfirming(r)}
@@ -374,7 +411,7 @@ function ConfirmDialog({
           Approve and publish &quot;{resource.title}&quot;?
         </h3>
         <p className="mt-2 text-sm text-gray-700">
-          The uploader gets {AWARD_LABEL} and it appears in the public catalogue.
+          Open the file first if you have not read it. The uploader gets {AWARD_LABEL} and it appears in the public catalogue.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button
