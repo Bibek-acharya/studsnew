@@ -173,7 +173,7 @@ export default function ResourceCollectionPage({ kind }: { kind: StudyKind }) {
             <p className="max-w-md text-[15px] text-[#5B6178]">
               Tap <strong>Save</strong> on anything below, or the bookmark icon on the {cfg.label} page, and it will appear here.
             </p>
-            <div className="flex gap-3">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <button type="button" onClick={() => setDialog({ editing: null })} className={btnPrimary}>
                 {upload.button}
               </button>
