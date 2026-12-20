@@ -51,7 +51,7 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/write-review", changeFrequency: "monthly", priority: 0.5 },
 ]
 
-const ADMISSION_LEVELS = ["+2", "bachelor", "master", "a-level", "ctevt"]
+const ADMISSION_LEVELS = ["high-school", "diploma", "bachelor", "master", "a-level"]
 
 const FETCH_TIMEOUT_MS = 5000
 

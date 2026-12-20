@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { admissionService } from "@/services/admission.api";
 import AdmissionLevelClient, {
   type AdmissionInitialData,
@@ -8,14 +8,18 @@ import { DEFAULT_ADMISSION_FILTERS } from "./types";
 export const revalidate = 300;
 
 // Real admission levels exposed publicly (mirrors the sitemap's admission level routes).
-const ADMISSION_LEVELS = ["+2", "bachelor", "master", "a-level", "ctevt"];
+const ADMISSION_LEVELS = ["high-school", "diploma", "bachelor", "master", "a-level"];
+// Old aliases redirect to the canonical level so each level has one URL.
+const LEVEL_ALIASES: Record<string, string> = { "+2": "high-school", ctevt: "diploma" };
 
 export default async function AdmissionsLevelPage({
   params,
 }: {
   params: Promise<{ level: string }>;
 }) {
-  const { level } = await params;
+  const { level: rawLevel } = await params;
+  const level = decodeURIComponent(rawLevel);
+  if (LEVEL_ALIASES[level]) permanentRedirect(`/admissions/${LEVEL_ALIASES[level]}`);
   if (!ADMISSION_LEVELS.includes(level)) {
     notFound();
   }
