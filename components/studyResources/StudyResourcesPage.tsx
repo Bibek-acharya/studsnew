@@ -1162,6 +1162,15 @@ export default function StudyResourcesPage({
             });
           }}
           onPrimaryAction={() => handleDownload(viewerTarget)}
+          onUpload={
+            uploadKind
+              ? () => {
+                  setViewerTarget(null);
+                  if (user) setUpload({ editing: null });
+                  else router.push("/login");
+                }
+              : undefined
+          }
           onSignIn={() => {
             setModalResource({ resource: viewerTarget, action: "download" });
             setViewerTarget(null);

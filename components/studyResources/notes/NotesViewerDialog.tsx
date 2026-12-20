@@ -17,6 +17,7 @@ import {
   Lock,
   Share2,
   Star,
+  UploadCloud,
   X,
 } from "lucide-react";
 import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
@@ -50,6 +51,7 @@ export default function NotesViewerDialog({
   onToggleBookmark,
   onPrimaryAction,
   onSignIn,
+  onUpload,
   onOpenReviews,
   onClose,
 }: {
@@ -61,6 +63,8 @@ export default function NotesViewerDialog({
   onToggleBookmark: () => void;
   onPrimaryAction: () => void;
   onSignIn: () => void;
+  /** Opens the upload form; absent where this collection takes no uploads. */
+  onUpload?: () => void;
   onOpenReviews: () => void;
   onClose: () => void;
 }) {
@@ -295,9 +299,68 @@ export default function NotesViewerDialog({
             </div>
           )}
           {gated && preview.state === "ready" && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-0 m-0 bg-gradient-to-t from-white to-transparent px-5 pb-4 pt-10 text-center text-sm font-semibold text-[#0B1035]">
-              You&apos;re reading a sample. Unlock to read and download the whole document.
-            </p>
+            <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-[#EEF0F6] via-[#EEF0F6]/90 to-transparent px-5 pb-5 pt-24">
+              <div className="flex w-full max-w-[676px] flex-col items-center gap-3.5 rounded-2xl bg-[#0000FF] px-6 py-6 text-center text-white shadow-[0_20px_50px_rgba(0,0,255,0.35)]">
+                <span className="flex items-center gap-2.5 text-2xl font-bold">
+                  <Lock size={22} aria-hidden="true" />
+                  This is a preview
+                </span>
+                <p className="m-0 text-base">
+                  Unlock the whole document
+                  {totalPages ? (
+                    <>
+                      {" "}and read <strong>all {totalPages} pages</strong>
+                    </>
+                  ) : null}
+                  .
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  {onUpload && (
+                    <button
+                      type="button"
+                      onClick={onUpload}
+                      className="flex h-[66px] items-center gap-3 rounded-full border-0 bg-white px-7 text-left text-[#0000FF]"
+                    >
+                      <UploadCloud size={22} aria-hidden="true" />
+                      <span className="flex flex-col leading-tight">
+                        <span className="text-xl font-bold">Upload</span>
+                        <span className="text-[13px]">Share your documents to unlock</span>
+                      </span>
+                    </button>
+                  )}
+                  <a
+                    href="/coins"
+                    className="flex h-[66px] items-center gap-3 rounded-full border border-white/70 bg-transparent px-7 text-left text-white no-underline"
+                  >
+                    <Coins size={22} aria-hidden="true" />
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-xl font-bold">Earn coins</span>
+                      <span className="text-[13px]">How to earn coins?</span>
+                    </span>
+                  </a>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <div className="rounded-full bg-white p-1">
+                    <ResourceAccessDialog
+                      access={access ?? UNGATED_ACCESS}
+                      resource={resource}
+                      resourceType="study_resource"
+                      signInHref="/login"
+                      enabled={access !== null}
+                      busy={busy}
+                      onSignIn={onSignIn}
+                      onUnlocked={onPrimaryAction}
+                      onPlainAction={onPrimaryAction}
+                    />
+                  </div>
+                  {!signedIn ? (
+                    <span className="text-sm text-white/85">Sign in to unlock with your coins</span>
+                  ) : coins !== null ? (
+                    <span className="text-sm text-white/85">You have {coins} coins</span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>
