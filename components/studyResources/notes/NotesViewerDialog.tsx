@@ -6,7 +6,8 @@
  * share and "Report Document". Only the first few pages are ever served; the
  * rest stays behind the same download gate as before.
  */
-import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import React, { useEffect, useState } from "react";
 import {
   Bookmark,
   ChevronDown,
@@ -30,6 +31,7 @@ import {
 import { isPreviewableResource } from "../ResourcePreviewButton";
 import { UNGATED_ACCESS } from "../ResourceCard";
 import { facultyVisual } from "../cardVisuals";
+const PdfPage = dynamic(() => import("./PdfPage"), { ssr: false });
 import ReportDialog from "./ReportDialog";
 
 const ZMIN = 60;
@@ -39,7 +41,7 @@ const SAMPLE_PAGES = 3;
 
 type Preview =
   | { state: "loading" }
-  | { state: "ready"; url: string }
+  | { state: "ready"; blob: Blob }
   | { state: "none"; message: string };
 
 export default function NotesViewerDialog({
@@ -81,10 +83,11 @@ export default function NotesViewerDialog({
   const [report, setReport] = useState(false);
   const [coins, setCoins] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
-  const urlRef = useRef<string | null>(null);
 
   const totalPages = resource.pages && resource.pages > 0 ? resource.pages : null;
-  const samplePages = Math.min(SAMPLE_PAGES, Math.max(1, (totalPages ?? SAMPLE_PAGES) - 1));
+  const [renderedPages, setRenderedPages] = useState<number | null>(null);
+  const samplePages =
+    renderedPages ?? Math.min(SAMPLE_PAGES, Math.max(1, (totalPages ?? SAMPLE_PAGES) - 1));
   const gated = access !== null && access.state !== "unlocked";
 
   useEffect(() => {
@@ -94,8 +97,9 @@ export default function NotesViewerDialog({
       .then((outcome) => {
         if (controller.signal.aborted) return;
         if (outcome.status === "ok") {
-          urlRef.current = outcome.blobUrl;
-          setPreview({ state: "ready", url: outcome.blobUrl });
+          // The bytes go straight to pdf.js; the page's CSP forbids fetching blob: URLs.
+          URL.revokeObjectURL(outcome.blobUrl);
+          setPreview({ state: "ready", blob: outcome.blob });
         } else {
           setPreview({ state: "none", message: outcome.message });
         }
@@ -106,8 +110,6 @@ export default function NotesViewerDialog({
       });
     return () => {
       controller.abort();
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
     };
   }, [resource.id, previewable]);
 
@@ -148,7 +150,6 @@ export default function NotesViewerDialog({
   const iconBtn =
     "flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E7F2] bg-white text-lg text-[#0B1035] hover:bg-[#EEF0F8] disabled:opacity-40";
   const fileType = (resource.file_name?.split(".").pop() ?? "").toUpperCase();
-  const frag = `#page=${page}&zoom=${zoom}&toolbar=0&navpanes=0`;
 
   return (
     <div className="fixed inset-0 z-[180] flex items-center justify-center bg-[#0B1035]/55 p-3 sm:p-6">
@@ -280,11 +281,14 @@ export default function NotesViewerDialog({
 
         <div className="relative flex min-h-0 flex-1 bg-[#EEF0F6]">
           {preview.state === "ready" && (
-            <iframe
-              key={frag}
-              src={`${preview.url}${frag}`}
-              title={`First pages of ${resource.title}`}
-              className="h-full w-full flex-1 border-0"
+            <PdfPage
+              blob={preview.blob}
+              page={page}
+              zoom={zoom}
+              onLoaded={setRenderedPages}
+              onError={() =>
+                setPreview({ state: "none", message: "Could not display the preview." })
+              }
             />
           )}
           {preview.state === "loading" && (

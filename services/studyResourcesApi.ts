@@ -370,7 +370,7 @@ export const STUDY_RESOURCE_PREVIEW_UNAVAILABLE_CODE = "PREVIEW_UNAVAILABLE";
  * reason: a refusal the UI must speak is not an exception.
  */
 export type StudyResourcePreviewOutcome =
-  | { status: "ok"; blobUrl: string }
+  | { status: "ok"; blobUrl: string; blob: Blob }
   | { status: "unavailable"; message: string }
   | { status: "error"; message: string };
 
@@ -393,7 +393,7 @@ export async function fetchStudyResourcePreview(
 
   if (response.ok) {
     const blob = await response.blob();
-    return { status: "ok", blobUrl: URL.createObjectURL(blob) };
+    return { status: "ok", blobUrl: URL.createObjectURL(blob), blob };
   }
 
   let code: string | undefined;
