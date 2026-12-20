@@ -150,7 +150,7 @@ describe("useNotifications", () => {
     });
     expect(listCalls).toBe(listCallsAfterMount);
 
-    delete (document as Record<string, unknown>).visibilityState;
+    delete (document as unknown as Record<string, unknown>).visibilityState;
   });
 
   test("markRead PUTs :id/read, marks the item, and decrements the badge", async () => {

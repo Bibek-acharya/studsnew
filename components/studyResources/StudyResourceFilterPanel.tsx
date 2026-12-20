@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import FilterAccordion from "./FilterAccordion";
 import CourseCombobox from "./CourseCombobox";
 import FacetGroups from "./FacetGroups";
@@ -76,6 +76,8 @@ interface StudyResourceFilterPanelProps {
   onMinRatingChange?: (value: number) => void;
   /** How many filters are active, for the badge beside the title. */
   activeCount?: number;
+  /** Removable applied filters, shown in the header popover when present. */
+  chips?: { id: string; label: string; remove: () => void }[];
 }
 
 /**
@@ -111,7 +113,9 @@ export default function StudyResourceFilterPanel({
   minRating,
   onMinRatingChange,
   activeCount = 0,
+  chips = [],
 }: StudyResourceFilterPanelProps) {
+  const [chipsOpen, setChipsOpen] = useState(false);
   // Both, or neither: a checkbox with no handler would be a control that lies.
   const showAffordable =
     affordableAvailable && typeof onAffordableChange === "function";
@@ -147,13 +151,63 @@ export default function StudyResourceFilterPanel({
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={onReset}
-            className="min-h-10 border-0 bg-transparent px-1 text-[13px] font-semibold text-[#2433F5] transition-colors hover:text-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-          >
-            Reset
-          </button>
+          {chips.length > 0 ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setChipsOpen((v) => !v)}
+                aria-expanded={chipsOpen}
+                aria-haspopup="true"
+                aria-controls="applied-filters"
+                className="inline-flex min-h-9 items-center gap-1.5 border-0 bg-transparent px-0.5 text-[15px] font-semibold text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+              >
+                {chips.length} applied
+                <ChevronDown size={16} className={chipsOpen ? "rotate-180" : ""} aria-hidden="true" />
+              </button>
+              {chipsOpen && (
+                <div
+                  id="applied-filters"
+                  role="group"
+                  aria-label="Applied filters"
+                  className="absolute right-0 top-[calc(100%+8px)] z-[12] flex min-w-[244px] max-w-[300px] flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-3.5 shadow-[0_18px_44px_rgba(11,16,53,0.18)]"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    {chips.map((chip) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-label={`Remove filter ${chip.label}`}
+                        onClick={chip.remove}
+                        className="inline-flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-full border-0 bg-[#ECEEFF] px-3.5 text-[15px] font-medium text-[#2433F5]"
+                      >
+                        {chip.label}
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="h-px bg-[#E8EAF2]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChipsOpen(false);
+                      onReset();
+                    }}
+                    className="min-h-9 self-start border-0 bg-transparent px-0.5 text-base font-semibold text-[#DC2626]"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onReset}
+              className="min-h-10 border-0 bg-transparent px-1 text-[13px] font-semibold text-[#2433F5] transition-colors hover:text-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 

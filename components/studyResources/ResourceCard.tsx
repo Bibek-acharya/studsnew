@@ -36,6 +36,7 @@ import {
   Eye,
   FileText,
   PlayCircle,
+  ThumbsUp,
 } from "lucide-react";
 import CoinBadge from "@/components/coins/CoinBadge";
 import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
@@ -79,6 +80,8 @@ export interface ResourceCardProps {
   /** Document variant: bookmark state and toggle; omit to hide the button. */
   bookmarked?: boolean;
   onToggleBookmark?: () => void;
+  /** Notes only: opens the in-page viewer. Present, it swaps in the notes card. */
+  onOpen?: () => void;
 }
 
 function typeLabel(value: string): string {
@@ -331,7 +334,10 @@ function CardBody({
 
       <h3 className="m-0 line-clamp-2 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
         {detailHref ? (
-          <Link href={detailHref} className="hover:underline focus-visible:underline">
+          <Link
+            href={detailHref}
+            className="hover:underline focus-visible:underline"
+          >
             {resource.title}
           </Link>
         ) : (
@@ -445,6 +451,178 @@ function CardBody({
   );
 }
 
+/**
+ * The Study Notes card: the whole tile opens the viewer, the rating pill opens
+ * the reviews, and the primary action (unlock / download) lives in the viewer.
+ */
+function NotesResourceCard({
+  resource,
+  onOpen,
+  onOpenReviews,
+  bookmarked,
+  onToggleBookmark,
+}: ResourceCardProps & { onOpen: () => void }) {
+  const visual = facultyVisual(resource.faculty);
+  const Icon = visual.icon;
+  const uploader = resource.uploader || "StudSphere";
+  const count = resource.reviews ?? 0;
+  const rated = count > 0 && (resource.rating ?? 0) > 0;
+  const date = shortDate(resource.created_at) || resource.year;
+  const fileType = (resource.file_name?.split(".").pop() ?? "").toUpperCase();
+  const size = resource.pages
+    ? `${resource.pages} pages`
+    : formatFileSize(resource.file_size);
+  const kind = kindOf(resource.resource_type);
+  const isPast = kind === "past";
+  const isModel = kind === "model";
+  const isSyllabus = kind === "syllabus";
+  const isVideo = isVideoStudyResourceType(resource.resource_type);
+  const level = resource.level || resource.subject || "Notes";
+  return (
+    <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
+      <div
+        className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[10px] text-white"
+        style={{
+          background: `linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%),${visual.fg}`,
+        }}
+      >
+        {isVideo ? (
+          <span
+            className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white shadow-[0_8px_20px_rgba(11,16,53,0.25)]"
+            style={{ color: visual.fg }}
+          >
+            <PlayCircle size={28} aria-hidden="true" />
+          </span>
+        ) : (
+          <Icon size={46} strokeWidth={1.5} aria-hidden="true" />
+        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`${isVideo ? "Play" : "Open"} ${resource.title}`}
+          className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
+        />
+        {isVideo && (
+          <span className="absolute bottom-2.5 right-2.5 rounded-md bg-[#0B1035]/85 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
+            {formatDuration(resource.duration_seconds)}
+          </span>
+        )}
+        {onOpenReviews && (
+          <button
+            type="button"
+            onClick={onOpenReviews}
+            aria-label="Ratings and reviews"
+            className="absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full border-0 bg-white/95 px-[11px] text-xs font-semibold shadow-[0_2px_6px_rgba(11,16,53,0.12)] hover:bg-white"
+          >
+            <ThumbsUp
+              size={14}
+              aria-hidden="true"
+              fill={rated ? "#16A34A" : "#B6BBCC"}
+              stroke="none"
+            />
+            <span className={rated ? "text-[#0B1035]" : "text-[#8A90A6]"}>
+              {rated
+                ? `${Math.round(((resource.rating ?? 0) / 5) * 100)}%`
+                : "None"}
+            </span>
+            {rated && (
+              <span className="font-medium text-[#8A90A6]">({count})</span>
+            )}
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span
+            className="truncate text-xs font-bold uppercase tracking-[0.06em]"
+            style={{ color: visual.fg }}
+          >
+            {level}
+          </span>
+          <span className="text-xs text-[#5B6178]">{resource.faculty}</span>
+        </div>
+        {onToggleBookmark && (
+          <button
+            type="button"
+            onClick={onToggleBookmark}
+            aria-pressed={Boolean(bookmarked)}
+            aria-label="Save"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent hover:bg-[#EEF0F8]"
+            style={{ color: bookmarked ? "#2433F5" : "#5B6178" }}
+          >
+            <Bookmark
+              size={18}
+              aria-hidden="true"
+              fill={bookmarked ? "currentColor" : "none"}
+            />
+          </button>
+        )}
+      </div>
+
+      <h3 className="m-0">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="line-clamp-2 min-h-[43px] w-full cursor-pointer border-0 bg-transparent p-0 text-left text-base font-semibold leading-[1.35] text-[#0B1035]"
+        >
+          {resource.title}
+        </button>
+      </h3>
+
+      {isVideo && (
+        <span className="text-[13px] text-[#5B6178]">
+          {formatCount(resource.views ?? 0)} views{date ? ` · ${date}` : ""}
+        </span>
+      )}
+      {!isSyllabus && !isVideo && (
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
+          {isModel ? (
+            <>
+              <MetaItem icon={FileText}>{size}</MetaItem>
+              {resource.exam_minutes ? (
+                <MetaItem icon={Clock}>{resource.exam_minutes} min</MetaItem>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {date && (
+                <MetaItem icon={Calendar}>
+                  {isPast ? `Uploaded ${date}` : date}
+                </MetaItem>
+              )}
+              <MetaItem icon={FileText}>
+                {[size, isPast ? resource.language : fileType]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </MetaItem>
+            </>
+          )}
+        </div>
+      )}
+
+      {!isSyllabus && (
+        <>
+          <div className="h-px bg-[#E4E7F2]" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
+              {initialsOf(uploader)}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[11px] text-[#5B6178]">
+                {isVideo ? "Teacher" : "Uploaded by"}
+              </span>
+              <span className="truncate text-[13px] font-semibold text-[#0B1035]">
+                {uploader}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+
 /** The document catalogue tile: an `<article>` with its actions in the footer. */
 function DocumentResourceCard(props: ResourceCardProps) {
   return (
@@ -515,6 +693,9 @@ function VideoResourceCard({
  */
 export default function ResourceCard(props: ResourceCardProps) {
   if (props.resource.is_published === false) return null;
+  if (props.onOpen && props.variant === "document") {
+    return <NotesResourceCard {...props} onOpen={props.onOpen} />;
+  }
   return props.variant === "video" ? (
     <VideoResourceCard {...props} />
   ) : (
@@ -528,7 +709,7 @@ export default function ResourceCard(props: ResourceCardProps) {
  * it and no request is made, which is what makes the feature inert while the
  * gate is off.
  */
-const UNGATED_ACCESS: ResolvedResourceAccess = {
+export const UNGATED_ACCESS: ResolvedResourceAccess = {
   state: "price-unknown",
   price: null,
   balance: null,

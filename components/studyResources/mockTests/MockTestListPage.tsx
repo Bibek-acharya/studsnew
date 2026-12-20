@@ -11,15 +11,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
-  Calendar,
   ClipboardList,
   Clock3,
   Loader2,
-  LockKeyhole,
   Search,
   SlidersHorizontal,
   Timer,
-  Users,
 } from "lucide-react";
 import { stripHtml } from "@/services/api";
 import {
@@ -47,9 +44,8 @@ import { requireStudyResourceCategory } from "../studyResourceCategories";
 const PAGE_SIZE = 12;
 
 const SORT_OPTIONS: { value: MockTestSort; label: string }[] = [
-  { value: "newest", label: "Newest" },
   { value: "popular", label: "Most popular" },
-  { value: "rating", label: "Highest rated" },
+  { value: "newest", label: "Newest" },
   { value: "shortest", label: "Shortest first" },
 ];
 const category = requireStudyResourceCategory("mock-test");
@@ -81,12 +77,6 @@ interface MockTestListPageProps {
   initialPage?: MockTestListPage;
 }
 
-function durationLabel(minutes: number | null): string {
-  const value = Number(minutes);
-  if (!Number.isFinite(value) || value <= 0) return "Self-paced";
-  return `${value} min`;
-}
-
 function TestCard({
   test,
   onOpenReviews,
@@ -96,72 +86,59 @@ function TestCard({
 }) {
   return (
     <article className="flex h-full min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
+      <div className="flex h-[88px] items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
+        <ClipboardList className="h-9 w-9" aria-hidden="true" />
+      </div>
+
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
-          <ClipboardList className="h-5 w-5" aria-hidden="true" />
-        </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-xs font-bold uppercase tracking-[0.06em] text-[#2433F5]">
-            {test.course || "General"}
+            {test.level || test.course || "General"}
           </span>
-          <span className="text-xs text-[#5B6178]">Mock test</span>
+          <span className="truncate text-xs text-[#5B6178]">
+            {test.faculty || "Mock test"}
+          </span>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F6F7FB] px-2.5 py-1 text-xs font-semibold text-[#2E3450]">
-          <Clock3 className="h-3 w-3" aria-hidden="true" />
-          {durationLabel(test.duration_minutes)}
-        </span>
+        {test.difficulty && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F6F7FB] px-2.5 py-1 text-xs font-semibold text-[#2E3450]">
+            {test.difficulty}
+          </span>
+        )}
       </div>
 
       <h3 className="m-0 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
-        {test.title}
+        <Link
+          href={`/study-resources/mock-test/${test.id}`}
+          className="text-inherit no-underline hover:text-[#2433F5]"
+        >
+          {test.title}
+        </Link>
       </h3>
-      <p className="m-0 line-clamp-2 text-[13px] leading-normal text-[#5B6178]">
-        {stripHtml(test.description) || "No description provided."}
-      </p>
 
-      <dl className="m-0 grid grid-cols-3 gap-2 rounded-[10px] bg-[#F6F7FB] px-3.5 py-3">
-        <div className="flex flex-col items-start">
-          <dd className="m-0 order-1 text-xl font-bold leading-tight text-[#0B1035]">
-            {test.question_count}
-          </dd>
-          <dt className="order-2 text-xs text-[#5B6178]">Questions</dt>
-        </div>
-        <div className="flex flex-col items-start">
-          <dd className="m-0 order-1 text-xl font-bold leading-tight text-[#0B1035]">
-            {test.duration_minutes && test.duration_minutes > 0
-              ? test.duration_minutes
-              : "—"}
-          </dd>
-          <dt className="order-2 text-xs text-[#5B6178]">Minutes</dt>
-        </div>
-        <div className="flex flex-col items-start">
-          <dd className="m-0 order-1 text-xl font-bold leading-tight text-[#0B1035]">
-            {test.total_marks}
-          </dd>
-          <dt className="order-2 text-xs text-[#5B6178]">Marks</dt>
-        </div>
-      </dl>
+      <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
+        <span className="inline-flex items-center gap-1.5">
+          <ClipboardList size={13} aria-hidden="true" />
+          {test.question_count} questions
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Clock3 size={13} aria-hidden="true" />
+          {test.duration_minutes && test.duration_minutes > 0
+            ? `${test.duration_minutes} min`
+            : "Untimed"}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <BarChart3 size={13} aria-hidden="true" />
+          {test.total_marks} marks
+        </span>
+      </div>
 
-      {(test.year || test.course) && (
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
-          {test.course && (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Users size={13} aria-hidden="true" />
-              <span className="sr-only">Course:</span>
-              <span className="truncate">{test.course}</span>
-            </span>
-          )}
-          {test.year && (
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar size={13} aria-hidden="true" />
-              <span className="sr-only">Year:</span>
-              {test.year}
-            </span>
-          )}
-        </div>
-      )}
-
-      <div className="mt-auto h-px bg-[#E4E7F2]" />
+      <Link
+        href={`/study-resources/mock-test/${test.id}`}
+        className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+      >
+        Start test
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
       <button
         type="button"
         onClick={onOpenReviews}
@@ -170,7 +147,7 @@ function TestCard({
             ? `Rated ${test.rating.toFixed(1)} out of 5 from ${test.reviews} ratings. Open ratings and reviews`
             : "Rate this test"
         }
-        className="inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent px-0 text-xs font-semibold text-[#0B1035] hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
+        className="inline-flex min-h-8 items-center gap-1 self-center border-0 bg-transparent px-0 text-xs font-semibold text-[#0B1035] hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
       >
         {test.reviews > 0 ? (
           <>
@@ -182,19 +159,6 @@ function TestCard({
           <span className="text-[#2433F5]">Rate this</span>
         )}
       </button>
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6178]">
-          <LockKeyhole size={12} aria-hidden="true" />
-          Sign in to submit
-        </span>
-        <Link
-          href={`/study-resources/mock-test/${test.id}`}
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#2433F5] px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-        >
-          Open test
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
     </article>
   );
 }
@@ -460,7 +424,7 @@ export default function MockTestListPage({
               href="/study-resources"
               className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5]"
             >
-              All study resources
+              Study Resources
             </Link>
             <span aria-hidden="true">/</span>
             <span className="font-medium text-[#0B1035]">{category.label}</span>
@@ -472,9 +436,8 @@ export default function MockTestListPage({
                 {category.label}
               </h1>
               <p className="m-0 max-w-2xl text-base leading-normal text-[#5B6178]">
-                {category.description} Browse freely — sign in when you are
-                ready to submit and get your score with a per-question
-                breakdown.
+                Simulate exam conditions, check your score, and know what to
+                improve next.
               </p>
             </div>
 
@@ -493,7 +456,7 @@ export default function MockTestListPage({
               />
               <input
                 type="search"
-                placeholder="Search tests by title or course..."
+                placeholder="Search mock tests by subject"
                 aria-label="Search mock tests"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -611,7 +574,7 @@ export default function MockTestListPage({
             >
               <div className="flex min-w-[260px] flex-[1_1_360px] flex-col gap-2">
                 <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">
-                  MOST ATTEMPTED
+                  FEATURED TEST
                 </span>
                 <h2 className="m-0 text-2xl font-bold leading-[1.2]">
                   {featured.title}
@@ -668,11 +631,10 @@ export default function MockTestListPage({
                 <ClipboardList className="h-6 w-6" aria-hidden="true" />
               </div>
               <p className="mt-4 text-sm font-semibold text-[#0B1035]">
-                No mock tests available yet
+                No mock tests match these filters
               </p>
               <p className="mt-1 text-sm text-[#5B6178]">
-                New practice sets are added regularly. Check back soon or try
-                another filter.
+                Try removing a filter or searching for a different subject.
               </p>
             </div>
           ) : (

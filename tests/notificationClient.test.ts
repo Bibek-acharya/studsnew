@@ -102,7 +102,7 @@ describe("notificationClient", () => {
       title: "Maintenance",
       body: "Downtime tonight",
       link: "/news",
-      audience: ["user", "provider"] as const,
+      audience: ["user", "provider"] as ("user" | "provider")[],
       priority: "critical" as const,
     };
     await notificationClient.createBroadcast(payload);

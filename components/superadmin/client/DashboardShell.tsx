@@ -147,6 +147,7 @@ const SuperadminJobDirectorySection = lazy(() => import("./SuperadminJobDirector
 const SuperadminCreateJobSection = lazy(() => import("./SuperadminCreateJobSection"));
 const SuperadminJobApplicantsSection = lazy(() => import("./SuperadminJobApplicantsSection"));
 const StudyResourcesSection = lazy(() => import("./StudyResourcesSection"));
+const PendingResourcesSection = lazy(() => import("./PendingResourcesSection"));
 const MockTestsSection = lazy(() => import("./MockTestsSection"));
 const SuperadminMediaPressSection = lazy(
   () => import("./SuperadminMediaPressSection"),
@@ -235,6 +236,7 @@ type SectionType =
   | "superadmin-media-press"
   | "superadmin-downloads"
   | "study-resources"
+  | "review-queue"
   | "mock-tests";
 
 interface NavChild {
@@ -427,6 +429,7 @@ const navItems: NavItemData[] = [
     section: "study-resources",
     children: [
       { section: "study-resources", label: "Documents & Videos" },
+      { section: "review-queue", label: "Review Queue" },
       { section: "mock-tests", label: "Mock Tests" },
     ],
   },
@@ -481,6 +484,8 @@ function DashboardShellInner() {
     const stored = localStorage.getItem("superadmin_user");
     if (stored) {
       try {
+        // shortcut: localStorage is only readable after mount, so it is read here.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setAdminUser(JSON.parse(stored));
       } catch {
         /* ignore */
@@ -489,10 +494,10 @@ function DashboardShellInner() {
     apiService
       .getContactInquiries()
       .then((res) => {
-        const inquiries: any[] = res?.data?.inquiries || [];
+        const inquiries: { status?: string }[] = res?.data?.inquiries || [];
         setUnreadInquiries(
           inquiries.filter(
-            (i: any) => i.status === "new" || i.status === "pending",
+            (i) => i.status === "new" || i.status === "pending",
           ).length,
         );
       })
@@ -686,6 +691,8 @@ function DashboardShellInner() {
         return <FAQManageSection />;
       case "study-resources":
         return <StudyResourcesSection />;
+      case "review-queue":
+        return <PendingResourcesSection />;
       case "mock-tests":
         return <MockTestsSection />;
       case "create-universities":

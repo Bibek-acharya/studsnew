@@ -383,7 +383,7 @@ describe("StudyResourcesPage has no resource-type control", () => {
     const container = await render("study-notes");
 
     expect(container.querySelector("h1")?.textContent).toBe("Study Notes");
-    expect(container.textContent).toContain("All study resources");
+    expect(container.textContent).toContain("Study Resources");
 
     await selectYear(container, "2080");
     // The route lock still narrows the request even with no type UI on screen.
@@ -441,7 +441,7 @@ describe("a grid mounted as a page by its own route", () => {
     });
 
     const back = Array.from(container.querySelectorAll("a")).find((a) =>
-      (a.textContent ?? "").includes("All study resources"),
+      (a.textContent ?? "").includes("Study Resources"),
     );
     expect(back?.getAttribute("href")).toBe("/study-resources");
   });
@@ -602,7 +602,9 @@ describe("StudyResourcesPage autonomous search", () => {
     await settle();
     await selectYear(container, "2080");
 
-    clickByText(container, "Reset");
+    // Applied filters live in a header popover; Reset Filters is inside it.
+    clickByText(container, "1 applied");
+    clickByText(container, "Reset Filters");
     await settle();
 
     expect(

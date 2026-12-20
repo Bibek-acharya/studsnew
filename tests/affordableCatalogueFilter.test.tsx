@@ -349,7 +349,7 @@ describe("the gate being off cannot empty the catalogue", () => {
     expect(cardTitles(filtered)).toEqual(cardTitles(unfiltered));
     expect(cardTitles(filtered)).toHaveLength(3);
     expect(tallyText(filtered)).toBe(tallyText(unfiltered));
-    expect(tallyText(filtered)).toContain("of 3");
+    expect(tallyText(filtered)).toContain("3 notes");
   });
 
   test("the gate-off signal is only claimed for a loaded page with items", () => {
@@ -365,7 +365,7 @@ describe("the gate being off cannot empty the catalogue", () => {
     const container = await render("affordable=1");
 
     expect(container.textContent).not.toContain("Nothing You Can Unlock Here Yet");
-    expect(container.textContent).not.toContain("No Resources Found");
+    expect(container.textContent).not.toContain("No notes match these filters");
   });
 });
 
@@ -393,7 +393,7 @@ describe("?affordable=1 on a gated catalogue", () => {
     // Order is preserved: the filter narrows, it never re-sorts.
     expect(cardTitles(filtered)).toEqual(["Forty tokens", "Already yours"]);
     expect(filtered.textContent).not.toContain("Five hundred tokens");
-    expect(tallyText(filtered)).toContain("Showing 1-2 of 2");
+    expect(tallyText(filtered)).toContain("2 notes");
   });
 
   test("costs no request: the same two loads, the same two list calls", async () => {
@@ -690,7 +690,7 @@ describe("the tally says only what the page knows", () => {
 
     // Nothing was hidden from this page — one page held the whole collection —
     // so "Showing 1-1 of 1" is exactly true and the page says it.
-    expect(tallyText(container)).toContain("Showing 1-1 of 1");
+    expect(tallyText(container)).toContain("1 note");
     expect(tallyText(container)).not.toContain("you can unlock now");
   });
 
@@ -706,7 +706,7 @@ describe("the tally says only what the page knows", () => {
     expect(tallyText(container)).toContain("1 Resource you can unlock now");
     expect(tallyText(container)).toContain("45 in this collection");
     expect(tallyText(container)).not.toContain("Showing 1-1");
-    expect(tallyText(container)).not.toContain("of 45");
+    expect(tallyText(container)).not.toContain("45 notes");
   });
 
   test("several pages, filtered: the plural is not a bare " + "'s'", async () => {
@@ -727,7 +727,7 @@ describe("the tally says only what the page knows", () => {
     const container = await render();
 
     // No filter, no new sentence: the server's own range and total, as always.
-    expect(tallyText(container)).toContain("Showing 1-2 of 45");
+    expect(tallyText(container)).toContain("45 notes");
     expect(tallyText(container)).not.toContain("you can unlock now");
   });
 
@@ -741,7 +741,7 @@ describe("the tally says only what the page knows", () => {
     const filtered = await render("affordable=1");
 
     expect(tallyText(filtered)).toBe(tallyText(unfiltered));
-    expect(tallyText(filtered)).toBe("Showing 1-2 of 2 Resources");
+    expect(tallyText(filtered)).toBe("2 notes across all levels and faculties");
   });
 });
 
@@ -764,7 +764,7 @@ describe("when the filter empties the page", () => {
       "Nothing here is covered by your StudsTokens right now.",
     );
     // The generic empty state is the SERVER's, and keeps its own copy.
-    expect(container.textContent).not.toContain("No Resources Found");
+    expect(container.textContent).not.toContain("No notes match these filters");
   });
 
   test("never says a resource is free", async () => {
@@ -778,7 +778,7 @@ describe("when the filter empties the page", () => {
     // empty; the total is the collection's.
     const container = await render("affordable=1");
 
-    expect(tallyText(container)).toContain("Showing 0-0 of 2");
+    expect(tallyText(container)).toContain("2 notes");
     expect(tallyText(container)).not.toContain("of 0 Resources");
   });
 
@@ -800,8 +800,8 @@ describe("when the filter empties the page", () => {
     mockTotal = 0;
     const container = await render("affordable=1");
 
-    expect(container.textContent).toContain("No Resources Found");
-    expect(container.textContent).toContain("Try changing your search or filters.");
+    expect(container.textContent).toContain("No notes match these filters");
+    expect(container.textContent).toContain("Try removing a filter or searching for a different subject.");
     expect(container.textContent).not.toContain("Nothing You Can Unlock Here Yet");
   });
 });

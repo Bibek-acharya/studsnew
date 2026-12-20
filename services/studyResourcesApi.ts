@@ -646,6 +646,18 @@ export const studyResourcesApi = {
     return payload as StudyResource;
   },
 
+  /** File a moderation report on a published resource (signed-in only). */
+  async reportStudyResource(
+    id: number | string,
+    reason: string,
+    details: string,
+  ): Promise<void> {
+    await apiRequest<unknown>(`/api/v1/study-resources/${id}/report`, {
+      method: "POST",
+      body: JSON.stringify({ reason, details }),
+    });
+  },
+
   /** Authorize playback of one lecture; a 401 comes back as login-required. */
   requestPlaybackToken: requestStudyResourcePlaybackToken,
 

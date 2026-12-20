@@ -158,12 +158,12 @@ describe("student notification surfaces", () => {
     await act(async () => {});
 
     const tabs = Array.from(
-      container.querySelectorAll('[role="tablist"] button'),
+      container.querySelectorAll<HTMLButtonElement>('[role="tablist"] button'),
     ).map((b) => b.textContent);
     expect(tabs).toEqual(expect.arrayContaining(["All", "application", "content"]));
 
     const contentTab = Array.from(
-      container.querySelectorAll('[role="tablist"] button'),
+      container.querySelectorAll<HTMLButtonElement>('[role="tablist"] button'),
     ).find((b) => b.textContent === "content")!;
     act(() => {
       contentTab.click();
@@ -205,14 +205,14 @@ describe("student notification surfaces", () => {
     await act(async () => {});
 
     const tabs = Array.from(
-      container.querySelectorAll('[role="tablist"] button'),
+      container.querySelectorAll<HTMLButtonElement>('[role="tablist"] button'),
     ).map((b) => b.textContent);
     expect(tabs).not.toContain("following");
     expect(tabs).toContain("archive");
     expect(tabs).toContain("content");
 
     const archiveTab = Array.from(
-      container.querySelectorAll('[role="tablist"] button'),
+      container.querySelectorAll<HTMLButtonElement>('[role="tablist"] button'),
     ).find((b) => b.textContent === "archive")!;
     await act(async () => {
       archiveTab.click();

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -9,7 +10,6 @@ import {
   Search,
   SlidersHorizontal,
   UploadCloud,
-  X,
 } from "lucide-react";
 import {
   getStudyResourceStreamUrl,
@@ -19,12 +19,13 @@ import {
   StudyResource,
 } from "@/services/studyResourcesApi";
 import { useAuth } from "@/services/AuthContext";
-import Pagination from "@/components/ui/Pagination";
+import NotesPager from "@/components/studyResources/notes/NotesPager";
 import Modal from "@/components/ui/Modal";
 import StudyResourceFilterPanel from "@/components/studyResources/StudyResourceFilterPanel";
 import ResourceCard from "@/components/studyResources/ResourceCard";
 import { useResourceBookmarks } from "@/components/studyResources/useResourceBookmarks";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
+import NotesViewerDialog from "@/components/studyResources/notes/NotesViewerDialog";
 import UploadDialog from "@/components/studyResources/upload/UploadDialog";
 import PendingUploadCard from "@/components/studyResources/upload/PendingUploadCard";
 import {
@@ -55,6 +56,12 @@ import {
   isGateOffForItems,
   matchesAffordableFilter,
 } from "./affordableFilter";
+
+// The player is only needed once a lecture is opened.
+const VideoViewerDialog = dynamic(
+  () => import("@/components/studyResources/notes/VideoViewerDialog"),
+  { ssr: false },
+);
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -171,6 +178,7 @@ export default function StudyResourcesPage({
   const [dateRange, setDateRange] = useState("");
   const [minRating, setMinRating] = useState(0);
   const [reviewTarget, setReviewTarget] = useState<StudyResource | null>(null);
+  const [viewerTarget, setViewerTarget] = useState<StudyResource | null>(null);
   // The student's own uploads to this collection that are not live yet, shown
   // only to them. `upload` is the dialog: null closed, or new / editing a row.
   const [myUploads, setMyUploads] = useState<StudyResource[]>([]);
@@ -710,6 +718,7 @@ export default function StudyResourcesPage({
         setMinRating(value);
         setPage(1);
       }}
+      chips={activeChips}
       activeCount={
         countFacetSelection(facetSelection) +
         (dateRange ? 1 : 0) +
@@ -746,7 +755,7 @@ export default function StudyResourcesPage({
                 href={backHref}
                 className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
               >
-                All study resources
+                Study Resources
               </Link>
               <span aria-hidden="true">/</span>
               <span className="font-medium text-[#0B1035]">{title}</span>
@@ -782,7 +791,10 @@ export default function StudyResourcesPage({
               />
               <input
                 type="search"
-                placeholder="Search resources, courses..."
+                placeholder={
+                  lockedCategory?.copy?.searchPlaceholder ??
+                  "Search resources, courses..."
+                }
                 aria-label="Search study resources"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -867,10 +879,24 @@ export default function StudyResourcesPage({
                     </span>
                   </>
                 ) : (
-                  <>
-                    Showing {showingFrom}-{showingTo} of {tallyTotal}{" "}
-                    <span className="font-bold text-[#0B1035]">Resources</span>
-                  </>
+                  lockedCategory?.copy ? (
+                    <>
+                      <strong className="text-[#0B1035]">
+                        {tallyTotal}{" "}
+                        {tallyTotal === 1
+                          ? lockedCategory.copy.nounOne
+                          : lockedCategory.copy.nounPlural}
+                      </strong>{" "}
+                      {activeChips.length > 0
+                        ? "match your filters"
+                        : "across all levels and faculties"}
+                    </>
+                  ) : (
+                    <>
+                      Showing {showingFrom}-{showingTo} of {tallyTotal}{" "}
+                      <span className="font-bold text-[#0B1035]">Resources</span>
+                    </>
+                  )
                 )}
               </p>
 
@@ -904,33 +930,6 @@ export default function StudyResourcesPage({
                 </button>
               </div>
             </div>
-
-            {activeChips.length > 0 && (
-              <div
-                className="-mt-3 mb-5 flex flex-wrap items-center gap-2"
-                aria-label="Active filters"
-              >
-                {activeChips.map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={chip.remove}
-                    aria-label={`Remove ${chip.label}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#C9CEFF] bg-[#ECEEFF] pl-3 pr-2.5 text-[13px] font-semibold text-[#2433F5] hover:bg-[#E0E3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-                  >
-                    {chip.label}
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="min-h-8 border-0 bg-transparent px-1.5 text-[13px] font-semibold text-[#5B6178] underline"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
 
             {user && myUploads.length > 0 && (
               <section aria-label="Your uploads" className="mb-6">
@@ -989,10 +988,14 @@ export default function StudyResourcesPage({
                     <FolderOpen className="h-10 w-10 text-gray-300" />
                   </div>
                   <h2 className="text-xl font-bold text-gray-900">
-                    No Resources Found
+                    {lockedCategory?.copy
+                      ? `No ${lockedCategory.copy.nounPlural} match these filters`
+                      : "No Resources Found"}
                   </h2>
                   <p className="mt-2 text-sm text-gray-500">
-                    Try changing your search or filters.
+                    {lockedCategory?.copy
+                      ? "Try removing a filter or searching for a different subject."
+                      : "Try changing your search or filters."}
                   </p>
                 </div>
               ) : filteredOutEverything ? (
@@ -1051,6 +1054,15 @@ export default function StudyResourcesPage({
                               : handleDownload(resource)
                           }
                           onOpenReviews={() => setReviewTarget(resource)}
+                          onOpen={
+                            lockedType === "study-notes" ||
+                            lockedType === "past-questions" ||
+                            lockedType === "model-questions" ||
+                            lockedType === "syllabus" ||
+                            lockedType === "video-lectures"
+                              ? () => setViewerTarget(resource)
+                              : undefined
+                          }
                           bookmarked={savedResources.has(resource.id)}
                           onToggleBookmark={() => {
                             void toggleBookmark(resource.id).then((done) => {
@@ -1070,10 +1082,13 @@ export default function StudyResourcesPage({
                   </div>
 
                   {totalPages > 1 && (
-                    <Pagination
+                    <NotesPager
                       currentPage={page}
                       totalPages={totalPages}
-                      onPageChange={setPage}
+                      onPageChange={(next) => {
+                        setPage(next);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
                     />
                   )}
                 </>
@@ -1102,6 +1117,60 @@ export default function StudyResourcesPage({
               ...prev.filter((r) => r.id !== saved.id),
             ])
           }
+        />
+      )}
+
+      {viewerTarget &&
+        !reviewTarget &&
+        isVideoStudyResourceType(viewerTarget.resource_type) && (
+          <VideoViewerDialog
+            lecture={viewerTarget}
+            upNext={visibleResources
+              .filter((r) => r.id !== viewerTarget.id)
+              .slice(0, 5)}
+            access={accessFor(viewerTarget)}
+            busy={watchingId === viewerTarget.id}
+            bookmarked={savedResources.has(viewerTarget.id)}
+            onToggleBookmark={() => {
+              void toggleBookmark(viewerTarget.id).then((done) => {
+                if (!done) router.push("/login");
+              });
+            }}
+            onSignIn={() => {
+              setModalResource({ resource: viewerTarget, action: "watch" });
+              setViewerTarget(null);
+              setLoginModalOpen(true);
+            }}
+            onOpenReviews={() => setReviewTarget(viewerTarget)}
+            onSelect={setViewerTarget}
+            onClose={() => setViewerTarget(null)}
+          />
+        )}
+
+      {viewerTarget &&
+        !reviewTarget &&
+        !isVideoStudyResourceType(viewerTarget.resource_type) && (
+        <NotesViewerDialog
+          resource={viewerTarget}
+          access={accessFor(viewerTarget)}
+          busy={downloadingId === viewerTarget.id}
+          signedIn={Boolean(user)}
+          bookmarked={savedResources.has(viewerTarget.id)}
+          onToggleBookmark={() => {
+            void toggleBookmark(viewerTarget.id).then((done) => {
+              if (!done) router.push("/login");
+            });
+          }}
+          onPrimaryAction={() => handleDownload(viewerTarget)}
+          onSignIn={() => {
+            setModalResource({ resource: viewerTarget, action: "download" });
+            setViewerTarget(null);
+            setLoginModalOpen(true);
+          }}
+          onOpenReviews={() => {
+            setReviewTarget(viewerTarget);
+          }}
+          onClose={() => setViewerTarget(null)}
         />
       )}
 

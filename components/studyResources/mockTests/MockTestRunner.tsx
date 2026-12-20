@@ -74,6 +74,7 @@ export default function MockTestRunner({
   const [test, setTest] = useState<PublicMockTestDetail | null>(
     initialTest ?? null,
   );
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(!initialTest);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -133,7 +134,8 @@ export default function MockTestRunner({
     () => questions.filter((question) => selected[question.id]).length,
     [questions, selected],
   );
-  const allAnswered = questions.length > 0 && answeredCount === questions.length;
+  const allAnswered =
+    questions.length > 0 && answeredCount === questions.length;
 
   const handleSelect = (questionId: number, optionId: number) => {
     setSelected((prev) => ({ ...prev, [questionId]: optionId }));
@@ -298,7 +300,10 @@ export default function MockTestRunner({
               </span>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xs font-bold uppercase tracking-[0.06em] text-[#2433F5]">
-                  {[test.course, test.year].filter(Boolean).join(" · ") ||
+                  {[test.board, test.level, test.faculty, test.difficulty]
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    [test.course, test.year].filter(Boolean).join(" · ") ||
                     "Mock test"}
                 </span>
                 <h1 className="m-0 text-2xl font-bold leading-[1.2] text-gray-900 sm:text-[28px]">
@@ -311,13 +316,18 @@ export default function MockTestRunner({
               {[
                 { label: "Questions", value: questions.length },
                 { label: "Minutes", value: minutes > 0 ? minutes : "—" },
-                { label: "Marks", value: test.total_marks || questions.length },
+                {
+                  label: "Full marks",
+                  value: test.total_marks || questions.length,
+                },
               ].map((stat) => (
                 <div
                   key={stat.label}
                   className="flex flex-col rounded-xl bg-[#F6F7FB] px-4 py-3.5"
                 >
-                  <dd className="m-0 order-1 text-2xl font-bold">{stat.value}</dd>
+                  <dd className="m-0 order-1 text-2xl font-bold">
+                    {stat.value}
+                  </dd>
                   <dt className="order-2 text-[13px] text-[#5B6178]">
                     {stat.label}
                   </dt>
@@ -332,7 +342,9 @@ export default function MockTestRunner({
             )}
 
             <div className="flex flex-col gap-3">
-              <h2 className="m-0 text-[17px] font-semibold">Before you start</h2>
+              <h2 className="m-0 text-[17px] font-semibold">
+                Before you begin
+              </h2>
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-[15px] leading-normal text-[#2E3450]">
                 {rules.map((rule) => (
                   <li key={rule} className="flex gap-2.5">
@@ -351,10 +363,22 @@ export default function MockTestRunner({
                 This test has no questions yet. Please check back later.
               </p>
             ) : (
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#2E3450]">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 h-[18px] w-[18px] accent-[#2433F5]"
+                />
+                I have read the instructions and I am ready to start.
+              </label>
+            )}
+            {questions.length > 0 && (
               <button
                 type="button"
                 onClick={handleStart}
-                className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl border-0 bg-[#2433F5] text-base font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                disabled={!agreed}
+                className="inline-flex h-[52px] disabled:cursor-not-allowed disabled:opacity-45 items-center justify-center gap-2 rounded-xl border-0 bg-[#2433F5] text-base font-semibold text-white transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
               >
                 Start test
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -407,12 +431,8 @@ export default function MockTestRunner({
                     {test.duration_minutes} min suggested
                   </MetaChip>
                 ) : null}
-                {test.course && (
-                  <MetaChip icon={Users}>{test.course}</MetaChip>
-                )}
-                {test.year && (
-                  <MetaChip icon={Calendar}>{test.year}</MetaChip>
-                )}
+                {test.course && <MetaChip icon={Users}>{test.course}</MetaChip>}
+                {test.year && <MetaChip icon={Calendar}>{test.year}</MetaChip>}
               </div>
               {test.description?.trim() && (
                 <div className="mt-4 text-sm leading-6 text-gray-600">
@@ -530,7 +550,9 @@ export default function MockTestRunner({
                   >
                     <Bookmark
                       className="h-4 w-4"
-                      fill={flagged[currentQuestion.id] ? "currentColor" : "none"}
+                      fill={
+                        flagged[currentQuestion.id] ? "currentColor" : "none"
+                      }
                       aria-hidden="true"
                     />
                     {flagged[currentQuestion.id]
@@ -543,7 +565,7 @@ export default function MockTestRunner({
                     disabled={!selected[currentQuestion.id]}
                     className="min-h-11 border-0 bg-transparent px-2.5 text-sm font-semibold text-[#5B6178] underline disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Clear answer
+                    Clear response
                   </button>
                 </div>
 

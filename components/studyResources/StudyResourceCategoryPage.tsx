@@ -9,7 +9,6 @@ import {
 } from "@/services/studyResourcesApi";
 import { breadcrumbJsonLd, collectionJsonLd } from "./resourceJsonLd";
 import StudyResourcesPage from "./StudyResourcesPage";
-import VideoLecturesPage from "./VideoLecturesPage";
 import MockTestListPage from "./mockTests/MockTestListPage";
 import {
   getStudyResourceCategory,
@@ -75,8 +74,6 @@ export async function renderCategorySurface(
   category: StudyResourceCategory,
 ) {
   switch (render) {
-    case "video-lectures":
-      return <VideoLecturesPage />;
     case "mock-tests":
       return <MockTestListPage />;
     case "resources":

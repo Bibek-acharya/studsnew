@@ -10,7 +10,7 @@ interface ShowcaseSlide {
 }
 
 interface EventShowcaseSectionProps {
-  onNavigate: (view: string, data?: unknown) => void;
+  onNavigate: (view: string, data?: { search?: string; [key: string]: unknown }) => void;
 }
 
 const EventShowcaseSection: React.FC<EventShowcaseSectionProps> = ({ }) => {

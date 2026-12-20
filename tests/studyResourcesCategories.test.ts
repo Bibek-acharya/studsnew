@@ -43,7 +43,7 @@ describe("study resource category configuration", () => {
     );
     expect(
       STUDY_RESOURCE_CATEGORIES.map((c) => c.render).sort(),
-    ).toEqual(["mock-tests", "resources", "resources", "resources", "resources", "video-lectures"]);
+    ).toEqual(["mock-tests", "resources", "resources", "resources", "resources", "resources"]);
   });
 });
 
@@ -64,12 +64,11 @@ describe("category render dispatch", () => {
     });
   });
 
-  test("video lectures get the video surface and their own API type", () => {
+  test("video lectures use the shared catalogue pinned to their own API type", () => {
     const category = requireStudyResourceCategory("video-lectures");
-    expect(resolveCategoryRender(category)).toBe("video-lectures");
+    expect(resolveCategoryRender(category)).toBe("resources");
     expect(category.apiType).toBe("video-lectures");
-    // The video page filters itself, so the document catalog never locks to it.
-    expect(resolveLockedApiType(category)).toBeUndefined();
+    expect(resolveLockedApiType(category)).toBe("video-lectures");
   });
 
   test("mock tests have no study-resources API type at all", () => {

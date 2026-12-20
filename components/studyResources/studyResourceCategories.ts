@@ -48,6 +48,13 @@ export interface StudyResourceCategory {
    */
   pageDescription?: string;
   apiType: ApiStudyResourceType | null;
+  /** The collection page's own wording, from its design board. */
+  copy?: {
+    searchPlaceholder: string;
+    /** Plural and singular noun used in the result count and empty state. */
+    nounPlural: string;
+    nounOne: string;
+  };
   /** Kept for metadata/robots only; the cards do not render a status badge. */
   status: StudyResourceCategoryStatus;
   render: StudyResourceCategoryRender;
@@ -64,6 +71,11 @@ export const STUDY_RESOURCE_CATEGORIES = [
       "Clear, course-wise notes that turn dense syllabus topics into easier revision.",
     pageDescription:
       "Clear, course-wise notes for every class and faculty, from Grade 10 (SEE) to PhD.",
+    copy: {
+      searchPlaceholder: "Search notes by subject, topic or uploader",
+      nounPlural: "notes",
+      nounOne: "note",
+    },
     apiType: "study-notes",
     status: "available",
     render: "resources",
@@ -77,6 +89,11 @@ export const STUDY_RESOURCE_CATEGORIES = [
       "Practice with previous exam papers and recognize the questions that repeat.",
     pageDescription:
       "Previous board, university and school exam papers, from SEE to PhD entrance exams.",
+    copy: {
+      searchPlaceholder: "Search past papers by subject or year",
+      nounPlural: "past papers",
+      nounOne: "paper",
+    },
     apiType: "past-questions",
     status: "available",
     render: "resources",
@@ -90,6 +107,11 @@ export const STUDY_RESOURCE_CATEGORIES = [
       "Exam-style practice sets designed to test concepts and improve timing.",
     pageDescription:
       "Exam-style practice sets for every level and faculty to test concepts and improve timing.",
+    copy: {
+      searchPlaceholder: "Search model question sets",
+      nounPlural: "question sets",
+      nounOne: "set",
+    },
     apiType: "model-questions",
     status: "available",
     render: "resources",
@@ -103,6 +125,11 @@ export const STUDY_RESOURCE_CATEGORIES = [
       "Find official course outlines and focus your preparation on every topic.",
     pageDescription:
       "Official course outlines from NEB and Nepal’s universities, for every class and faculty.",
+    copy: {
+      searchPlaceholder: "Search syllabus by subject or course",
+      nounPlural: "syllabi",
+      nounOne: "syllabus",
+    },
     apiType: "syllabus",
     status: "available",
     render: "resources",
@@ -114,9 +141,14 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/video-lectures",
     description:
       "Follow focused lessons and revisit difficult concepts at your own pace.",
+    copy: {
+      searchPlaceholder: "Search lectures by topic, subject or teacher",
+      nounPlural: "video lectures",
+      nounOne: "video",
+    },
     apiType: STUDY_RESOURCE_VIDEO_TYPE,
     status: "available",
-    render: "video-lectures",
+    render: "resources",
     icon: "video",
   },
   {
@@ -125,6 +157,11 @@ export const STUDY_RESOURCE_CATEGORIES = [
     href: "/study-resources/mock-test",
     description:
       "Simulate exam conditions, check your score, and know what to improve next.",
+    copy: {
+      searchPlaceholder: "Search mock tests by subject",
+      nounPlural: "mock tests",
+      nounOne: "test",
+    },
     apiType: null,
     status: "available",
     render: "mock-tests",

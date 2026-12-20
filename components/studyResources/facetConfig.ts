@@ -49,21 +49,22 @@ export function facetGroupsFor(
     case "study-notes":
       return [
         ...COMMON,
-        LANGUAGE,
-        { key: "ftype", label: "File type", ui: "pill", fixed: FILE_TYPES },
+        { key: "ftype", label: "File type", ui: "check", fixed: FILE_TYPES },
       ];
     case "past-questions":
       return [
         ...COMMON,
         { key: "exam_type", label: "Exam type", ui: "check" },
-        LANGUAGE,
       ];
     case "model-questions":
       return [
         ...COMMON,
         { key: "difficulty", label: "Difficulty", ui: "pill", fixed: DIFFICULTIES },
-        { key: "duration", label: "Duration", ui: "pill", labelled: DURATION_BUCKETS },
-        LANGUAGE,
+      ];
+    case "video-lectures":
+      return [
+        ...COMMON,
+        { key: "duration", label: "Length", ui: "pill", labelled: DURATION_BUCKETS },
       ];
     case "syllabus":
       return [...COMMON, { key: "academic_year", label: "Academic year", ui: "pill" }];
@@ -96,8 +97,8 @@ export function sortOptionsFor(
   switch (type) {
     case "study-notes":
       return [
-        { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "newest", label: "Newest" },
         { value: "rating", label: "Highest rated" },
         { value: "pages", label: "Most pages" },
       ];
@@ -110,8 +111,15 @@ export function sortOptionsFor(
       ];
     case "model-questions":
       return [
-        { value: "newest", label: "Newest" },
         { value: "popular", label: "Most popular" },
+        { value: "newest", label: "Newest" },
+        { value: "rating", label: "Highest rated" },
+        { value: "shortest", label: "Shortest first" },
+      ];
+    case "video-lectures":
+      return [
+        { value: "popular", label: "Most popular" },
+        { value: "newest", label: "Newest" },
         { value: "rating", label: "Highest rated" },
         { value: "shortest", label: "Shortest first" },
       ];

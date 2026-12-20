@@ -929,17 +929,35 @@ export default function StudyResourcesSection() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              resource.is_published === false
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-emerald-100 text-emerald-700"
-                            }`}
-                          >
-                            {resource.is_published === false
-                              ? "Draft"
-                              : "Published"}
-                          </span>
+                          {/* A student upload awaiting moderation is not a draft: it is
+                              approved or rejected from the Review Queue. */}
+                          {resource.approval_status === "pending_review" ||
+                          resource.approval_status === "rejected" ? (
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                resource.approval_status === "rejected"
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-blue-100 text-blue-700"
+                              }`}
+                              title="Student upload — manage it from Study Resources → Review Queue"
+                            >
+                              {resource.approval_status === "rejected"
+                                ? "Rejected"
+                                : "Pending review"}
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                resource.is_published === false
+                                  ? "bg-amber-100 text-amber-700"
+                                  : "bg-emerald-100 text-emerald-700"
+                              }`}
+                            >
+                              {resource.is_published === false
+                                ? "Draft"
+                                : "Published"}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-gray-600">
                           {resource.course || (
