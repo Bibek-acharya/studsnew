@@ -6,6 +6,8 @@ export interface Conversation {
   institution_id: number;
   student_name: string;
   institution_name: string;
+  institution_logo?: string;
+  student_image?: string;
   last_message_preview: string;
   last_message_at: string | null;
   unread_count: number;

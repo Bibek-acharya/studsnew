@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Conversation } from "@/services/message.api";
 import { dashboardApi } from "@/services/dashboard.api";
 import { collegeApi } from "@/services/college.api";
+import { getImageUrl } from "@/services/api";
 
 interface ContactInfoProps {
   conversation: Conversation;
@@ -74,6 +75,7 @@ export default function ContactInfo({ conversation, userRole, onClose }: Contact
     }
   }
 
+  const avatarPath = userRole === "student" ? (instProfile?.logo_url || conversation.institution_logo) : (studentProfile?.image_url || conversation.student_image);
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -100,8 +102,12 @@ export default function ContactInfo({ conversation, userRole, onClose }: Contact
       <div className="flex-1 overflow-y-auto p-5 space-y-6">
         <div className="text-center space-y-3">
           <div className="relative inline-block">
-            <div className="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-xl font-bold mx-auto ring-2 ring-slate-200">
-              {initials}
+            <div className="w-20 h-20 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center text-blue-600 text-xl font-bold mx-auto ring-2 ring-slate-200">
+              {avatarPath ? (
+                <img src={getImageUrl(avatarPath.startsWith("/") ? avatarPath : `/${avatarPath}`)} alt="" className="h-full w-full rounded-full object-cover" />
+              ) : (
+                initials
+              )}
             </div>
           </div>
 
@@ -142,11 +148,11 @@ export default function ContactInfo({ conversation, userRole, onClose }: Contact
               <div style={{ display: aboutOpen ? "block" : "none" }} className="space-y-3 pt-2 text-xs">
                 {userRole === "student" && instProfile?.about ? (
                   <div
-                    className="text-slate-600 leading-relaxed prose prose-xs max-w-none"
+                    className="text-slate-600 leading-relaxed prose prose-xs max-w-none break-words [overflow-wrap:anywhere] overflow-x-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:max-w-full [&_pre]:whitespace-pre-wrap"
                     dangerouslySetInnerHTML={{ __html: instProfile.about }}
                   />
                 ) : userRole === "institution" && studentProfile?.bio ? (
-                  <p className="text-slate-600 leading-relaxed">{studentProfile.bio}</p>
+                  <p className="text-slate-600 leading-relaxed break-words">{studentProfile.bio}</p>
                 ) : (
                   <p className="text-slate-400 italic">No information available</p>
                 )}
@@ -168,7 +174,7 @@ export default function ContactInfo({ conversation, userRole, onClose }: Contact
                       <div>
                         <p className="text-slate-400 font-medium">Website</p>
                         <a href={instProfile.website_url} target="_blank" rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline font-semibold mt-0.5 block">
+                          className="text-blue-600 hover:underline font-semibold mt-0.5 block break-all">
                           {instProfile.website_url}
                         </a>
                       </div>

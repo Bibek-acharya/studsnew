@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Conversation } from "@/services/message.api";
+import { getImageUrl } from "@/services/api";
 import { listTime } from "./messagingFormat";
 
 interface ConversationItemProps {
@@ -14,6 +15,7 @@ interface ConversationItemProps {
 export default function ConversationItem({ conversation, isSelected, onClick, userRole }: ConversationItemProps) {
   const name = (userRole === "student" ? conversation.institution_name : conversation.student_name) || "Unknown";
   const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  const avatar = userRole === "student" ? conversation.institution_logo : conversation.student_image;
   const time = listTime(conversation.last_message_at ? new Date(conversation.last_message_at) : null);
   const unread = conversation.unread_count > 0;
 
@@ -26,8 +28,8 @@ export default function ConversationItem({ conversation, isSelected, onClick, us
         isSelected ? "border-l-brand-blue bg-[#F3F4FF]" : "border-l-transparent hover:bg-slate-50"
       }`}
     >
-      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#EEF3FF] text-sm font-bold text-blue-600">
-        {initials}
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EEF3FF] text-sm font-bold text-blue-600">
+        {avatar ? <img src={getImageUrl(avatar)} alt="" className="h-full w-full object-cover" /> : initials}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">

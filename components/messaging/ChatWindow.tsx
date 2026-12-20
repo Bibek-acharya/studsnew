@@ -247,6 +247,8 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
     .slice(0, 2);
 
   const otherInitials = contactInitials;
+  const listAvatar = userRole === "student" ? conversation.institution_logo : conversation.student_image;
+  const headerAvatarUrl = otherAvatarUrl || (listAvatar ? getImageUrl(listAvatar) : "");
 
   return (
     <main className="relative flex min-w-0 flex-1 flex-col bg-white">
@@ -262,7 +264,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
           </button>
         )}
         <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EEF3FF] text-sm font-bold text-blue-600">
-          {otherAvatarUrl ? <img src={otherAvatarUrl} alt="" className="h-full w-full object-cover" /> : contactInitials}
+          {headerAvatarUrl ? <img src={headerAvatarUrl} alt="" className="h-full w-full object-cover" /> : contactInitials}
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-bold text-slate-900">{contactName || "Unknown"}</h2>
@@ -310,7 +312,7 @@ export default function ChatWindow({ conversation, userRole, userId, onToggleCon
                     message={message}
                     isOwn={message.sender_type === userRole && message.sender_id === userId}
                     otherInitials={otherInitials}
-                    otherAvatarUrl={otherAvatarUrl}
+                    otherAvatarUrl={headerAvatarUrl}
                     ownAvatarUrl={ownAvatarUrl}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
