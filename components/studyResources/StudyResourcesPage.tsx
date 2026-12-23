@@ -738,7 +738,7 @@ export default function StudyResourcesPage({
     <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
       {/* Header band: breadcrumb, title and the collection search */}
       <section className="border-b border-[#E4E7F2] bg-white">
-        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-6 min-[1440px]:px-0">
+        <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-8 pt-7">
           {backHref && (
             <nav
               aria-label="Breadcrumb"
@@ -812,7 +812,7 @@ export default function StudyResourcesPage({
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-350 px-4 pb-14 pt-7 sm:px-6 min-[1440px]:px-0">
+      <div className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 pb-14 pt-7">
         <div className="flex flex-col gap-6 lg:flex-row lg:flex-nowrap lg:gap-8">
           {/* Desktop filter sidebar */}
           <aside className="hidden w-full shrink-0 lg:block lg:w-75">

@@ -408,7 +408,7 @@ export default function MockTestListPage({
   return (
     <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
       <section className="border-b border-[#E4E7F2] bg-white">
-        <div className="mx-auto flex w-full max-w-350 flex-col gap-5 px-4 pb-8 pt-7 sm:px-6 min-[1440px]:px-0">
+        <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-8 pt-7">
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-[13px] text-[#5B6178]"
@@ -492,7 +492,7 @@ export default function MockTestListPage({
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-350 flex-col gap-6 px-4 pb-14 pt-7 sm:px-6 min-[1440px]:px-0 lg:flex-row lg:items-start lg:gap-6">
+      <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-6 pb-14 pt-7 lg:flex-row lg:items-start lg:gap-6">
         <aside
           aria-label="Filters"
           className="hidden w-full shrink-0 lg:block lg:w-75"

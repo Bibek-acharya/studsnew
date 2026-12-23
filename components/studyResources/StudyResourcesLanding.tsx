@@ -108,7 +108,7 @@ export default function StudyResourcesLanding({
     <div className="min-h-screen bg-[#F6F7FB] text-[#0B1035]">
       {/* Hero */}
       <section className="border-b border-[#E4E7F2] bg-[#EEF0FF]">
-        <div className="mx-auto flex w-full max-w-350 flex-wrap items-center gap-7 px-4 pb-10 pt-7 sm:px-6 md:gap-12 md:pb-16 md:pt-14 xl:px-0">
+        <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-wrap items-center gap-7 pb-10 pt-7 md:gap-12 md:pb-16 md:pt-14">
           <div className="flex min-w-0 flex-[1_1_300px] md:flex-[1_1_460px] flex-col items-start gap-[22px]">
             <span className="self-start rounded-full border border-[#C9CEFF] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#2433F5]">
               Your all-in-one study hub
@@ -191,7 +191,7 @@ export default function StudyResourcesLanding({
         </div>
       </section>
 
-      <main className="mx-auto flex w-full max-w-350 flex-col gap-12 px-4 pb-[72px] pt-7 sm:px-6 md:gap-16 md:pt-10 xl:px-0">
+      <main className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-12 pb-[72px] pt-7 md:gap-16 md:pt-10">
         {/* Student / teacher calls to action */}
         <div className="flex flex-wrap gap-5">
           <div className="flex flex-[1_1_300px] items-center gap-5 rounded-[18px] border border-[#2433F5] bg-[#2433F5] p-[22px] md:flex-[1_1_360px] md:p-7">

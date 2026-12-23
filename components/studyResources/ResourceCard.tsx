@@ -27,6 +27,7 @@
  */
 import React from "react";
 import Link from "next/link";
+import UploaderAvatar from "./UploaderAvatar";
 import { resourcePath } from "./resourceSeo";
 import {
   Bookmark,
@@ -51,7 +52,6 @@ import { StarRow } from "./reviews/Stars";
 import {
   DIFFICULTY_COLOURS,
   facultyVisual,
-  initialsOf,
   shortDate,
 } from "./cardVisuals";
 
@@ -370,9 +370,7 @@ function CardBody({
         <>
           <div className="h-px bg-[#E4E7F2]" />
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
-              {initialsOf(uploader)}
-            </span>
+            <UploaderAvatar uploader={resource.uploader} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="text-[11px] text-[#5B6178]">
                 {isVideo ? "Teacher" : "Uploaded by"}
@@ -605,9 +603,7 @@ function NotesResourceCard({
         <>
           <div className="h-px bg-[#E4E7F2]" />
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
-              {initialsOf(uploader)}
-            </span>
+            <UploaderAvatar uploader={resource.uploader} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="text-[11px] text-[#5B6178]">
                 {isVideo ? "Teacher" : "Uploaded by"}

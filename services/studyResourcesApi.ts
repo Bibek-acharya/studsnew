@@ -775,6 +775,26 @@ export const studyResourcesApi = {
     });
   },
 
+  /** One server-side page of the admin list, optionally narrowed to one type. */
+  async adminListStudyResourcesPage(
+    page: number,
+    limit: number,
+    type?: string,
+  ): Promise<{ items: StudyResource[]; total: number }> {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (type) qs.set("type", type);
+    const res = await apiRequest<{
+      data?: { study_resources?: StudyResource[]; total?: number };
+    }>(`/api/v1/admin/study-resources?${qs}`, {
+      authToken:
+        (typeof window !== "undefined"
+          ? localStorage.getItem("superadmin_token")
+          : null) ?? undefined,
+    });
+    const d = (res as { data?: { study_resources?: StudyResource[]; total?: number } }).data;
+    return { items: d?.study_resources ?? [], total: d?.total ?? 0 };
+  },
+
   async adminListStudyResources(): Promise<StudyResource[]> {
     const res = await apiRequest<{
       data?: { study_resources?: StudyResource[] } | StudyResource[];

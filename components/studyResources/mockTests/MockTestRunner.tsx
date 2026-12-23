@@ -285,7 +285,7 @@ export default function MockTestRunner({
     ];
     return (
       <div className="min-h-[70vh] bg-[#F6F7FB] py-10 text-[#0B1035]">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pb-16">
+        <div className="mx-auto flex w-full max-w-[760px] px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-16">
           <Link
             href="/study-resources/mock-test"
             className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-[#2433F5] no-underline"
@@ -398,8 +398,8 @@ export default function MockTestRunner({
       className={`min-h-[70vh] py-8 ${result ? "bg-white" : "bg-[#F6F7FB]"}`}
     >
       <div
-        className={`mx-auto w-full px-4 pb-16 ${
-          result ? "max-w-7xl" : "max-w-[760px]"
+        className={`mx-auto w-full px-4 sm:px-6 min-[1400px]:px-0 pb-16 ${
+          result ? "max-w-350" : "max-w-[760px]"
         }`}
       >
         <Link

@@ -1,5 +1,6 @@
 "use client";
 
+import UploaderAvatar from "./UploaderAvatar";
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
@@ -9,7 +10,6 @@ import type { StudyResource } from "@/services/studyResourcesApi";
 import ResourcePreviewButton from "./ResourcePreviewButton";
 import ReviewDialog from "./reviews/ReviewDialog";
 import { StarRow } from "./reviews/Stars";
-import { initialsOf } from "./cardVisuals";
 import { formatResourceDate, resourceFileType } from "./studyResourcesLandingFormat";
 import { formatFileSize } from "./videoFormat";
 
@@ -64,9 +64,7 @@ export default function PopularNoteCards({ notes }: { notes: StudyResource[] }) 
               </div>
               <div className="h-px bg-[#E4E7F2]" />
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6E8F5] text-xs font-bold text-[#0B1035]">
-                  {initialsOf(uploader)}
-                </span>
+                <UploaderAvatar uploader={note.uploader} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="text-[11px] text-[#5B6178]">Uploaded by</span>
                   <span className="truncate text-[13px] font-semibold text-[#0B1035]">

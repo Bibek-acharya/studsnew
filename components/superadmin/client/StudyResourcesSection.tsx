@@ -262,7 +262,9 @@ export default function StudyResourcesSection() {
   const [openingStreamId, setOpeningStreamId] = useState<number | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const perPage = 10;
+  const [typeFilter, setTypeFilter] = useState("");
+  const [total, setTotal] = useState(0);
+  const perPage = 20;
 
   const showActionMsg = (type: "success" | "error", text: string) => {
     setActionMsg({ type, text });
@@ -273,15 +275,20 @@ export default function StudyResourcesSection() {
     setLoading(true);
     setAuthError(false);
     try {
-      const items = await studyResourcesApi.adminListStudyResources();
-      setResources(Array.isArray(items) ? items : []);
+      const { items, total } = await studyResourcesApi.adminListStudyResourcesPage(
+        currentPage,
+        perPage,
+        typeFilter,
+      );
+      setResources(items);
+      setTotal(total);
     } catch (error) {
       if (authErrorOf(error)) setAuthError(true);
       else showActionMsg("error", "Failed to load study resources");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage, typeFilter]);
 
   useEffect(() => {
     const loadResources = async () => {
@@ -618,11 +625,8 @@ export default function StudyResourcesSection() {
     setDeleteDialog({ open: false, id: null, title: "" });
   };
 
-  const totalPages = Math.ceil(resources.length / perPage);
-  const paginated = resources.slice(
-    (currentPage - 1) * perPage,
-    currentPage * perPage,
-  );
+  const totalPages = Math.ceil(total / perPage);
+  const paginated = resources;
 
   return (
     <div className="flex-1 overflow-y-auto bg-gray-50/50 p-4 md:p-8 font-sans">
@@ -836,7 +840,7 @@ export default function StudyResourcesSection() {
                 Authentication required. Please log in again.
               </p>
             </div>
-          ) : resources.length === 0 ? (
+          ) : resources.length === 0 && !typeFilter ? (
             <div className="flex flex-col items-center justify-center gap-3 py-20 text-gray-400">
               <BookOpen size={48} className="stroke-1" />
               <p className="text-sm font-medium">No study resources found</p>
@@ -853,6 +857,35 @@ export default function StudyResourcesSection() {
             </div>
           ) : (
             <>
+              <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+                <label
+                  htmlFor="resource-type-filter"
+                  className="text-sm font-medium text-gray-600"
+                >
+                  Type
+                </label>
+                <select
+                  id="resource-type-filter"
+                  value={typeFilter}
+                  onChange={(e) => {
+                    setTypeFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700"
+                >
+                  <option value="">All types</option>
+                  {TYPE_OPTIONS.map((type) => (
+                    <option key={type} value={type}>
+                      {RESOURCE_TYPE_LABELS[type] || type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {paginated.length === 0 && (
+                <p className="py-10 text-center text-sm text-gray-400">
+                  No resources of this type.
+                </p>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -1057,10 +1090,10 @@ export default function StudyResourcesSection() {
                   {paginated.length > 0
                     ? `${(currentPage - 1) * perPage + 1}–${Math.min(
                         currentPage * perPage,
-                        resources.length,
+                        total,
                       )}`
                     : "0"}{" "}
-                  of {resources.length}
+                  of {total}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
