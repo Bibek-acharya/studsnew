@@ -184,9 +184,11 @@ export const superadminAdmissionApi = {
     if (limit !== undefined) params.set("limit", String(limit));
     if (status !== undefined) params.set("status", status);
     const qs = params.toString();
-    return superadminFetch(
+    // Backend returns { admission_pages, meta }; callers expect { admissions, meta }.
+    const res: any = await superadminFetch(
       `/api/v1/superadmin/admission-pages${qs ? `?${qs}` : ""}`,
     );
+    return { ...res, admissions: res.admissions ?? res.admission_pages ?? [] };
   },
 
   async getById(id: number): Promise<any> {

@@ -41,7 +41,7 @@ export default function SuperadminAdmissionDraftSection({
               title: a.title || "",
               program: a.program || "",
               level: a.level || "",
-              lastEdited: a.last_edited || "",
+              lastEdited: a.last_edited || a.updated_at || "",
               institution_id: a.institution_id || 0,
               institution_name: a.institution_name || "",
             })),
