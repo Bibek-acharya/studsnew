@@ -37,7 +37,7 @@ import ReportDialog from "./ReportDialog";
 const ZMIN = 60;
 const ZMAX = 150;
 /** Mirrors PreviewSamplePages in studsback/internal/studyresources/preview.go. */
-const SAMPLE_PAGES = 3;
+const SAMPLE_PAGES = 1;
 
 type Preview =
   | { state: "loading" }
