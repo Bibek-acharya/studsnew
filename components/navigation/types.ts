@@ -50,41 +50,19 @@ export type ViewKey =
   | "nepaliUniversities"
   | "foreignUniversities"
   | "scholarshipResultCheck"
-  | "studyResources"
   ;
 
 export type NotificationTab = "all" | "following" | "system" | "archive";
 
-export interface DropdownItem {
-  icon: string;
-  color: string;
-  title: string;
-  desc: string;
-  viewKey?: ViewKey;
-  data?: { level?: string };
-  disabled?: boolean;
-  lucideIcon?: string;
-}
-
-export interface DesktopMenuSection {
+export interface NavSection {
   key: string;
   label: string;
-  alignRight?: boolean;
-  items: DropdownItem[];
+  items: Array<{
+    title: string;
+    desc: string;
+    href: string;
+    icon: React.ElementType;
+    color: string;
+  }>;
 }
 
-export interface MobileMenuItem {
-  label: string;
-  viewKey?: ViewKey;
-  data?: { level?: string };
-  icon?: string;
-  color?: string;
-  badge?: string;
-  disabled?: boolean;
-}
-
-export interface MobileMenuSection {
-  key: string;
-  label: string;
-  items: MobileMenuItem[];
-}

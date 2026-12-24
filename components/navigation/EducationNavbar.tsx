@@ -21,34 +21,21 @@ import {
   ChevronDown,
   X,
   Menu,
-  FileSpreadsheet,
   Home,
-  MessageSquare,
   Newspaper,
   Sparkles,
   LogIn,
   CircleUser,
-  GraduationCap,
-  Wrench,
-  Award,
-  ClipboardList,
-  DoorOpen,
-  Landmark,
-  LayoutGrid,
-  BookOpen,
 } from "lucide-react";
 import {
-  desktopMenuSections,
-  mobileMenuSections,
+  navSections,
   notificationTabs,
-  partnerMobileItems,
   routeMap,
 } from "./config";
-import { DesktopDropdown, DropdownCard, NavItem } from "./NavUi";
+import { DesktopDropdown, DropdownCard } from "./NavUi";
 import {
-  DropdownItem,
   EducationNavbarProps,
-  MobileMenuItem,
+  NavSection,
   NotificationTab,
   ViewKey,
 } from "./types";
@@ -294,69 +281,6 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
     setMobileLiveSuggestions(mobileSearchSuggestions);
   };
 
-  const renderMobileAction = (item: MobileMenuItem) => {
-    const isDisabled = Boolean(item.disabled || !item.viewKey);
-
-    return (
-      <button
-        key={item.label}
-        onClick={
-          isDisabled ? undefined : () => go(item.viewKey as ViewKey, item.data)
-        }
-        disabled={isDisabled}
-        className={`flex items-center gap-3 rounded-md p-2 text-[14px] transition-colors ${
-          isDisabled
-            ? "cursor-not-allowed text-gray-400"
-            : "text-gray-600 hover:bg-gray-50 hover:text-blue-600"
-        }`}
-      >
-        {item.icon && (
-          <i
-            className={`fa-solid ${item.icon} w-4 text-center ${item.color ?? "text-gray-400"}`}
-          ></i>
-        )}
-        <span>{item.label}</span>
-        {item.badge && (
-          <span className="ml-auto text-[10px] font-bold text-gray-400">
-            {item.badge}
-          </span>
-        )}
-      </button>
-    );
-  };
-
-  const getDropdownClick = (item: DropdownItem) => {
-    const viewKey = item.viewKey;
-    if (item.disabled || !viewKey) return undefined;
-    return () => go(viewKey, item.data);
-  };
-
-  const toolsSection = desktopMenuSections.find(
-    (section) => section.key === "tools",
-  );
-  const scholarshipsSection = desktopMenuSections.find(
-    (section) => section.key === "scholarships",
-  );
-  const admissionSection = desktopMenuSections.find(
-    (section) => section.key === "admission",
-  );
-  const moreSection = desktopMenuSections.find(
-    (section) => section.key === "more",
-  );
-
-  const mobileToolsSection = mobileMenuSections.find(
-    (section) => section.key === "tools",
-  );
-  const mobileScholarshipsSection = mobileMenuSections.find(
-    (section) => section.key === "scholarships",
-  );
-  const mobileAdmissionSection = mobileMenuSections.find(
-    (section) => section.key === "admission",
-  );
-  const mobileMoreSection = mobileMenuSections.find(
-    (section) => section.key === "more",
-  );
-
   const normalizePath = (path: string) =>
     path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 
@@ -371,27 +295,13 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
     );
   };
 
-  const isViewActive = (viewKey?: ViewKey, data?: { level?: string }) => {
-    if (!viewKey) return false;
+  const isSectionActive = (section: NavSection) =>
+    (section.key === "admissions" && isRouteActive("/admissions")) ||
+    section.items.some((item) => isRouteActive(item.href));
 
-    if (viewKey === "admissionsDiscovery") {
-      if (data?.level) return isRouteActive(`/admissions/${data.level}`);
-      return isRouteActive("/admissions");
-    }
-
-    const route = routeMap[viewKey];
-    if (!route) return false;
-    return isRouteActive(route);
-  };
-
-  const isSectionActive = (section?: {
-    key: string;
-    items: DropdownItem[];
-  }) => {
-    if (!section) return false;
-    if (section.key === "admission" && isRouteActive("/admissions"))
-      return true;
-    return section.items.some((item) => isViewActive(item.viewKey, item.data));
+  const closeMenus = () => {
+    setActiveMenu(null);
+    setIsMobileOpen(false);
   };
 
   return (
@@ -990,167 +900,24 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
         <div className="relative hidden w-full border-b border-gray-200 px-3 xs:px-4 sm:px-6 lg:px-8 md:block font-semibold">
           <div className="mx-auto flex h-11 sm:h-11.5 w-full max-w-350 items-center gap-3 sm:gap-4 overflow-visible">
             <nav className="no-scrollbar relative flex h-full min-w-0 flex-1 items-center gap-x-4 sm:gap-x-5 md:gap-x-3 min-[900px]:gap-x-5 lg:gap-x-7 xl:gap-x-8 overflow-visible whitespace-nowrap pr-2 text-[13px] sm:text-[14px] lg:text-[15px] font-semibold text-[#212529]">
-              <NavItem
-                onClick={() => go("findCollege")}
-                isActive={isViewActive("findCollege")}
-              >
-                Find College
-              </NavItem>
-
-              {toolsSection && (
+              {navSections.map((section) => (
                 <DesktopDropdown
-                  key={toolsSection.key}
-                  label={toolsSection.label}
-                  alignRight={toolsSection.alignRight}
-                  isOpen={activeMenu === toolsSection.key}
-                  isActive={isSectionActive(toolsSection)}
+                  key={section.key}
+                  label={section.label}
+                  alignRight={section.key === "community"}
+                  isOpen={activeMenu === section.key}
+                  isActive={isSectionActive(section)}
                   onToggle={() =>
-                    setActiveMenu((prev) =>
-                      prev === toolsSection.key ? null : toolsSection.key,
-                    )
+                    setActiveMenu((prev) => (prev === section.key ? null : section.key))
                   }
-                  onMouseEnter={() =>
-                    handleDropdownMouseEnter(toolsSection.key)
-                  }
+                  onMouseEnter={() => handleDropdownMouseEnter(section.key)}
                   onMouseLeave={handleDropdownMouseLeave}
                 >
-                  {toolsSection.items.map((item) => (
-                    <DropdownCard
-                      key={item.title}
-                      icon={item.icon}
-                      color={item.color}
-                      title={item.title}
-                      desc={item.desc}
-                      onClick={getDropdownClick(item)}
-                    />
+                  {section.items.map((item) => (
+                    <DropdownCard key={item.title} {...item} onClick={closeMenus} />
                   ))}
                 </DesktopDropdown>
-              )}
-
-              {scholarshipsSection && (
-                <DesktopDropdown
-                  key={scholarshipsSection.key}
-                  label={scholarshipsSection.label}
-                  alignRight={scholarshipsSection.alignRight}
-                  isOpen={activeMenu === scholarshipsSection.key}
-                  isActive={isSectionActive(scholarshipsSection)}
-                  onToggle={() =>
-                    setActiveMenu((prev) =>
-                      prev === scholarshipsSection.key
-                        ? null
-                        : scholarshipsSection.key,
-                    )
-                  }
-                  onMouseEnter={() =>
-                    handleDropdownMouseEnter(scholarshipsSection.key)
-                  }
-                  onMouseLeave={handleDropdownMouseLeave}
-                >
-                  {scholarshipsSection.items.map((item) => (
-                    <DropdownCard
-                      key={item.title}
-                      icon={item.icon}
-                      color={item.color}
-                      title={item.title}
-                      desc={item.desc}
-                      onClick={getDropdownClick(item)}
-                      iconElement={
-                        item.lucideIcon === "FileSpreadsheet" ? (
-                          <FileSpreadsheet className="text-base sm:text-lg" />
-                        ) : item.lucideIcon === "BookOpen" ? (
-                          <BookOpen className="text-base sm:text-lg" />
-                        ) : undefined
-                      }
-                    />
-                  ))}
-                </DesktopDropdown>
-              )}
-
-              <NavItem
-                onClick={() => go("campusForum")}
-                isActive={isViewActive("campusForum")}
-              >
-                Campus Feed
-              </NavItem>
-
-              {admissionSection && (
-                <DesktopDropdown
-                  key={admissionSection.key}
-                  label={admissionSection.label}
-                  alignRight={admissionSection.alignRight}
-                  isOpen={activeMenu === admissionSection.key}
-                  isActive={isSectionActive(admissionSection)}
-                  onToggle={() =>
-                    setActiveMenu((prev) =>
-                      prev === admissionSection.key
-                        ? null
-                        : admissionSection.key,
-                    )
-                  }
-                  onMouseEnter={() =>
-                    handleDropdownMouseEnter(admissionSection.key)
-                  }
-                  onMouseLeave={handleDropdownMouseLeave}
-                >
-                  {admissionSection.items.map((item) => (
-                    <DropdownCard
-                      key={item.title}
-                      icon={item.icon}
-                      color={item.color}
-                      title={item.title}
-                      desc={item.desc}
-                      onClick={getDropdownClick(item)}
-                    />
-                  ))}
-                </DesktopDropdown>
-              )}
-
-              <NavItem
-                onClick={() => go("nepaliUniversities")}
-                isActive={isViewActive("nepaliUniversities")}
-              >
-                Universities
-              </NavItem>
-
-              <NavItem
-                onClick={() => go("entranceDiscovery")}
-                isActive={isViewActive("entranceDiscovery")}
-              >
-                Entrance
-              </NavItem>
-
-              {moreSection && (
-                <DesktopDropdown
-                  key={moreSection.key}
-                  label={moreSection.label}
-                  alignRight={moreSection.alignRight}
-                  isOpen={activeMenu === moreSection.key}
-                  isActive={isSectionActive(moreSection)}
-                  onToggle={() =>
-                    setActiveMenu((prev) =>
-                      prev === moreSection.key ? null : moreSection.key,
-                    )
-                  }
-                  onMouseEnter={() => handleDropdownMouseEnter(moreSection.key)}
-                  onMouseLeave={handleDropdownMouseLeave}
-                >
-                  {moreSection.items.map((item) => (
-                    <DropdownCard
-                      key={item.title}
-                      icon={item.icon}
-                      color={item.color}
-                      title={item.title}
-                      desc={item.desc}
-                      onClick={getDropdownClick(item)}
-                      iconElement={
-                        item.lucideIcon === "BookOpen" ? (
-                          <BookOpen className="text-base sm:text-lg" />
-                        ) : undefined
-                      }
-                    />
-                  ))}
-                </DesktopDropdown>
-              )}
+              ))}
             </nav>
 
             {!user && (
@@ -1248,144 +1015,53 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
               )}
 
               <div className="flex flex-col gap-1 text-[15px] font-semibold text-gray-700">
-                <button
-                  type="button"
-                  onClick={() => go("findCollege")}
-                  className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600"
-                >
-                  <GraduationCap size={18} className="text-gray-400 shrink-0" />
-                  <span>Find College</span>
-                </button>
-
-                {mobileToolsSection && (
-                  <div>
+                {navSections.map((section) => (
+                  <div key={section.key}>
                     <button
                       type="button"
-                      className={`flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600 ${mobileMenus[mobileToolsSection.key] ? "text-blue-600" : ""}`}
-                      onClick={() => toggleMobileMenu(mobileToolsSection.key)}
+                      aria-expanded={Boolean(mobileMenus[section.key])}
+                      className={`flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600 ${mobileMenus[section.key] ? "text-blue-600" : ""}`}
+                      onClick={() => toggleMobileMenu(section.key)}
                     >
-                      <span className="flex items-center gap-3">
-                        <Wrench size={18} className="text-gray-400 shrink-0" />
-                        <span>{mobileToolsSection.label}</span>
-                      </span>
+                      <span>{section.label}</span>
                       <ChevronDown
                         size={14}
-                        className={`text-gray-400 transition-transform duration-200 ${mobileMenus[mobileToolsSection.key] ? "rotate-180" : ""}`}
+                        className={`text-gray-400 transition-transform duration-200 ${mobileMenus[section.key] ? "rotate-180" : ""}`}
                       />
                     </button>
                     <div
-                      className={`${mobileMenus[mobileToolsSection.key] ? "flex" : "hidden"} ml-2 mt-1 flex-col gap-1 pl-4 py-2 font-medium`}
+                      className={`${mobileMenus[section.key] ? "flex" : "hidden"} mt-1 flex-col gap-1 pb-2`}
                     >
-                      {mobileToolsSection.items.map(renderMobileAction)}
+                      {section.items.map(({ title, href, icon: Icon, color }) => (
+                        <Link
+                          key={title}
+                          href={href}
+                          onClick={closeMenus}
+                          {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                          className="flex items-center gap-3 rounded-md p-2 text-[14px] font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600"
+                        >
+                          <Icon size={18} className={`shrink-0 ${color}`} aria-hidden="true" />
+                          <span>{title}</span>
+                        </Link>
+                      ))}
                     </div>
                   </div>
-                )}
-
-                {mobileScholarshipsSection && (
-                  <div>
-                    <button
-                      type="button"
-                      className={`flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600 ${mobileMenus[mobileScholarshipsSection.key] ? "text-blue-600" : ""}`}
-                      onClick={() =>
-                        toggleMobileMenu(mobileScholarshipsSection.key)
-                      }
-                    >
-                      <span className="flex items-center gap-3">
-                        <Award size={18} className="text-gray-400 shrink-0" />
-                        <span>{mobileScholarshipsSection.label}</span>
-                      </span>
-                      <ChevronDown
-                        size={14}
-                        className={`text-gray-400 transition-transform duration-200 ${mobileMenus[mobileScholarshipsSection.key] ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    <div
-                      className={`${mobileMenus[mobileScholarshipsSection.key] ? "flex" : "hidden"} ml-2 mt-1 flex-col gap-1 pl-4 py-2 font-medium`}
-                    >
-                      {mobileScholarshipsSection.items.map(renderMobileAction)}
-                    </div>
-                  </div>
-                )}
+                ))}
 
                 <button
                   type="button"
-                  onClick={() => go("campusForum")}
-                  className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600"
+                  onClick={() => go("institutionZone")}
+                  className="flex w-full items-center rounded-md p-2 text-left hover:bg-gray-50 hover:text-blue-600"
                 >
-                  <MessageSquare size={18} className="text-gray-400 shrink-0" />
-                  <span>Campus Feed</span>
-                  <span className="ml-auto rounded bg-blue-600 px-1.5 py-1 text-[10px] font-bold leading-none tracking-wide text-white">
-                    NEW
-                  </span>
+                  Institution Zone
                 </button>
-
-                {mobileAdmissionSection && (
-                  <div>
-                    <button
-                      type="button"
-                      className={`flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600 ${mobileMenus[mobileAdmissionSection.key] ? "text-blue-600" : ""}`}
-                      onClick={() =>
-                        toggleMobileMenu(mobileAdmissionSection.key)
-                      }
-                    >
-                      <span className="flex items-center gap-3">
-                        <ClipboardList size={18} className="text-gray-400 shrink-0" />
-                        <span>{mobileAdmissionSection.label}</span>
-                      </span>
-                      <ChevronDown
-                        size={14}
-                        className={`text-gray-400 transition-transform duration-200 ${mobileMenus[mobileAdmissionSection.key] ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    <div
-                      className={`${mobileMenus[mobileAdmissionSection.key] ? "flex" : "hidden"} ml-2 mt-1 flex-col gap-1 pl-4 py-2 font-medium`}
-                    >
-                      {mobileAdmissionSection.items.map(renderMobileAction)}
-                    </div>
-                  </div>
-                )}
-
                 <button
                   type="button"
-                  onClick={() => go("entranceDiscovery")}
-                  className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600"
+                  onClick={() => go(user ? "writeReview" : "login")}
+                  className="flex w-full items-center rounded-md p-2 text-left hover:bg-gray-50 hover:text-blue-600"
                 >
-                  <DoorOpen size={18} className="text-gray-400 shrink-0" />
-                  <span>Entrance</span>
+                  Write a Review
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => go("nepaliUniversities")}
-                  className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600"
-                >
-                  <Landmark size={18} className="text-gray-400 shrink-0" />
-                  <span>Universities</span>
-                </button>
-
-                {mobileMoreSection && (
-                  <div>
-                    <button
-                      type="button"
-                      className={`flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-gray-50 hover:text-blue-600 ${mobileMenus[mobileMoreSection.key] ? "text-blue-600" : ""}`}
-                      onClick={() => toggleMobileMenu(mobileMoreSection.key)}
-                    >
-                      <span className="flex items-center gap-3">
-                        <LayoutGrid size={18} className="text-gray-400 shrink-0" />
-                        <span>{mobileMoreSection.label}</span>
-                      </span>
-                      <ChevronDown
-                        size={14}
-                        className={`text-gray-400 transition-transform duration-200 ${mobileMenus[mobileMoreSection.key] ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    <div
-                      className={`${mobileMenus[mobileMoreSection.key] ? "flex" : "hidden"} ml-2 mt-1 flex-col gap-1 pl-4 py-2 font-medium`}
-                    >
-                      {mobileMoreSection.items.map(renderMobileAction)}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 

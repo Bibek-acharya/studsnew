@@ -4,22 +4,11 @@ import StudyResourcesPage from "@/components/studyResources/StudyResourcesPage";
 /**
  * `/study-resources/can-unlock` — the destination of the anti-dead-end link.
  *
- * ## Why this is its own route and not a branch of the landing
+ * ## Why this is its own route
  *
- * `EarnRoutes` closes every insufficient-funds screen with one link, and that
- * link used to point at `/study-resources?affordable=1`. The landing renders
- * `StudyResourcesLanding` and ignores the parameter: a carousel and six
- * collection cards, no grid, no filter. A student who cannot afford a document
- * clicked "browse what you can afford" and arrived somewhere that silently
- * ignored them, which is the one outcome the link exists to prevent.
- *
- * Branching `app/study-resources/page.tsx` on `searchParams` would fix the
- * behaviour and cost the page. `searchParams` is a request-time API, so reading
- * it opts the route into dynamic rendering and its `revalidate = 300` with it —
- * a public SEO landing with canonical and OpenGraph tags, served per request
- * instead of revalidated every five minutes, to serve a mode almost nobody
- * arrives at directly. The filter is worth a page of its own; it is not worth
- * that page.
+ * `EarnRoutes` closes every insufficient-funds screen with one link. Reading
+ * `searchParams` for it on a shared page would make that page dynamic and cost
+ * it `revalidate`, so the filtered view has a route of its own.
  *
  * ## Why the MIXED grid, and what is in it
  *

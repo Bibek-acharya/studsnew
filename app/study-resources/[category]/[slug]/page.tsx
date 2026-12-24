@@ -88,7 +88,7 @@ export default async function StudyResourceDetailPage({ params }: Props) {
       />
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-[#5B6178]">
         <ol className="m-0 flex flex-wrap items-center gap-1.5 p-0 list-none">
-          <li><Link href="/study-resources" className="hover:underline">Study Resources</Link></li>
+          <li>Study Resources</li>
           <li aria-hidden="true">/</li>
           <li><Link href={cat.href} className="hover:underline">{cat.label}</Link></li>
         </ol>

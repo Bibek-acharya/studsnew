@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { SyntheticEvent } from "react";
 import { useRef } from "react";
-import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { EducationNewsItem, stripHtml } from "@/services/api";
 
 interface NewsStoriesSectionProps {
@@ -191,9 +191,10 @@ const NewsStoriesSection: React.FC<NewsStoriesSectionProps> = ({
         <div className="mt-8 flex justify-center">
           <Link
             href="/news"
-            className="rounded-md bg-brand-blue px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0000cc]"
+            className="group inline-flex items-center gap-2 rounded-md border border-brand-blue bg-white px-6 py-2.5 text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white"
           >
             View All News
+            <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       </div>

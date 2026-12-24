@@ -2,9 +2,17 @@ import type { Student } from "@/services/studentAdminApi";
 
 export const fullName = (s: Pick<Student, "first_name" | "last_name">) => `${s.first_name} ${s.last_name}`.trim();
 
+export const studentCode = (s: Pick<Student, "id" | "joined_at">) => `STU-${s.joined_at.slice(0, 4)}-${String(s.id).padStart(4, "0")}`;
+
+export function lastActive(v: string | null, now = Date.now()): string {
+  if (!v) return "No sign-in recorded";
+  const days = Math.max(0, Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(v).setHours(0, 0, 0, 0)) / 864e5));
+  return `Active ${days === 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`}`;
+}
+
 export const isPending = (s: Student) => Object.values(s.docs).some((d) => d?.status === "pending");
 
-export const STATUS_LABEL: Record<string, string> = { active: "Active", suspended: "Suspended", inactive: "Inactive" };
+export const STATUS_LABEL: Record<string, string> = { active: "Active", suspended: "Suspended", inactive: "Inactive", deactivated: "Deactivated" };
 
 export interface Filters { q: string; level: string; programme: string; province: string; district: string; completion: string; status: string; flag: string; sort: string }
 
@@ -41,7 +49,7 @@ export function applyFilters(students: Student[], f: Filters): Student[] {
   return students
     .filter(
       (s) =>
-        (!q || `${fullName(s)} ${s.email} ${s.phone} ${s.id} ${s.institution}`.toLowerCase().includes(q)) &&
+        (!q || `${fullName(s)} ${s.email} ${s.phone} ${studentCode(s)} ${s.institution}`.toLowerCase().includes(q)) &&
         (!f.level || s.level === f.level) &&
         (!f.programme || s.programme === f.programme) &&
         (!f.province || s.province === f.province) &&

@@ -26,7 +26,7 @@ const TEMPLATES: Record<string, [string, string]> = {
   "Exam reminder": ["Your exams are coming: try a free mock test", "Hi {first_name},\n\nExams are close. Take a timed mock test this week to see what to revise.\n\nTeam Studsphere"],
 };
 
-const LINKS = { Dashboard: "/user/dashboard", "Study resources": "/study-resources", Scholarships: "/scholarship-finder", Colleges: "/find-college", News: "/news" };
+const LINKS = { Dashboard: "/user/dashboard", "Study resources": "/study-resources/study-notes", Scholarships: "/scholarship-finder", Colleges: "/find-college", News: "/news" };
 
 const TITLES: Record<ActionKind, string> = { email: "Send email", notification: "Send notification", warn: "Send warning", suspend: "Suspend account", delete: "Delete account" };
 

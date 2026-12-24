@@ -110,7 +110,7 @@ const TestimonialCard: React.FC<TestimonialCardProps> = ({
             <>
               <span className="text-gray-400 text-xs font-bold">.</span>
               <span className="text-gray-400 text-[13px]">
-                updated on {date}
+                {date}
               </span>
             </>
           )}

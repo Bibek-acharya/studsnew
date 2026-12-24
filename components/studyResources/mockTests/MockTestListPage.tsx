@@ -420,12 +420,7 @@ export default function MockTestListPage({
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <Link
-              href="/study-resources"
-              className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5]"
-            >
-              Study Resources
-            </Link>
+            <span>Study Resources</span>
             <span aria-hidden="true">/</span>
             <span className="font-medium text-[#0B1035]">{category.label}</span>
           </nav>

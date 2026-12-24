@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { studentAdminApi, type Student, type StudentDetail as Detail } from "@/services/studentAdminApi";
 import { PROFILE_DOCUMENT_SLOTS } from "@/services/profileDocumentsApi";
 import type { Action, ActionKind } from "./ActionDialog";
+import { studentCode } from "./filters";
 import { Avatar, btn, card, danger, day, field, Name, Pill, primary, StatusPill } from "./ui";
 
 interface Props {
@@ -75,7 +76,7 @@ export default function StudentDetail({ id, version, onBack, onAction, run, onVi
         <Avatar student={s} size={64} />
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-[#0B1035]"><span><Name student={s} /></span><StatusPill status={s.status} /></h2>
-          <p className="text-sm text-[#5B6178]">{[`ID ${s.id}`, s.level, s.programme, s.institution].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-[#5B6178]">{[studentCode(s), s.level, s.programme, s.institution].filter(Boolean).join(" · ")}</p>
           <p className="text-sm text-[#5B6178]">{[s.email, s.phone, [s.district, s.province].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -99,7 +100,7 @@ export default function StudentDetail({ id, version, onBack, onAction, run, onVi
       {/* Always mounted: "Download profile" prints it from any tab. */}
         <div ref={sheet} hidden={tab !== 0} className={tab === 0 ? "flex flex-col gap-4" : undefined}>
           <Facts title="Personal information" rows={[["Name", <Name key="n" student={s} />], ["Email", s.email], ["Phone", s.phone], ["Date of birth", data.date_of_birth], ["Gender", data.gender], ["Nationality", data.nationality], ["District", s.district], ["Province", s.province], ["Bio", data.bio]]} />
-          <Facts title="Account" rows={[["Student ID", String(s.id)], ["Profile completion", `${s.completion}%`], ["Verified tick", s.verified ? "Yes" : "No"], ["Joined", day(s.joined_at)], ["Last sign-in", day(s.last_login_at)], ["Suspended until", s.status === "suspended" ? (s.suspended_until ? day(s.suspended_until) : "Permanent") : ""]]} />
+          <Facts title="Account" rows={[["Student ID", studentCode(s)], ["Profile completion", `${s.completion}%`], ["Verified tick", s.verified ? "Yes" : "No"], ["Joined", day(s.joined_at)], ["Last sign-in", day(s.last_login_at)], ["Suspended until", s.status === "suspended" ? (s.suspended_until ? day(s.suspended_until) : "Permanent") : ""]]} />
           {data.preferences?.preferences && (
             <Facts title="Preferences" rows={Object.entries(data.preferences.preferences).map(([k, v]) => [k.replace(/_/g, " "), Array.isArray(v) ? v.join(", ") : String(v ?? "")])} />
           )}

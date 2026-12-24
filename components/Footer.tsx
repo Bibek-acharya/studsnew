@@ -16,6 +16,7 @@ const routeMap: Record<string, string> = {
   scholarshipMain: "/",
   bookCounselling: "/",
   campusForum: "/",
+  blogPage: "/blogs",
   studyResources: "/",
   institutionZone: "/institution-zone",
   signup: "/institution-zone",
@@ -144,6 +145,7 @@ export default function Footer() {
                 <li><Link href={routeMap.courseFinder} className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">All Courses</Link></li>
                 <li><Link href={routeMap.bookCounselling} className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Career Counseling</Link></li>
                 <li><Link href={routeMap.campusForum} className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Community Hub</Link></li>
+                <li><Link href={routeMap.blogPage} className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Blogs</Link></li>
               </ul>
             </div>
 

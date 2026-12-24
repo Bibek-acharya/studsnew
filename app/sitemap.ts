@@ -37,7 +37,6 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/scholarship-provider", changeFrequency: "monthly", priority: 0.5 },
   { path: "/scholarship-recommender", changeFrequency: "monthly", priority: 0.7 },
   { path: "/sphere-ai", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/study-resources", changeFrequency: "daily", priority: 0.9 },
   { path: "/study-resources/study-notes", changeFrequency: "daily", priority: 0.8 },
   { path: "/study-resources/past-questions", changeFrequency: "daily", priority: 0.8 },
   { path: "/study-resources/model-questions", changeFrequency: "daily", priority: 0.8 },

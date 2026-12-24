@@ -9,14 +9,12 @@ import type { StudyResourceCategory } from "./studyResourceCategories";
 type Json = Record<string, unknown>;
 
 const HOME = { name: "Home", path: "/" };
-const HUB = { name: "Study Resources", path: "/study-resources" };
 
-/** BreadcrumbList for Home > Study Resources > ... */
+/** BreadcrumbList for Home > ... */
 export function breadcrumbJsonLd(
   trail: { name: string; path: string }[],
-  includeHub = true,
 ): Json {
-  const items = [HOME, ...(includeHub ? [HUB] : []), ...trail];
+  const items = [HOME, ...trail];
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

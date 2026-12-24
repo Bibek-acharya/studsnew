@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Download, Eye, Mail, Search } from "lucide-react";
-import type { Student } from "@/services/studentAdminApi";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronLeft, ChevronRight, Download, Eye, Flag, Mail, MoreVertical, Search } from "lucide-react";
+import { studentAdminApi, type Student } from "@/services/studentAdminApi";
 import type { Action } from "./ActionDialog";
-import { applyFilters, COMPLETION, type Filters, FLAGS, fullName, isPending, NO_FILTERS, SORT_OPTIONS, STATUS_LABEL, toCsv } from "./filters";
+import { applyFilters, COMPLETION, type Filters, FLAGS, fullName, isPending, lastActive, NO_FILTERS, SORT_OPTIONS, STATUS_LABEL, studentCode, toCsv } from "./filters";
 import { Avatar, btn, card, day, Empty, field, Name, Pill, primary, StatusPill } from "./ui";
 
 interface Props {
   students: Student[];
   onView: (id: number) => void;
   onAction: (a: Action) => void;
+  run: (work: Promise<void>, message: string) => Promise<void>;
 }
 
 const distinct = (list: Student[], key: "level" | "programme" | "province" | "district") => [...new Set(list.map((s) => s[key]).filter(Boolean))].sort();
@@ -22,7 +23,75 @@ function download(students: Student[]) {
   URL.revokeObjectURL(url);
 }
 
-export default function StudentDirectory({ students, onView, onAction }: Props) {
+const iconBtn = "inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#5B6178] hover:bg-[#F6F7FB] hover:text-[#0B1035]";
+const box = "h-5 w-5 cursor-pointer rounded-md border-[#CDD2E4] accent-[#0000F0]";
+
+function RowMenu({ student: s, onView, onAction, run }: Omit<Props, "students"> & { student: Student }) {
+  // Fixed position: the table scrolls sideways, which would clip an absolute menu.
+  const [at, setAt] = useState<React.CSSProperties | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close();
+      button.current?.focus();
+    };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", key);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", key);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [at]);
+
+  const item = (label: string, onClick: () => void, tone = "text-[#2E3450]") => (
+    <button type="button" role="menuitem" className={`block w-full px-4 py-2 text-left text-sm font-medium hover:bg-[#F6F7FB] ${tone}`} onClick={onClick}>{label}</button>
+  );
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={iconBtn}
+        aria-label={`More actions for ${fullName(s)}`}
+        aria-haspopup="menu"
+        aria-expanded={!!at}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const right = window.innerWidth - r.right;
+          setAt(at ? null : r.bottom + 230 > window.innerHeight ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right });
+        }}
+      >
+        <MoreVertical className="h-4 w-4" />
+      </button>
+      {at && (
+        <div role="menu" style={at} className="fixed z-40 w-56 rounded-xl border border-[#E4E7F2] bg-white py-1 shadow-xl">
+          {item("Show & download profile", () => onView(s.id))}
+          {item("Send email", () => onAction({ kind: "email", targets: [s] }))}
+          {item("Send warning", () => onAction({ kind: "warn", targets: [s] }))}
+          {s.status === "suspended"
+            ? item("Lift suspension", () => void run(studentAdminApi.lift(s.id), "Suspension lifted"))
+            : item("Suspend", () => onAction({ kind: "suspend", targets: [s] }))}
+          {item("Delete account", () => onAction({ kind: "delete", targets: [s] }), "text-[#B91C1C]")}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 1 2 … 7: the ends, the current page and its neighbours; 0 marks a gap. */
+function pageList(current: number, pages: number) {
+  const keep = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  return keep.flatMap((n, i) => (i && n - keep[i - 1] > 1 ? [0, n] : [n]));
+}
+
+export default function StudentDirectory({ students, onView, onAction, run }: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [per, setPer] = useState(10);
@@ -108,61 +177,82 @@ export default function StudentDirectory({ students, onView, onAction }: Props) 
       {!rows.length ? (
         <Empty title="No students match these filters" text="Try a different search, or clear the filters to see everyone." />
       ) : (
-        <section className={`${card} overflow-x-auto`}>
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="text-xs font-bold uppercase text-[#5B6178]">
-              <tr className="border-b border-[#E4E7F2]">
-                <th className="p-3"><input type="checkbox" aria-label="Select all on this page" checked={allPicked} onChange={() => setSelected((s) => (allPicked ? s.filter((id) => !rows.some((r) => r.id === id)) : [...new Set([...s, ...rows.map((r) => r.id)])]))} /></th>
-                {["Student", "Level & programme", "Location", "Profile", "Status", "Actions"].map((h) => <th key={h} className="p-3">{h}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((s) => (
-                <tr key={s.id} className="border-b border-[#EEF0F6] last:border-0">
-                  <td className="p-3"><input type="checkbox" aria-label={`Select ${fullName(s)}`} checked={selected.includes(s.id)} onChange={() => setSelected((v) => (v.includes(s.id) ? v.filter((id) => id !== s.id) : [...v, s.id]))} /></td>
-                  <td className="p-3">
-                    <button type="button" onClick={() => onView(s.id)} className="flex items-center gap-3 text-left">
-                      <Avatar student={s} />
-                      <span>
-                        <span className="block font-semibold text-[#0B1035]"><Name student={s} /></span>
-                        <span className="block text-[13px] text-[#5B6178]">{s.email}</span>
-                      </span>
-                    </button>
-                  </td>
-                  <td className="p-3">{s.level || "—"}<span className="block text-[13px] text-[#5B6178]">{s.programme}</span></td>
-                  <td className="p-3">{[s.district, s.province].filter(Boolean).join(", ") || "—"}<span className="block text-[13px] text-[#5B6178]">Active {day(s.last_login_at)}</span></td>
-                  <td className="p-3">{s.completion}%</td>
-                  <td className="p-3">
-                    <div className="flex flex-col items-start gap-1">
-                      <StatusPill status={s.status} />
-                      {s.reports.length > 0 && <Pill tone="amber">{s.reports.length} report{s.reports.length > 1 ? "s" : ""}</Pill>}
-                    </div>
-                  </td>
-                  <td className="p-3">
-                    <div className="flex gap-1.5">
-                      <button type="button" className={btn} aria-label={`View ${fullName(s)}`} onClick={() => onView(s.id)}><Eye className="h-4 w-4" /></button>
-                      <button type="button" className={btn} aria-label={`Send a notification to ${fullName(s)}`} onClick={() => onAction({ kind: "notification", targets: [s] })}><Bell className="h-4 w-4" /></button>
-                      <button type="button" className={btn} aria-label={`Send an email to ${fullName(s)}`} onClick={() => onAction({ kind: "email", targets: [s] })}><Mail className="h-4 w-4" /></button>
-                    </div>
-                  </td>
+        <section className={`${card} overflow-hidden`}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1040px] text-left text-sm">
+              <thead className="bg-[#F9FAFD] text-xs font-bold uppercase tracking-wide text-[#5B6178]">
+                <tr className="border-b border-[#E4E7F2]">
+                  <th className="w-14 py-3 pl-5"><input type="checkbox" className={box} aria-label="Select all on this page" checked={allPicked} onChange={() => setSelected((v) => (allPicked ? v.filter((id) => !rows.some((r) => r.id === id)) : [...new Set([...v, ...rows.map((r) => r.id)])]))} /></th>
+                  {["Student", "Student ID", "Level & programme", "Location", "Profile", "Status"].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}
+                  <th className="px-3 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((s) => {
+                  const name = fullName(s);
+                  return (
+                    <tr key={s.id} className="border-b border-[#EEF0F6] last:border-0">
+                      <td className="py-3 pl-5"><input type="checkbox" className={box} aria-label={`Select ${name}`} checked={selected.includes(s.id)} onChange={() => setSelected((v) => (v.includes(s.id) ? v.filter((id) => id !== s.id) : [...v, s.id]))} /></td>
+                      <td className="px-3 py-3">
+                        <button type="button" onClick={() => onView(s.id)} className="flex items-center gap-3 text-left">
+                          <Avatar student={s} size={38} />
+                          <span>
+                            <span className="block font-semibold text-[#0B1035]"><Name student={s} /></span>
+                            <span className="block text-[13px] text-[#5B6178]">{s.email}</span>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[13px] text-[#2E3450]">{studentCode(s)}<span className="block text-[#8A90A6]">Joined {day(s.joined_at)}</span></td>
+                      <td className="px-3 py-3">
+                        <span className="block font-semibold text-[#0B1035]">{s.level || "—"}</span>
+                        <span className="block max-w-[260px] truncate text-[13px] text-[#5B6178]">{[s.programme, s.institution].filter(Boolean).join(" · ")}</span>
+                      </td>
+                      <td className="px-3 py-3 text-[13px] text-[#2E3450]">{[s.district, s.province.replace(/ Province$/, "")].filter(Boolean).join(", ") || "—"}<span className="block text-[#8A90A6]">{lastActive(s.last_login_at)}</span></td>
+                      <td className="px-3 py-3">
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden="true" className="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#EEF0F6]">
+                            <span className={`block h-full rounded-full ${s.completion >= 80 ? "bg-[#16A34A]" : s.completion >= 50 ? "bg-[#0000F0]" : "bg-[#D97706]"}`} style={{ width: `${s.completion}%` }} />
+                          </span>
+                          <span className="text-[13px] font-bold text-[#0B1035]">{s.completion}%</span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          {s.status === "active" && isPending(s) ? <Pill tone="amber">Pending verification</Pill> : <StatusPill status={s.status} />}
+                          {s.reports.length > 0 && <span className="flex items-center gap-1 text-xs font-bold text-[#B91C1C]"><Flag aria-hidden="true" className="h-3 w-3" />{s.reports.length} report{s.reports.length > 1 ? "s" : ""}</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex justify-end gap-1">
+                          <button type="button" className={iconBtn} aria-label={`View ${name}`} onClick={() => onView(s.id)}><Eye className="h-4 w-4" /></button>
+                          <button type="button" className={iconBtn} aria-label={`Send a notification to ${name}`} onClick={() => onAction({ kind: "notification", targets: [s] })}><Bell className="h-4 w-4" /></button>
+                          <RowMenu student={s} onView={onView} onAction={onAction} run={run} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 border-t border-[#E4E7F2] px-5 py-4 text-sm text-[#5B6178]">
+            <span>Showing {(current - 1) * per + 1}–{(current - 1) * per + rows.length} of {list.length} student{list.length === 1 ? "" : "s"}</span>
+            <label className="mr-auto flex items-center gap-2">Rows
+              <select className={`${field} !w-20`} value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }}>
+                {[10, 20, 50].map((n) => <option key={n}>{n}</option>)}
+              </select>
+            </label>
+            <nav aria-label="Pagination" className="flex items-center gap-1.5">
+              <button type="button" className={`${btn} !w-10 !px-0`} aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}><ChevronLeft className="h-4 w-4" /></button>
+              {pageList(current, pages).map((n, i) => n
+                ? <button key={n} type="button" aria-current={n === current ? "page" : undefined} className={`${n === current ? primary : btn} !w-10 !px-0`} onClick={() => setPage(n)}>{n}</button>
+                : <span key={`gap-${i}`} className="px-1">…</span>)}
+              <button type="button" className={`${btn} !w-10 !px-0`} aria-label="Next page" disabled={current === pages} onClick={() => setPage(current + 1)}><ChevronRight className="h-4 w-4" /></button>
+            </nav>
+          </div>
         </section>
       )}
-
-      <div className="flex flex-wrap items-center gap-3 text-sm text-[#5B6178]">
-        <span className="mr-auto">{list.length ? `Showing ${(current - 1) * per + 1}–${(current - 1) * per + rows.length} of ${list.length}` : "No students"}</span>
-        <label className="flex items-center gap-2">Rows
-          <select className={`${field} !w-20`} value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }}>
-            {[10, 20, 50].map((n) => <option key={n}>{n}</option>)}
-          </select>
-        </label>
-        <button type="button" className={btn} disabled={current === 1} onClick={() => setPage(current - 1)}>Previous</button>
-        <span>Page {current} of {pages}</span>
-        <button type="button" className={btn} disabled={current === pages} onClick={() => setPage(current + 1)}>Next</button>
-      </div>
     </div>
   );
 }

@@ -515,11 +515,8 @@ export default function StudyResourcesPage({
     lockedCategory?.pageDescription ??
     lockedCategory?.description ??
     DEFAULT_DESCRIPTION;
-  /**
-   * Both page-level renders have somewhere to return to, so both link back the
-   * same way. The one that has no page-level identity is the one with no link.
-   */
-  const backHref = lockedCategory || heading ? "/study-resources" : null;
+  /** Both page-level renders get a breadcrumb; the one with no identity does not. */
+  const showBreadcrumb = Boolean(lockedCategory || heading);
 
   /**
    * One call for every card, and the only place access is decided.
@@ -739,7 +736,7 @@ export default function StudyResourcesPage({
       {/* Header band: breadcrumb, title and the collection search */}
       <section className="border-b border-[#E4E7F2] bg-white">
         <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-8 pt-7">
-          {backHref && (
+          {showBreadcrumb && (
             <nav
               aria-label="Breadcrumb"
               className="flex flex-wrap items-center gap-2 text-[13px] text-[#5B6178]"
@@ -751,12 +748,7 @@ export default function StudyResourcesPage({
                 Home
               </Link>
               <span aria-hidden="true">/</span>
-              <Link
-                href={backHref}
-                className="text-[#5B6178] no-underline transition-colors hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-              >
-                Study Resources
-              </Link>
+              <span>Study Resources</span>
               <span aria-hidden="true">/</span>
               <span className="font-medium text-[#0B1035]">{title}</span>
             </nav>

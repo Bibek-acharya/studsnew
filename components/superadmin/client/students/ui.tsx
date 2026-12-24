@@ -26,13 +26,15 @@ export const StatusPill = ({ status }: { status: string }) => (
 
 export const day = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Never");
 
+const AVATAR = ["bg-[#FDE8EF] text-[#BE185D]", "bg-[#F3E8FF] text-[#9333EA]", "bg-[#E3F5F0] text-[#0E7C66]", "bg-[#EEF3FF] text-[#2563EB]", "bg-[#EEF0F6] text-[#2E3450]"];
+
 export function Avatar({ student, size = 40 }: { student: Student; size?: number }) {
   const style = { width: size, height: size };
   return student.image_url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={getImageUrl(student.image_url)} alt="" style={style} className="shrink-0 rounded-full object-cover" />
   ) : (
-    <span aria-hidden="true" style={style} className="flex shrink-0 items-center justify-center rounded-full bg-[#EEF0FF] text-sm font-bold text-[#0000F0]">
+    <span aria-hidden="true" style={style} className={`flex shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${AVATAR[student.id % AVATAR.length]}`}>
       {`${student.first_name[0] ?? ""}${student.last_name[0] ?? ""}`.toUpperCase()}
     </span>
   );

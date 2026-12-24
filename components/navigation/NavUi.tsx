@@ -1,17 +1,6 @@
 import React from "react";
-
-export const NavItem: React.FC<{
-  children: React.ReactNode;
-  onClick?: () => void;
-  isActive?: boolean;
-}> = ({ children, onClick, isActive = false }) => (
-  <button
-    onClick={onClick}
-    className={`nav-link flex h-full shrink-0 items-center justify-center ${isActive ? "nav-link-active" : ""}`}
-  >
-    {children}
-  </button>
-);
+import Link from "next/link";
+import type { NavSection } from "./types";
 
 export const DesktopDropdown: React.FC<{
   label: string;
@@ -53,13 +42,13 @@ export const DesktopDropdown: React.FC<{
         alignRight ? "right-0" : "left-0"
       }`}
     >
-      <div className="relative w-80 xs:w-96 sm:w-100 whitespace-normal rounded-md border border-gray-100 bg-white p-2.5 sm:p-3 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)]">
+      <div className="relative w-96 lg:w-110 whitespace-normal rounded-md border border-gray-100 bg-white p-2.5 sm:p-3 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)]">
         <div
           className={`absolute -top-1.5 h-3 w-3 rotate-45 border-l border-t border-gray-100 bg-white ${
             alignRight ? "right-6" : "left-6"
           }`}
         ></div>
-        <div className="relative z-10 flex flex-col gap-1 whitespace-normal">
+        <div className="relative z-10 flex max-h-[calc(100vh-13rem)] flex-col gap-1 overflow-y-auto whitespace-normal">
           {children}
         </div>
       </div>
@@ -67,35 +56,21 @@ export const DesktopDropdown: React.FC<{
   </div>
 );
 
-export const DropdownCard: React.FC<{
-  icon: string;
-  color: string;
-  title: string;
-  desc: string;
-  onClick?: () => void;
-  iconElement?: React.ReactNode;
-}> = ({ icon, color, title, desc, onClick, iconElement }) => (
-  <button
+export const DropdownCard: React.FC<
+  NavSection["items"][number] & { onClick: () => void }
+> = ({ title, desc, href, icon: Icon, color, onClick }) => (
+  <Link
+    href={href}
     onClick={onClick}
-    disabled={!onClick}
-    className="group/card flex w-full min-w-0 items-start whitespace-normal rounded-md border border-transparent p-2.5 text-left transition-colors hover:border-blue-100 hover:bg-blue-50/50 disabled:cursor-not-allowed disabled:opacity-70 sm:p-3"
+    {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+    className="flex min-w-0 items-start gap-4 whitespace-normal rounded-lg p-3 text-left transition-colors hover:bg-blue-50/60"
   >
-    <div
-      className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-md border border-gray-100 bg-gray-50 transition-colors group-hover/card:bg-white ${color}`}
-    >
-      {iconElement ? (
-        iconElement
-      ) : (
-        <i className={`fa-solid ${icon} text-base sm:text-lg`}></i>
-      )}
-    </div>
-    <div className="ml-3 sm:ml-4 min-w-0 flex-1">
-      <h4 className="text-[13px] sm:text-[15px] font-bold leading-tight text-gray-900">
-        {title}
-      </h4>
-      <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-[13px] leading-relaxed text-gray-500 line-clamp-2">
-        {desc}
-      </p>
-    </div>
-  </button>
+    <span className={`flex h-12 w-12 lg:h-14 lg:w-14 shrink-0 items-center justify-center rounded-[14px] bg-[#F4F5F7] ${color}`}>
+      <Icon size={24} aria-hidden="true" />
+    </span>
+    <span className="flex min-w-0 flex-col gap-0.5 pt-1">
+      <span className="text-[15px] lg:text-[17px] font-bold text-[#0B1035]">{title}</span>
+      <span className="text-[13px] lg:text-[14.5px] font-normal leading-normal text-[#5B6178]">{desc}</span>
+    </span>
+  </Link>
 );

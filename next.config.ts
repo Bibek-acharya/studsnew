@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/study-resources",
+        destination: "/study-resources/study-notes",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       ...NOINDEX_SOURCES.map((source) => ({

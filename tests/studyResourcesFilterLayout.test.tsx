@@ -441,9 +441,9 @@ describe("a grid mounted as a page by its own route", () => {
     });
 
     const back = Array.from(container.querySelectorAll("a")).find((a) =>
-      (a.textContent ?? "").includes("Study Resources"),
+      (a.textContent ?? "").trim() === "Home",
     );
-    expect(back?.getAttribute("href")).toBe("/study-resources");
+    expect(back?.getAttribute("href")).toBe("/");
   });
 
   test("asks the API for every type, which is what makes it the whole catalogue", async () => {

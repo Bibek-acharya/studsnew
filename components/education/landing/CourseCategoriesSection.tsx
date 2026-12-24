@@ -107,7 +107,7 @@ const CourseCategoriesSection: React.FC<CourseCategoriesSectionProps> = ({ onNav
             : categories.map((cat, idx) => (
                 <div
                   key={idx}
-                  className="course-category-card flex-none w-70 xs:w-75 sm:w-80 bg-white rounded-xl snap-start group cursor-pointer border border-blue-500/20 hover:shadow-xs transition-all duration-300 p-3.5 sm:p-4"
+                  className="course-category-card flex-none w-70 xs:w-75 sm:w-80 bg-white rounded-xl snap-start group flex cursor-pointer flex-col border border-blue-500/20 hover:shadow-xs transition-all duration-300 p-3.5 sm:p-4"
                   onClick={() => onNavigate("courseCategory", { category: cat.field_of_study })}
                 >
                   <div className="flex justify-between items-start mb-1">
@@ -117,7 +117,7 @@ const CourseCategoriesSection: React.FC<CourseCategoriesSectionProps> = ({ onNav
                     <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 mt-0.5 group-hover:text-brand-blue transition-colors duration-300 transform group-hover:translate-x-1" />
                   </div>
                   {cat.institutions.length > 0 && (
-                    <div className="flex gap-1.5 sm:gap-2 mt-4">
+                    <div className="mt-auto flex gap-1.5 pt-4 sm:gap-2">
                       {cat.institutions.slice(0, 5).map((inst) => (
                         <HoverTooltip
                           key={inst.id}

@@ -1,10 +1,33 @@
 import {
-  DesktopMenuSection,
-  MobileMenuItem,
-  MobileMenuSection,
-  NotificationTab,
-  ViewKey,
-} from "./types";
+  Award,
+  Boxes,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CirclePlay,
+  ClipboardList,
+  Compass,
+  DoorOpen,
+  FileSpreadsheet,
+  FileText,
+  GraduationCap,
+  HandHeart,
+  Headset,
+  History,
+  Landmark,
+  MessageCircle,
+  MessageSquare,
+  Newspaper,
+  NotebookPen,
+  Scale,
+  School,
+  Search,
+  Sparkles,
+  Timer,
+  UserRound,
+  Wrench,
+} from "lucide-react";
+import { NavSection, NotificationTab, ViewKey } from "./types";
 
 export const routeMap: Record<ViewKey, string> = {
   educationPage: "/",
@@ -38,7 +61,6 @@ export const routeMap: Record<ViewKey, string> = {
   nepaliUniversities: "/universities/nepali",
   foreignUniversities: "/universities/foreign",
   scholarshipResultCheck: "/scholarship-result",
-  studyResources: "/study-resources",
 };
 
 export const notificationTabs: NotificationTab[] = [
@@ -48,341 +70,63 @@ export const notificationTabs: NotificationTab[] = [
   "archive",
 ];
 
-export const desktopMenuSections: DesktopMenuSection[] = [
+export const navSections: NavSection[] = [
   {
-    key: "tools",
-    label: "Tools",
+    key: "colleges",
+    label: "Colleges",
     items: [
-      {
-        icon: "fa-compass",
-        color: "text-green-500",
-        title: "Course Finder",
-        desc: "Discover the perfect academic course tailored to your skills and career goals.",
-        viewKey: "courseFinder",
-      },
-      {
-        icon: "fa-headset",
-        color: "text-emerald-500",
-        title: "Get Counselling?",
-        desc: "Get expert counselling to choose your ideal college and course.",
-        viewKey: "bookCounselling",
-      },
-      {
-        icon: "fa-award",
-        color: "text-yellow-500",
-        title: "Scholarship Recommender",
-        desc: "Find scholarships tailored to your profile and needs.",
-        viewKey: "scholarshipRecommenderTool",
-      },
-      {
-        icon: "fa-wand-magic-sparkles",
-        color: "text-emerald-500",
-        title: "College Recommender",
-        desc: "Get personalized college recommendations based on your preferences.",
-        viewKey: "collegeRecommenderTool",
-      },
-      {
-        icon: "fa-scale-balanced",
-        color: "text-blue-500",
-        title: "Compare Colleges",
-        desc: "Compare colleges side by side on fees, courses, and ratings.",
-        viewKey: "compareColleges",
-      },
+      { title: "Find a College", desc: "Search every college by level, faculty and location.", href: "/find-college", icon: Search, color: "text-[#2433F5]" },
+      { title: "Universities", desc: "Browse affiliating universities and boards.", href: "/universities/nepali", icon: Landmark, color: "text-[#2433F5]" },
+      { title: "Compare Colleges", desc: "Fees, courses and ratings side by side.", href: "/compare-colleges", icon: Scale, color: "text-[#E0A32E]" },
+      { title: "College Recommender", desc: "Colleges matched to your preferences.", href: "/college-recommender", icon: Sparkles, color: "text-[#16A34A]" },
+      { title: "Course Finder", desc: "Courses matched to your skills and goals.", href: "/course-finder", icon: Compass, color: "text-[#16A34A]" },
+      { title: "Get Counselling?", desc: "Talk to an education counsellor about your options.", href: "/counseling", icon: Headset, color: "text-[#16A34A]" },
+    ],
+  },
+  {
+    key: "admissions",
+    label: "Admissions",
+    items: [
+      { title: "High School (+2)", desc: "Grade 11 and 12 intake.", href: "/admissions/high-school", icon: School, color: "text-[#2433F5]" },
+      { title: "A-Level", desc: "Cambridge A-Level programmes.", href: "/admissions/a-level", icon: Boxes, color: "text-[#E0A32E]" },
+      { title: "Diploma / CTEVT", desc: "Technical and vocational routes.", href: "/admissions/diploma", icon: Wrench, color: "text-[#16A34A]" },
+      { title: "Bachelor", desc: "Undergraduate admissions.", href: "/admissions/bachelor", icon: GraduationCap, color: "text-[#2433F5]" },
+      { title: "Master", desc: "Postgraduate admissions.", href: "/admissions/master", icon: UserRound, color: "text-[#2433F5]" },
+      { title: "Entrance Exams", desc: "Dates, syllabus and preparation.", href: "/entrance", icon: DoorOpen, color: "text-[#E0A32E]" },
     ],
   },
   {
     key: "scholarships",
     label: "Scholarships",
     items: [
-      {
-        icon: "fa-graduation-cap",
-        color: "text-yellow-500",
-        title: "Scholarship Finder",
-        desc: "Find scholarships tailored to your profile and needs.",
-        viewKey: "scholarshipFinderTool",
-      },
-      {
-        icon: "fa-building-ngo",
-        color: "text-indigo-500",
-        title: "Scholarship Provider",
-        desc: "List and manage scholarship programs with us.",
-        viewKey: "scholarshipProviderZone",
-      },
-      {
-        icon: "fa-check-circle",
-        color: "text-green-500",
-        title: "Scholarship Result",
-        desc: "View your scholarship application result.",
-        viewKey: "scholarshipResultCheck",
-        lucideIcon: "FileSpreadsheet",
-      },
+      { title: "Find a Scholarship", desc: "Search every open scholarship.", href: "/scholarship-finder", icon: Search, color: "text-[#2433F5]" },
+      { title: "Scholarship Recommender", desc: "Matched to your profile and needs.", href: "/scholarship-recommender", icon: Award, color: "text-[#E0A32E]" },
+      { title: "Providers", desc: "Organisations funding students in Nepal.", href: "/scholarship-provider", icon: Building2, color: "text-[#2433F5]" },
+      { title: "Results", desc: "Published results and awarded students.", href: "/scholarship-result", icon: FileSpreadsheet, color: "text-[#16A34A]" },
     ],
   },
   {
-    key: "admission",
-    label: "Admission",
+    key: "resources",
+    label: "Study Resources",
     items: [
-      {
-        icon: "fa-school",
-        color: "text-blue-500",
-        title: "High School (+2)",
-        desc: "Explore top high schools for Science, Management, and Humanities.",
-        viewKey: "admissionsDiscovery",
-        data: { level: "high-school" },
-      },
-      {
-        icon: "fa-cubes",
-        color: "text-orange-500",
-        title: "A-Level",
-        desc: "Discover internationally recognized Cambridge A-Level degrees.",
-        viewKey: "admissionsDiscovery",
-        data: { level: "a-level" },
-      },
-      {
-        icon: "fa-wrench",
-        color: "text-green-600",
-        title: "Diploma / CTEVT",
-        desc: "Explore skills-oriented technical and vocational education.",
-        viewKey: "admissionsDiscovery",
-        data: { level: "diploma" },
-      },
-      {
-        icon: "fa-graduation-cap",
-        color: "text-purple-600",
-        title: "Bachelor",
-        desc: "Find bachelor programs across arts, science, management, and more.",
-        viewKey: "admissionsDiscovery",
-        data: { level: "bachelor" },
-      },
-      {
-        icon: "fa-user-graduate",
-        color: "text-rose-600",
-        title: "Master",
-        desc: "Discover master's degrees and postgraduate programs.",
-        viewKey: "admissionsDiscovery",
-        data: { level: "master" },
-      },
+      { title: "Study Notes", desc: "Course-wise revision notes.", href: "/study-resources/study-notes", icon: NotebookPen, color: "text-[#2433F5]" },
+      { title: "Past Questions", desc: "Previous exam papers.", href: "/study-resources/past-questions", icon: History, color: "text-[#E0A32E]" },
+      { title: "Model Questions", desc: "Exam-style practice sets.", href: "/study-resources/model-questions", icon: FileText, color: "text-[#16A34A]" },
+      { title: "Syllabus", desc: "Official course outlines.", href: "/study-resources/syllabus", icon: ClipboardList, color: "text-[#2433F5]" },
+      { title: "Video Lectures", desc: "Lessons at your own pace.", href: "/study-resources/video-lectures", icon: CirclePlay, color: "text-[#E0A32E]" },
+      { title: "Mock Tests", desc: "Timed tests with instant scoring.", href: "/study-resources/mock-test", icon: Timer, color: "text-[#16A34A]" },
     ],
   },
   {
-    key: "more",
-    label: "More",
-    alignRight: true,
+    key: "community",
+    label: "Community",
     items: [
-      {
-        icon: "fa-hand-holding-heart",
-        color: "text-red-500",
-        title: "Become a Volunteer",
-        desc: "Join our volunteer programs and make a difference in education.",
-        viewKey: "volunteer",
-      },
-      {
-        icon: "fa-newspaper",
-        color: "text-blue-500",
-        title: "News",
-        desc: "Stay updated with the latest educational news.",
-        viewKey: "newsPage",
-      },
-      {
-        icon: "fa-pen",
-        color: "text-green-500",
-        title: "Blogs",
-        desc: "Read insights, study tips, and campus experiences.",
-        viewKey: "blogPage",
-      },
-      {
-        icon: "fa-calendar-days",
-        color: "text-orange-500",
-        title: "Events",
-        desc: "Join upcoming webinars, fairs, and campus events.",
-        viewKey: "eventsPage",
-      },
-      {
-        icon: "fa-book",
-        color: "text-blue-500",
-        title: "Study Resources",
-        desc: "Past questions, notes, model questions & syllabus.",
-        viewKey: "studyResources",
-        lucideIcon: "BookOpen",
-      },
-      {
-        icon: "fa-envelope",
-        color: "text-purple-600",
-        title: "Contact Us",
-        desc: "Reach out to our support team for any assistance.",
-        viewKey: "contact",
-      },
+      { title: "Campus Feed", desc: "What students are posting right now.", href: "/campus-forum", icon: MessageSquare, color: "text-[#2433F5]" },
+      { title: "Events", desc: "Fairs, webinars and deadlines.", href: "/events", icon: CalendarDays, color: "text-[#E0A32E]" },
+      { title: "Blogs & News", desc: "Guides, stories and education news.", href: "/news", icon: Newspaper, color: "text-[#2433F5]" },
+      { title: "Join our WhatsApp group", desc: "Ask questions, get answers fast.", href: "https://chat.whatsapp.com/HJOpX67y6eSKfKXWUaf1FB", icon: MessageCircle, color: "text-[#16A34A]" },
+      { title: "Internships", desc: "Find internships and build real experience.", href: "/volunteer", icon: Briefcase, color: "text-[#2433F5]" },
+      { title: "Become a Volunteer", desc: "Help students in your area.", href: "/volunteer", icon: HandHeart, color: "text-[#E0A32E]" },
     ],
   },
-];
-
-export const mobileMenuSections: MobileMenuSection[] = [
-  {
-    key: "tools",
-    label: "Tools",
-    items: [
-      {
-        label: "Course Finder",
-        icon: "fa-compass",
-        color: "text-green-500",
-        viewKey: "courseFinder",
-      },
-      {
-        label: "Get Counselling?",
-        icon: "fa-headset",
-        color: "text-teal-600",
-        viewKey: "bookCounselling",
-      },
-      {
-        label: "Scholarship Finder",
-        icon: "fa-award",
-        color: "text-yellow-500",
-        viewKey: "scholarshipFinderTool",
-      },
-      {
-        label: "College Recommender",
-        icon: "fa-wand-magic-sparkles",
-        color: "text-emerald-500",
-        viewKey: "collegeRecommenderTool",
-      },
-      {
-        label: "Compare Colleges",
-        icon: "fa-scale-balanced",
-        color: "text-blue-500",
-        viewKey: "compareColleges",
-      },
-    ],
-  },
-  {
-    key: "scholarships",
-    label: "Scholarships",
-    items: [
-      {
-        label: "Scholarship Finder",
-        icon: "fa-award",
-        color: "text-yellow-500",
-        viewKey: "scholarshipFinderTool",
-      },
-      {
-        label: "Scholarship Provider",
-        icon: "fa-building",
-        color: "text-indigo-500",
-        viewKey: "scholarshipProviderZone",
-      },
-      {
-        label: "Scholarship Result",
-        icon: "fa-check-circle",
-        color: "text-green-500",
-        viewKey: "scholarshipResultCheck",
-      },
-    ],
-  },
-  {
-    key: "admission",
-    label: "Admission",
-    items: [
-      {
-        label: "High School (+2)",
-        icon: "fa-school",
-        color: "text-blue-500",
-        viewKey: "admissionsDiscovery",
-        data: { level: "high-school" },
-      },
-      {
-        label: "A-Level",
-        icon: "fa-cubes",
-        color: "text-orange-500",
-        viewKey: "admissionsDiscovery",
-        data: { level: "a-level" },
-      },
-      {
-        label: "Diploma / CTEVT",
-        icon: "fa-wrench",
-        color: "text-green-600",
-        viewKey: "admissionsDiscovery",
-        data: { level: "diploma" },
-      },
-      {
-        label: "Bachelor",
-        icon: "fa-graduation-cap",
-        color: "text-purple-600",
-        viewKey: "admissionsDiscovery",
-        data: { level: "bachelor" },
-      },
-      {
-        label: "Master",
-        icon: "fa-user-graduate",
-        color: "text-rose-600",
-        viewKey: "admissionsDiscovery",
-        data: { level: "master" },
-      },
-    ],
-  },
-  {
-    key: "more",
-    label: "More",
-    items: [
-      {
-        label: "Become a Volunteer",
-        icon: "fa-hand-holding-heart",
-        color: "text-red-500",
-        viewKey: "volunteer",
-      },
-      {
-        label: "News",
-        icon: "fa-newspaper",
-        color: "text-blue-500",
-        viewKey: "newsPage",
-      },
-      {
-        label: "Blogs",
-        icon: "fa-pen",
-        color: "text-green-500",
-        viewKey: "blogPage",
-      },
-      {
-        label: "Events",
-        icon: "fa-calendar-days",
-        color: "text-orange-500",
-        viewKey: "eventsPage",
-      },
-      {
-        label: "Study Resources",
-        icon: "fa-book",
-        color: "text-blue-500",
-        viewKey: "studyResources",
-      },
-      {
-        label: "Contact Us",
-        icon: "fa-envelope",
-        color: "text-purple-600",
-        viewKey: "contact",
-      },
-    ],
-  },
-];
-
-export const partnerMobileItems: MobileMenuItem[] = [
-  {
-    label: "Institution Zone",
-    icon: "fa-building",
-    color: "text-blue-500",
-    viewKey: "institutionZone",
-  },
-  {
-    label: "Provider Zone",
-    icon: "fa-award",
-    color: "text-indigo-500",
-    viewKey: "scholarshipProviderZone",
-  },
-];
-
-export const mobileQuickLinks: Array<{
-  label: string;
-  viewKey: ViewKey;
-  badge?: string;
-}> = [
-  { label: "Find College", viewKey: "findCollege" },
-  { label: "Campus Feed", viewKey: "campusForum", badge: "NEW" },
-  { label: "Entrance", viewKey: "entranceDiscovery" },
 ];
