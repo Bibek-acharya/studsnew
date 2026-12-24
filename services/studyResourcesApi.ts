@@ -359,6 +359,29 @@ export function getStudyResourcePreviewUrl(id: number | string): string {
   return `${API_BASE_URL}/api/v1/study-resources/${id}/preview`;
 }
 
+/**
+ * The WHOLE document, for a student who already holds it. Returns null for any
+ * refusal (not signed in, not unlocked, not a PDF, network) so the caller falls
+ * back to the one-page sample; it never charges.
+ */
+export async function fetchStudyResourceFullDocument(
+  id: number | string,
+  options?: { signal?: AbortSignal },
+): Promise<Blob | null> {
+  const token = readStoredToken("user");
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/v1/study-resources/${id}/view`, {
+      signal: options?.signal,
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    return response.ok ? await response.blob() : null;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    return null;
+  }
+}
+
 /** The backend's machine-readable code for a PDF too short to sample. */
 export const STUDY_RESOURCE_PREVIEW_UNAVAILABLE_CODE = "PREVIEW_UNAVAILABLE";
 

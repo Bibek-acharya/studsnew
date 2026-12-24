@@ -25,6 +25,7 @@ import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
 import type { ResolvedResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi } from "@/services/coinsApi";
 import {
+  fetchStudyResourceFullDocument,
   fetchStudyResourcePreview,
   type StudyResource,
 } from "@/services/studyResourcesApi";
@@ -88,14 +89,28 @@ export default function NotesViewerDialog({
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const samplePages =
     renderedPages ?? Math.min(SAMPLE_PAGES, Math.max(1, (totalPages ?? SAMPLE_PAGES) - 1));
-  const gated = access !== null && access.state !== "unlocked";
+  const [fullAccess, setFullAccess] = useState(false);
+  const gated = !fullAccess && access !== null && access.state !== "unlocked";
 
   useEffect(() => {
     if (!previewable) return;
     const controller = new AbortController();
-    fetchStudyResourcePreview(resource.id, { signal: controller.signal })
+    // A signed-in student who holds the file gets the whole document; anyone
+    // else (or any failure) gets the one-page public sample.
+    const loadFull = signedIn
+      ? fetchStudyResourceFullDocument(resource.id, { signal: controller.signal })
+      : Promise.resolve(null);
+    loadFull
+      .then((full) => {
+        if (full && !controller.signal.aborted) {
+          setFullAccess(true);
+          setPreview({ state: "ready", blob: full });
+          return null;
+        }
+        return fetchStudyResourcePreview(resource.id, { signal: controller.signal });
+      })
       .then((outcome) => {
-        if (controller.signal.aborted) return;
+        if (!outcome || controller.signal.aborted) return;
         if (outcome.status === "ok") {
           // The bytes go straight to pdf.js; the page's CSP forbids fetching blob: URLs.
           URL.revokeObjectURL(outcome.blobUrl);
@@ -111,7 +126,7 @@ export default function NotesViewerDialog({
     return () => {
       controller.abort();
     };
-  }, [resource.id, previewable]);
+  }, [resource.id, previewable, signedIn, access?.state]);
 
   useEffect(() => {
     if (!signedIn || access === null) return;
@@ -266,7 +281,7 @@ export default function NotesViewerDialog({
             </button>
             <span className="min-w-[150px] text-center text-sm text-[#0B1035]">
               <strong>Page {page}</strong> of {samplePages}
-              {gated || totalPages ? <span className="text-[#5B6178]"> · sample{totalPages ? ` of ${totalPages}` : ""}</span> : null}
+              {!fullAccess && (gated || totalPages) ? <span className="text-[#5B6178]"> · sample{totalPages ? ` of ${totalPages}` : ""}</span> : null}
             </span>
             <button type="button" aria-label="Next page" disabled={page >= samplePages} onClick={() => setPage((p) => p + 1)} className={iconBtn}>
               <ChevronRight size={18} aria-hidden="true" />
