@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type MouseEvent, type SyntheticEvent } from "react";
 import Image from "next/image";
 import { getImageUrl } from "@/services/api";
@@ -251,7 +252,14 @@ const FinancialAidSection: React.FC<FinancialAidSectionProps> = ({
                     >
                       Details
                     </button>
-                    <button className="flex-[1.2] py-2 text-[13px] font-semibold text-white bg-brand-blue rounded-md hover:bg-[#0000cc] transition-colors">
+                    <button
+                      onClick={() =>
+                        onNavigate(
+                          "scholarshipApply",
+                          scholarship as unknown as { [key: string]: unknown },
+                        )
+                      }
+                      className="flex-[1.2] py-2 text-[13px] font-semibold text-white bg-brand-blue rounded-md hover:bg-[#0000cc] transition-colors">
                       Apply
                     </button>
                     <button
@@ -276,6 +284,14 @@ const FinancialAidSection: React.FC<FinancialAidSectionProps> = ({
               </div>
             );
           })}
+        </div>
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/scholarship-finder"
+            className="rounded-md bg-brand-blue px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0000cc]"
+          >
+            View All Scholarships
+          </Link>
         </div>
       </div>
     </section>

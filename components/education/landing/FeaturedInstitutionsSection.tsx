@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 import Image from "next/image";
 import {
@@ -69,6 +70,14 @@ const FeaturedInstitutionsSection: React.FC<
               onInquiry={setInquiryCollege}
             />
           ))}
+        </div>
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/find-college"
+            className="rounded-md bg-brand-blue px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0000cc]"
+          >
+            View All Colleges
+          </Link>
         </div>
       </div>
 

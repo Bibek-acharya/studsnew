@@ -77,6 +77,7 @@ export default function FeedbackWidget() {
   const [designation, setDesignation] = useState("");
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
   const [checking, setChecking] = useState(false);
 
@@ -118,27 +119,27 @@ export default function FeedbackWidget() {
     setStep(step + 1);
   };
 
-  const skipEmail = () => {
-    setEmail("");
-    setStep(4);
-  };
+  const reviewValid =
+    experience.trim().length >= 20 && experience.length <= 500;
 
-  const submitFeedback = async () => {
-    if (!rating) return;
+  const submitFeedback = async (contactEmail: string) => {
+    if (!rating || !reviewValid) return;
+    setError("");
     setSubmitting(true);
     try {
       await apiService.submitTestimonial({
         name: "",
-        designation: designation || "StudSphere User",
+        designation: designation || "Student",
         rating,
-        review: experience || "Great experience!",
+        review: experience,
+        email: contactEmail,
       });
-    } catch {
-      // silently fail
+      setStep(4);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to submit feedback");
     } finally {
       setSubmitting(false);
     }
-    setStep(4);
   };
 
   const closeWidget = () => {
@@ -199,11 +200,17 @@ export default function FeedbackWidget() {
               onChange={(e) => setExperience(e.target.value)}
               className="w-full border border-gray-200 rounded-md p-2 text-[13px] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none h-[60px] mb-2"
               placeholder="Share your experience..."
+              maxLength={500}
+              aria-label="Your review"
             />
-            <div className="flex justify-end mt-auto">
+            <div className="flex justify-between items-center mt-auto">
+              <span className="text-[11px] text-[#70757a]">
+                {experience.length}/500 — minimum 20
+              </span>
               <button
                 onClick={nextStep}
-                className="bg-brand-blue hover:bg-brand-hover text-white px-4 py-1.5 rounded-md font-medium text-[14px] transition-colors"
+                disabled={!reviewValid}
+                className="bg-brand-blue hover:bg-brand-hover disabled:bg-blue-300 text-white px-4 py-1.5 rounded-md font-medium text-[14px] transition-colors"
               >
                 Next
               </button>
@@ -223,15 +230,21 @@ export default function FeedbackWidget() {
               className="w-full border border-gray-200 rounded-md p-2 text-[13px] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none h-[60px] mb-2"
               placeholder="Enter your email (optional)..."
             />
+            {error && (
+              <p role="alert" className="text-[12px] text-red-500 mb-1">
+                {error}
+              </p>
+            )}
             <div className="flex justify-end items-center gap-4 mt-auto">
               <button
-                onClick={skipEmail}
+                onClick={() => submitFeedback("")}
+                disabled={submitting}
                 className="text-[#70757a] hover:text-gray-900 font-medium text-[13px] transition-colors"
               >
                 Skip
               </button>
               <button
-                onClick={submitFeedback}
+                onClick={() => submitFeedback(email)}
                 disabled={submitting}
                 className="bg-brand-blue hover:bg-brand-hover text-white px-4 py-1.5 rounded-md font-medium text-[14px] transition-colors disabled:opacity-50"
               >

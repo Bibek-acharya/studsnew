@@ -66,6 +66,10 @@ const EducationPage: React.FC<EducationPageProps> = ({
         router.push("/scholarship-finder");
       } else if (view === "collegeDetails" && data?.id) {
         router.push(`/find-college/${data.id}`);
+      } else if (view === "scholarshipDetails" && data?.id) {
+        router.push(`/scholarship-finder/${data.slug || data.id}`);
+      } else if (view === "scholarshipApply" && data?.id) {
+        router.push(`/scholarship-finder/apply/${data.slug || data.id}`);
       } else if (view === "newsDetails" && data?.id) {
         router.push(`/news/${data.slug || `edu-${data.id}`}`);
       } else if (view === "eventDetails" && data?.id) {

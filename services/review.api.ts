@@ -107,7 +107,7 @@ export const reviewApi = {
       ...options,
     });
   },
-  async submitTestimonial(data: { name: string; designation: string; rating: number; review: string }): Promise<{ success: boolean; message: string; data?: any }> {
+  async submitTestimonial(data: { name: string; designation: string; rating: number; review: string; email?: string }): Promise<{ success: boolean; message: string; data?: any }> {
     return apiRequest("/api/v1/testimonials", {
       method: "POST",
       body: JSON.stringify(data),

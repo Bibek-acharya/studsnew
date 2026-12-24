@@ -6,6 +6,7 @@ import { FolderOpen } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getPublicNews } from "@/services/scholarshipProviderApi";
 import { apiService } from "@/services/api";
+import { fetchAllPages } from "@/services/fetchAllPages";
 
 interface NewsArticle {
   id: string;
@@ -123,9 +124,12 @@ const NewsPage: React.FC = () => {
     async function fetchNews() {
       let news: NewsArticle[] = [];
       try {
-        const providerData = await getPublicNews(1, 20);
-        if (providerData?.news && providerData.news.length > 0) {
-          news = providerData.news.map((n: any): NewsArticle => ({
+        const providerNews = await fetchAllPages<any>(
+          async (page, limit) =>
+            (await getPublicNews(page, limit))?.news || [],
+        );
+        if (providerNews.length > 0) {
+          news = providerNews.map((n: any): NewsArticle => ({
             id: `provider-${n.id}`,
             title: n.title,
             excerpt: n.short_desc || "",
@@ -143,11 +147,12 @@ const NewsPage: React.FC = () => {
         console.warn("Failed to fetch provider news:", e);
       }
       try {
-        const instRes = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/v1/institutions/public/news?page=1&limit=20`,
-        );
-        const instData = await instRes.json();
-        const instNews = instData?.data?.news || [];
+        const instNews = await fetchAllPages<any>(async (page, limit) => {
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/v1/institutions/public/news?page=${page}&limit=${limit}`,
+          );
+          return (await res.json())?.data?.news || [];
+        });
         if (instNews.length > 0) {
           const mapped = instNews.map((n: any): NewsArticle => ({
             id: `inst-${n.id}`,
@@ -169,11 +174,11 @@ const NewsPage: React.FC = () => {
         console.warn("Failed to fetch institution news:", e);
       }
       try {
-        const eduData = await apiService.getEducationNews({
-          page: 1,
-          limit: 20,
-        });
-        const eduNews = eduData?.data?.news || [];
+        const eduNews = await fetchAllPages<any>(
+          async (page, limit) =>
+            (await apiService.getEducationNews({ page, limit }))?.data?.news ||
+            [],
+        );
         if (eduNews.length > 0) {
           const mapped = eduNews.map((n: any): NewsArticle => ({
             id: `edu-${n.id}`,
@@ -247,7 +252,10 @@ const NewsPage: React.FC = () => {
             return (
               <button
                 key={pill}
-                onClick={() => setActiveCategory(pill)}
+                onClick={() => {
+                  setActiveCategory(pill);
+                  setCurrentPage(1);
+                }}
                 className={`whitespace-nowrap rounded-full px-5 py-2 text-sm font-medium transition-all  ${
                   isActive
                     ? "bg-blue-600 text-white hover:bg-blue-700"

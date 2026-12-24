@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { SyntheticEvent } from "react";
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
@@ -186,6 +187,14 @@ const NewsStoriesSection: React.FC<NewsStoriesSectionProps> = ({
               </article>
             ))}
           </div>
+        </div>
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/news"
+            className="rounded-md bg-brand-blue px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0000cc]"
+          >
+            View All News
+          </Link>
         </div>
       </div>
     </section>
