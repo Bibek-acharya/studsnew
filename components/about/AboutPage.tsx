@@ -516,6 +516,7 @@ export default function AboutPage() {
               testimonials.map((t) => (
                 <TestimonialCard
                   key={t.id}
+                  userId={t.user_id}
                   name={t.user_name || "Anonymous"}
                   rating={t.rating}
                   text={t.experience}
@@ -671,6 +672,7 @@ export default function AboutPage() {
                   </label>
                   <textarea
                     name="review"
+                    maxLength={500}
                     className="w-full border border-gray-300 rounded py-3 px-4 text-[15px] text-gray-800 outline-none focus:border-[#0000ff] transition-all bg-white resize-none"
                     rows={4}
                     placeholder="Share your experience..."

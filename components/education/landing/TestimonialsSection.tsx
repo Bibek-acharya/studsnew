@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import TestimonialCard from "@/components/ui/TestimonialCard";
 
 interface Testimonial {
+  user_id?: number;
   id: number;
   user_name: string;
   rating: number;
@@ -78,6 +79,7 @@ const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ onNavigate, t
           {testimonials.map((t) => (
             <TestimonialCard
               key={t.id}
+              userId={t.user_id}
               name={t.user_name || "Anonymous"}
               role={t.role}
               rating={t.rating}

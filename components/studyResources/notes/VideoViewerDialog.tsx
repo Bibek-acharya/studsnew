@@ -6,6 +6,7 @@
  * coin gate is off / the student already holds it, or they just unlocked it
  * here. Otherwise the stage shows the same coin-aware action the cards use.
  */
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import { Bookmark, Lock, Star, X } from "lucide-react";
 import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
@@ -200,7 +201,7 @@ export default function VideoViewerDialog({
                       {next.title}
                     </span>
                     <span className="text-xs text-[#5B6178]">
-                      {next.uploader || "StudSphere"}
+                      {next.uploader || "StudSphere"}<VerifiedBadge userId={next.uploaded_by} />
                     </span>
                   </span>
                 </button>

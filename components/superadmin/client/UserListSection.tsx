@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import { Users, Search, Eye, Ban, Undo2, X } from "lucide-react";
 import { apiService, getImageUrl } from "@/services/api";
@@ -260,7 +261,7 @@ export default function UserListSection() {
                         </div>
                       )}
                       <span className="font-bold text-gray-900">
-                        {u.first_name} {u.last_name}
+                        {u.first_name} {u.last_name}<VerifiedBadge userId={u.id} />
                       </span>
                     </div>
                   </td>
@@ -379,7 +380,7 @@ export default function UserListSection() {
                 )}
                 <div>
                   <h4 className="text-xl font-bold text-gray-900">
-                    {viewUser.first_name} {viewUser.last_name}
+                    {viewUser.first_name} {viewUser.last_name}<VerifiedBadge userId={viewUser.id} />
                   </h4>
                   <p className="text-sm text-gray-500">{viewUser.email}</p>
                 </div>

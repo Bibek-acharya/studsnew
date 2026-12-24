@@ -17,7 +17,7 @@ beforeEach(() => {
 describe("profileDocumentsApi", () => {
   it("lists documents", async () => {
     request.mockResolvedValue({ data: [raw] });
-    expect(await profileDocumentsApi.list()).toEqual([{ id: 3, fileName: "citizenship.pdf", fileSize: 2048, type: "id", createdAt: "2026-12-17T10:00:00Z" }]);
+    expect(await profileDocumentsApi.list()).toEqual([{ id: 3, fileName: "citizenship.pdf", fileSize: 2048, type: "id", createdAt: "2026-12-17T10:00:00Z", status: "pending" }]);
     expect(request).toHaveBeenCalledWith("/api/v1/profile/documents");
   });
 

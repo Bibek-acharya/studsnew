@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useState, useMemo, useEffect } from "react";
 import {
   apiService,
@@ -455,6 +456,7 @@ export default function ProfileSection() {
             <h2 className="text-xl font-bold text-slate-800 mt-4">
               {personalData.firstName} {personalData.middleName}{" "}
               {personalData.lastName}
+              <VerifiedBadge userId={user?.id} />
             </h2>
             <p className="text-sm text-slate-500">Student Profile</p>
 

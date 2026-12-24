@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useMemo, useState, useEffect } from "react";
 import SectionHeader from "@/components/institution-zone/dashboard/shared/SectionHeader";
 import {
@@ -10,6 +11,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 interface Applicant {
   id: number;
+  user_id?: number;
   student_name: string;
   student_email: string;
   student_phone: string;
@@ -138,7 +140,7 @@ const AdmissionApplicationsPage = () => {
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3"><input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggleOne(a.id)} className="w-4 h-4" /></td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-gray-900">{a.student_name}</p>
+                      <p className="font-medium text-gray-900">{a.student_name}<VerifiedBadge userId={a.user_id} /></p>
                       <p className="text-xs text-gray-500">{a.student_email}</p>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{a.program_name} <span className="text-xs text-gray-400">({a.program_level})</span></td>

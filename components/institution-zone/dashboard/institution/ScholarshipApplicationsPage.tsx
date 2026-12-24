@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useState, useEffect } from "react";
 import { Search, Eye, CheckCircle, XCircle, ChevronLeft, ChevronRight, Star } from "lucide-react";
 
@@ -121,7 +122,7 @@ const ScholarshipApplicationsPage: React.FC = () => {
                 {paginated.map(a => (
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="py-3 px-6">
-                      <p className="font-medium text-gray-900">{a.user ? `${a.user.first_name} ${a.user.last_name}` : `User #${a.user_id}`}</p>
+                      <p className="font-medium text-gray-900">{a.user ? `${a.user.first_name} ${a.user.last_name}` : `User #${a.user_id}`}<VerifiedBadge userId={a.user_id} /></p>
                       <p className="text-xs text-gray-500">{a.user?.email || ""}</p>
                     </td>
                     <td className="py-3 px-6 text-gray-600">{a.scholarship?.title || "-"}</td>
@@ -167,7 +168,7 @@ const ScholarshipApplicationsPage: React.FC = () => {
               <button onClick={() => setDetailModal(null)} className="text-gray-400 hover:text-gray-600">&times;</button>
             </div>
             <div className="space-y-3 text-sm">
-              <div><span className="font-medium">Applicant:</span> {detailModal.user ? `${detailModal.user.first_name} ${detailModal.user.last_name}` : `User #${detailModal.user_id}`}</div>
+              <div><span className="font-medium">Applicant:</span> {detailModal.user ? `${detailModal.user.first_name} ${detailModal.user.last_name}` : `User #${detailModal.user_id}`}<VerifiedBadge userId={detailModal.user_id} /></div>
               <div><span className="font-medium">Email:</span> {detailModal.user?.email || "-"}</div>
               <div><span className="font-medium">Scholarship:</span> {detailModal.scholarship?.title || "-"}</div>
               <div><span className="font-medium">Status:</span> <span className={`px-2 py-0.5 rounded text-xs font-medium ${statusBadge(detailModal.status)}`}>{statusLabel(detailModal.status)}</span></div>

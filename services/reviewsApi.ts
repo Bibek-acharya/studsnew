@@ -16,6 +16,7 @@ export interface ReviewEntry {
   tags: string[];
   body: string;
   author: string;
+  user_id?: number;
   created_at: string;
   mine: boolean;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useState, useMemo, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
@@ -132,7 +133,7 @@ function DashboardHeader({ onMenuClick }: { onMenuClick: () => void }) {
           </button>
           <div className="text-left hidden sm:block">
             <p className="text-sm font-bold text-gray-800 transition-colors">
-              {user?.first_name || "User"} {user?.last_name || ""}
+              {user?.first_name || "User"} {user?.last_name || ""}<VerifiedBadge userId={user?.id} />
             </p>
             <p className="text-xs text-gray-500">{profileLabel}</p>
           </div>

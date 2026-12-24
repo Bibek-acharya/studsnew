@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import UploaderAvatar from "./UploaderAvatar";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -69,6 +70,7 @@ export default function PopularNoteCards({ notes }: { notes: StudyResource[] }) 
                   <span className="text-[11px] text-[#5B6178]">Uploaded by</span>
                   <span className="truncate text-[13px] font-semibold text-[#0B1035]">
                     {uploader}
+                    <VerifiedBadge userId={note.uploaded_by} />
                   </span>
                 </div>
                 <button

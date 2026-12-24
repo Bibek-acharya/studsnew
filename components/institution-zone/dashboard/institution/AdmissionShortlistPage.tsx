@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useMemo, useState, useEffect } from "react";
 import SectionHeader from "@/components/institution-zone/dashboard/shared/SectionHeader";
 import { MagnifyingGlass, BookmarkSimple, CheckCircle, XCircle, Eye, ChatCircleDots, CaretLeft, CaretRight } from "@phosphor-icons/react";
@@ -7,6 +8,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 interface Applicant {
   id: number;
+  user_id?: number;
   student_name: string;
   student_email: string;
   student_phone: string;
@@ -98,7 +100,7 @@ const AdmissionShortlistPage = () => {
               <tbody className="divide-y divide-gray-100">
                 {paginated.map(a => (
                   <tr key={a.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3"><p className="font-medium text-gray-900">{a.student_name}</p></td>
+                    <td className="px-4 py-3"><p className="font-medium text-gray-900">{a.student_name}<VerifiedBadge userId={a.user_id} /></p></td>
                     <td className="px-4 py-3 text-gray-600">{a.program_name} <span className="text-xs text-gray-400">({a.program_level})</span></td>
                     <td className="px-4 py-3 text-gray-600">{a.student_email}</td>
                     <td className="text-center px-4 py-3">{statusPill()}</td>

@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useCallback, useEffect, useState } from "react";
 import SectionHeader from "@/components/institution-zone/dashboard/shared/SectionHeader";
 import { staffCounsellingApi, type StaffBooking } from "@/services/counsellingSessionsApi";
@@ -43,7 +44,7 @@ function ActionDialog({ action, onClose, onDone }: { action: Action; onClose: ()
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="staff-dialog-title" className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-white p-6">
         <h3 id="staff-dialog-title" className="text-lg font-bold text-gray-900">{TITLES[kind]}</h3>
-        <p className="text-sm text-gray-600">{booking.student_name} · {booking.topic || booking.interested_course} · {booking.session_date} {booking.session_time}</p>
+        <p className="text-sm text-gray-600">{booking.student_name}<VerifiedBadge userId={booking.user_id} /> · {booking.topic || booking.interested_course} · {booking.session_date} {booking.session_time}</p>
         {kind === "confirm" && booking.session_mode === "online" && (
           <label className="flex flex-col gap-1 text-sm font-semibold text-gray-700">
             Meeting link
@@ -120,7 +121,7 @@ export default function SuperadminCounsellingSection() {
             <li key={b.id} className="flex flex-wrap items-start gap-4 rounded-xl border border-gray-200 bg-white p-4">
               <div className="min-w-0 flex-1 basis-64">
                 <p className="font-semibold text-gray-900">{b.topic || b.interested_course}</p>
-                <p className="text-sm text-gray-600">{b.student_name} · {b.student_email}{b.student_phone ? ` · ${b.student_phone}` : ""}</p>
+                <p className="text-sm text-gray-600">{b.student_name}<VerifiedBadge userId={b.user_id} /> · {b.student_email}{b.student_phone ? ` · ${b.student_phone}` : ""}</p>
                 <p className="text-sm text-gray-600">{b.session_date} {b.session_time} · {MODES[b.session_mode] ?? b.session_mode}</p>
                 {b.student_notes && <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-500">{b.student_notes}</p>}
                 {b.cancel_reason && <p className="mt-1 text-sm text-gray-500">Cancelled: {b.cancel_reason}</p>}

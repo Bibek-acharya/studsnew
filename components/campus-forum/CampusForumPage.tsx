@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { apiService, ForumPost, ForumCommunity } from "@/services/api";
@@ -153,7 +154,7 @@ const PostCard: React.FC<{
               <PostTypeBadge type={post.post_type} />
             </div>
             <div className="text-xs text-gray-500 font-normal">
-              {user ? `${user.first_name} ${user.last_name}` : "Anonymous"} <span className="mx-0.5">•</span> {userRole}
+              {user ? `${user.first_name} ${user.last_name}` : "Anonymous"}<VerifiedBadge userId={post.user?.id || post.user_id} /> <span className="mx-0.5">•</span> {userRole}
             </div>
           </div>
         </div>
@@ -432,7 +433,7 @@ const CommentItem: React.FC<{
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-bold text-slate-800 text-[11px] shrink-0">{comment.user_name}</span>
+            <span className="font-bold text-slate-800 text-[11px] shrink-0">{comment.user_name}<VerifiedBadge userId={comment.user_id} /></span>
             {comment.parent_user_name && (
               <span className="text-[10px] text-slate-400 truncate">replying to <span className="font-semibold text-slate-600">@{comment.parent_user_name}</span></span>
             )}
@@ -849,7 +850,7 @@ const CreatePostModal: React.FC<{
           )}
           <div>
             <h2 className="text-lg font-bold leading-tight text-slate-800">
-              {user ? `${user.first_name} ${user.last_name}` : "Guest"}
+              {user ? `${user.first_name} ${user.last_name}` : "Guest"}<VerifiedBadge userId={(user as { id?: number } | null)?.id} />
             </h2>
             <p className="text-sm text-slate-500">Student</p>
           </div>

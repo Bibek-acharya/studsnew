@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -99,7 +100,7 @@ export default async function StudyResourceDetailPage({ params }: Props) {
           {resource.title}
         </h1>
         <p className="m-0 text-sm text-[#5B6178]">
-          Shared by {resource.uploader || "Studsphere"}
+          Shared by {resource.uploader || "Studsphere"}<VerifiedBadge userId={resource.uploaded_by} />
           {resource.rating && resource.reviews
             ? ` · ${resource.rating.toFixed(1)} out of 5 from ${resource.reviews} rating${resource.reviews === 1 ? "" : "s"}`
             : ""}

@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React from "react";
 import { Conversation } from "@/services/message.api";
 import { getImageUrl } from "@/services/api";
@@ -33,7 +34,7 @@ export default function ConversationItem({ conversation, isSelected, onClick, us
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">
-          <span className={`min-w-0 flex-1 truncate text-[15px] text-slate-900 ${unread ? "font-bold" : "font-semibold"}`}>{name}</span>
+          <span className={`min-w-0 flex-1 truncate text-[15px] text-slate-900 ${unread ? "font-bold" : "font-semibold"}`}>{name}{userRole !== "student" && <VerifiedBadge userId={conversation.student_id} />}</span>
           <span className="flex-shrink-0 text-xs text-slate-400">{time}</span>
         </span>
         <span className="text-xs text-slate-500">{userRole === "student" ? "College" : "Student"}</span>

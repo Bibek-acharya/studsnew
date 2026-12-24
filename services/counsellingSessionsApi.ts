@@ -74,6 +74,7 @@ export const counsellingSessionsApi = {
 };
 
 export interface StaffBooking {
+  user_id?: number;
   id: number;
   student_name: string;
   student_email: string;

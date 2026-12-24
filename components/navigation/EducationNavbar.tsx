@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -842,7 +843,7 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                       <div className="hidden lg:flex flex-col text-left">
                         <div className="flex items-center gap-1">
                           <span className="text-[14px] font-bold text-gray-800 leading-tight group-hover:text-primary transition-colors">
-                            {user.first_name} {user.last_name}
+                            {user.first_name} {user.last_name}<VerifiedBadge userId={user.id} />
                           </span>
                           {dashboardStats?.profile_completion === 100 && (
                             <svg
@@ -1236,7 +1237,7 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
                     </div>
                     <div className="flex flex-col">
                       <span className="text-[15px] font-bold text-gray-800">
-                        {user.first_name} {user.last_name}
+                        {user.first_name} {user.last_name}<VerifiedBadge userId={user.id} />
                       </span>
                       <span className="text-[13px] font-semibold text-gray-500">
                         {profileLabel}

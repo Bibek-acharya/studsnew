@@ -42,8 +42,8 @@ function Row({ title, doc, inputId, busy, onPick, onView, onRemove, status = tru
         {doc && <span className="truncate text-[13px] text-[#5B6178]">{doc.fileName} · {size(doc.fileSize)}</span>}
       </div>
       {status && (
-        <span data-status={doc ? "uploaded" : "missing"} className={`rounded-full px-2.5 py-1 text-xs font-bold ${doc ? "bg-[#E7F6EC] text-[#15803D]" : "bg-[#FEF3C7] text-[#92400E]"}`}>
-          {doc ? "Uploaded" : "Not uploaded"}
+        <span data-status={doc ? "uploaded" : "missing"} className={`rounded-full px-2.5 py-1 text-xs font-bold ${doc?.status === "verified" ? "bg-[#E7F6EC] text-[#15803D]" : doc?.status === "rejected" ? "bg-[#FDECEC] text-[#B91C1C]" : "bg-[#FEF3C7] text-[#92400E]"}`}>
+          {!doc ? "Not uploaded" : doc.status === "verified" ? "Verified" : doc.status === "rejected" ? "Rejected, upload again" : "Waiting for review"}
         </span>
       )}
       {inputId && onPick && (

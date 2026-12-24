@@ -1,15 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiService } from "@/services/api";
 import { Star, MessageSquareText, Loader2 } from "lucide-react";
 import { Toast } from "@/components/ui/Toast";
+import TestimonialCard from "@/components/ui/TestimonialCard";
+
+type MyTestimonial = Awaited<
+  ReturnType<typeof apiService.getUserTestimonials>
+>["data"][number];
 
 export default function ApplicationTestimonials() {
   const [modalOpen, setModalOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [designation, setDesignation] = useState("");
+  const [email, setEmail] = useState("");
+  const [mine, setMine] = useState<MyTestimonial[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error";
@@ -18,7 +27,25 @@ export default function ApplicationTestimonials() {
   const charCount = review.length;
   const charValid = charCount >= 20 && charCount <= 500;
 
+  const loadMine = useCallback(
+    () =>
+      apiService
+        .getUserTestimonials()
+        .then((res) => {
+          setMine(res.data || []);
+          setLoadError(false);
+        })
+        .catch(() => setLoadError(true)),
+    [],
+  );
+
+  useEffect(() => {
+    loadMine();
+  }, [loadMine]);
+
   const openModal = () => {
+    setDesignation("");
+    setEmail("");
     setRating(0);
     setReview("");
     setModalOpen(true);
@@ -30,11 +57,13 @@ export default function ApplicationTestimonials() {
     try {
       await apiService.submitTestimonial({
         name: "",
-        designation: "StudSphere User",
+        designation: designation || "Student",
         rating,
         review,
+        email,
       });
       setModalOpen(false);
+      loadMine();
       setToast({
         message: "Review submitted! Thank you for your feedback.",
         type: "success",
@@ -72,6 +101,37 @@ export default function ApplicationTestimonials() {
         </button>
       </div>
 
+      {loadError && (
+        <p role="alert" className="mt-4 text-sm text-red-500">
+          Could not load your feedback. Please refresh the page.
+        </p>
+      )}
+      {mine.length > 0 && (
+        <section className="mt-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-3">
+            My Feedback ({mine.length})
+          </h3>
+          <div className="flex flex-wrap gap-4">
+            {mine.map((t) => (
+              <TestimonialCard
+                key={t.id}
+                userId={t.user_id}
+                name={t.user_name}
+                role={t.role}
+                rating={t.rating}
+                text={t.experience}
+                imageUrl={t.image_url}
+                date={new Date(t.created_at).toLocaleDateString("en-US", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm">
           <div className="bg-white rounded-md  w-full max-w-md p-6">
@@ -102,6 +162,17 @@ export default function ApplicationTestimonials() {
                 </div>
               </div>
 
+              <label className="block text-sm font-medium text-gray-700">
+                Designation{" "}
+                <span className="text-gray-400 font-normal">(optional)</span>
+                <input
+                  value={designation}
+                  onChange={(e) => setDesignation(e.target.value)}
+                  placeholder="Student"
+                  className="mt-1 w-full border border-gray-300 rounded-md p-3 text-sm font-normal outline-none focus:border-brand-blue"
+                />
+              </label>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Your Review{" "}
@@ -113,6 +184,7 @@ export default function ApplicationTestimonials() {
                   value={review}
                   onChange={(e) => setReview(e.target.value)}
                   rows={4}
+                  maxLength={500}
                   placeholder="Tell us about your experience..."
                   className={`w-full border rounded-md p-3 text-sm outline-none transition-all resize-none ${
                     review && !charValid
@@ -128,6 +200,19 @@ export default function ApplicationTestimonials() {
                   </p>
                 )}
               </div>
+
+              <label className="block text-sm font-medium text-gray-700">
+                Email{" "}
+                <span className="text-gray-400 font-normal">
+                  (optional, if we may contact you)
+                </span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full border border-gray-300 rounded-md p-3 text-sm font-normal outline-none focus:border-brand-blue"
+                />
+              </label>
             </div>
 
             <div className="mt-6 flex gap-3 pt-4 border-t border-gray-100">

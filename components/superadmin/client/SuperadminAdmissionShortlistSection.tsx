@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useMemo, useState, useEffect } from "react";
 import SectionHeader from "@/components/institution-zone/dashboard/shared/SectionHeader";
 import {
@@ -15,6 +16,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 interface Applicant {
   id: number;
+  user_id?: number;
   student_name: string;
   student_email: string;
   student_phone: string;
@@ -178,7 +180,7 @@ export default function SuperadminAdmissionShortlistSection({
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-900">
-                        {a.student_name}
+                        {a.student_name}<VerifiedBadge userId={a.user_id} />
                       </p>
                     </td>
                     <td className="px-4 py-3 text-gray-600">

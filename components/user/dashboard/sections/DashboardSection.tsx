@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -426,7 +427,7 @@ export default function DashboardSection() {
                 </span>
               </div>
               <h1 className="m-0 mb-1 text-xl font-bold leading-tight tracking-wide text-white md:text-2xl">
-                {getGreeting()}, {firstName} 👋
+                {getGreeting()}, {firstName}<VerifiedBadge userId={user?.id} /> 👋
               </h1>
               <p className="m-0 mb-5 text-sm font-medium text-[#cbd0fa]">
                 Your journey to success starts here.

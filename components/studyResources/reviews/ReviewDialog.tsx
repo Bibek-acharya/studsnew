@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { Star, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
@@ -407,7 +408,7 @@ function ReviewItem({ review }: { review: ReviewEntry }) {
   return (
     <li className="flex flex-col gap-1.5 py-3.5">
       <div className="flex items-center gap-2 text-sm">
-        <span className="font-semibold text-[#0B1035]">{review.mine ? "You" : review.author}</span>
+        <span className="font-semibold text-[#0B1035]">{review.mine ? "You" : review.author}<VerifiedBadge userId={review.user_id} /></span>
         <StarRow value={review.stars} size={13} />
         <span className="sr-only">{review.stars} out of 5</span>
         <span className="ml-auto text-xs text-[#5B6178]">{formatDate(review.created_at)}</span>

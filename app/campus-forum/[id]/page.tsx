@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { apiService, ForumPost, ForumCommunity } from "@/services/api";
@@ -304,7 +305,7 @@ export default function CommunityDetailPage() {
                       </div>
                       <div>
                         <h3 className="text-xs sm:text-sm font-semibold text-gray-900 leading-none">
-                          {post.user ? `${post.user.first_name} ${post.user.last_name}` : "Anonymous"}
+                          {post.user ? `${post.user.first_name} ${post.user.last_name}` : "Anonymous"}<VerifiedBadge userId={post.user?.id} />
                         </h3>
                         <span className="text-[10px] sm:text-xs text-gray-400">
                           {relativeTime(post.created_at || post.CreatedAt || new Date().toISOString())}

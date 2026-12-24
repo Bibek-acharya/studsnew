@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -381,7 +382,7 @@ export default function StudyResourcesLanding({
                           {formatResourceDate(video.created_at)}
                         </span>
                         <span className="truncate text-[13px] font-semibold text-[#0B1035]">
-                          {video.uploader || video.course || "Study resources"}
+                          {video.uploader || video.course || "Study resources"}<VerifiedBadge userId={video.uploader ? video.uploaded_by : 0} />
                         </span>
                       </div>
                     </div>

@@ -46,6 +46,7 @@ export interface StudyResource {
   reviews?: number;
   /** "First L." of the uploader; empty for site-published material. */
   uploader?: string;
+  uploaded_by?: number;
   /** Moderation state; only meaningful on the student's own uploads. */
   approval_status?: "pending_review" | "approved" | "rejected";
   reject_reason?: string;

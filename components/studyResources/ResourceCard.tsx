@@ -25,6 +25,7 @@
  * Title, description, metadata, count, coin badge and primary action are written
  * once and cannot disagree between the two catalogues.
  */
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React from "react";
 import Link from "next/link";
 import UploaderAvatar from "./UploaderAvatar";
@@ -377,6 +378,7 @@ function CardBody({
               </span>
               <span className="truncate text-[13px] font-semibold text-[#0B1035]">
                 {uploader}
+                <VerifiedBadge userId={resource.uploaded_by} />
               </span>
             </div>
             {onOpenReviews ? (
@@ -610,6 +612,7 @@ function NotesResourceCard({
               </span>
               <span className="truncate text-[13px] font-semibold text-[#0B1035]">
                 {uploader}
+                <VerifiedBadge userId={resource.uploaded_by} />
               </span>
             </div>
           </div>

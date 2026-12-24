@@ -19,6 +19,7 @@ export interface ProfileDocument {
   fileSize: number;
   type: string;
   createdAt: string;
+  status: string;
 }
 
 // Wire objects are read field by field in the mapper below.
@@ -31,6 +32,7 @@ const toDocument = (d: Raw): ProfileDocument => ({
   fileSize: d.file_size ?? 0,
   type: d.type ?? "other",
   createdAt: d.created_at ?? "",
+  status: d.status ?? "pending",
 });
 
 export const profileDocumentsApi = {

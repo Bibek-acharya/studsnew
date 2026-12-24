@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import {
   Building,
@@ -79,7 +80,7 @@ function AdminCommentTree({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-xs font-semibold text-gray-900">
-                    {comment.user_name || `${comment.user?.first_name || ""} ${comment.user?.last_name || ""}`.trim() || "Unknown user"}
+                    {comment.user_name || `${comment.user?.first_name || ""} ${comment.user?.last_name || ""}`.trim() || "Unknown user"}<VerifiedBadge userId={comment.user_id || comment.user?.id} />
                   </span>
                   <span className="text-[10px] text-gray-400">{new Date(comment.created_at).toLocaleString()}</span>
                   <button
@@ -350,7 +351,7 @@ export default function CampusFeedSection() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900">
-                      {post.user?.first_name} {post.user?.last_name}
+                      {post.user?.first_name} {post.user?.last_name}<VerifiedBadge userId={post.user?.id} />
                     </p>
                     <p className="text-xs text-gray-400">
                       {new Date(
@@ -559,7 +560,7 @@ export default function CampusFeedSection() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-gray-900">{report.post.title || "Untitled post"}</p>
                       <p className="text-[11px] text-gray-500">
-                        {report.post.community?.name || "Unknown community"} · reported by {report.reporter.first_name} {report.reporter.last_name} · {new Date(report.created_at).toLocaleString()}
+                        {report.post.community?.name || "Unknown community"} · reported by {report.reporter.first_name} {report.reporter.last_name}<VerifiedBadge userId={report.reporter.id} /> · {new Date(report.created_at).toLocaleString()}
                       </p>
                     </div>
                     <span className="shrink-0 rounded bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">Post #{report.post_id}</span>

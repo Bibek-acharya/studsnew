@@ -43,6 +43,8 @@ import {
 } from "lucide-react";
 
 const OverviewSection = lazy(() => import("./OverviewSection"));
+const StudentManagement = lazy(() => import("./students/StudentManagement"));
+const CalendarSection = lazy(() => import("./calendar/CalendarPage"));
 const CollegeListSection = lazy(() => import("./CollegeListSection"));
 const AddCollegeSection = lazy(() => import("./AddCollegeSection"));
 const CourseListSection = lazy(() => import("./CourseListSection"));
@@ -158,6 +160,7 @@ const SuperadminDownloadsSection = lazy(
 
 type SectionType =
   | "overview"
+  | "calendar"
   | "add-college"
   | `edit-institution-${number}`
   | "manage-college"
@@ -192,6 +195,9 @@ type SectionType =
   | "student-overview"
   | "student-manage-user"
   | "student-faq"
+  | "student-reported"
+  | "student-verification"
+  | "student-messages"
   | "institution-overview"
   | "manage-profile-access"
   | "advertise-request"
@@ -257,13 +263,16 @@ const navItems: NavItemData[] = [
     label: "Overview",
     section: "overview",
   },
+  { icon: <Calendar size={20} />, label: "Calendar", section: "calendar" },
   {
     icon: <GraduationCap size={20} />,
     label: "Student Management",
-    section: "student-overview",
+    section: "student-manage-user",
     children: [
-      { section: "student-overview", label: "Overview" },
-      { section: "student-manage-user", label: "User Management" },
+      { section: "student-manage-user", label: "All Students" },
+      { section: "student-reported", label: "Reported Students" },
+      { section: "student-verification", label: "Verification Requests" },
+      { section: "student-messages", label: "Emails & Notifications" },
       { section: "student-faq", label: "FAQ" },
     ],
   },
@@ -608,6 +617,8 @@ function DashboardShellInner() {
     switch (activeSection) {
       case "overview":
         return <OverviewSection setActiveSection={navigateTo} />;
+      case "calendar":
+        return <CalendarSection />;
       case "manage-college":
         return <CollegeListSection setActiveSection={navigateTo} />;
       case "add-college":
@@ -665,8 +676,16 @@ function DashboardShellInner() {
       case "settings":
         return <SettingsSection />;
       case "user-management":
-      case "student-manage-user":
         return <UserListSection />;
+      case "student-overview":
+      case "student-manage-user":
+        return <StudentManagement key="all" view="all" />;
+      case "student-reported":
+        return <StudentManagement key="reported" view="reported" />;
+      case "student-verification":
+        return <StudentManagement key="verification" view="verification" />;
+      case "student-messages":
+        return <StudentManagement key="messages" view="messages" />;
       case "add-user":
         return <AddUserSection setActiveSection={navigateTo} />;
       case "manage-profile-access":
@@ -796,17 +815,17 @@ function DashboardShellInner() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed md:relative top-0 left-0 z-50 w-80 h-full bg-white border-r border-gray-200 flex-shrink-0 flex flex-col transition-transform duration-300 shadow-none ${
+        className={`fixed md:relative top-0 left-0 z-50 w-[304px] h-full bg-white border-r border-[#E4E7F2] flex-shrink-0 flex flex-col transition-transform duration-300 shadow-none ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        <div className="h-16 flex items-center justify-between px-6 border-b border-gray-50">
+        <div className="h-16 shrink-0 flex items-center justify-between pl-7 pr-4 border-b border-[#E4E7F2]">
           <Image
             src="/studsphere.png"
             alt="StudySphere Logo"
             width={180}
             height={48}
-            className="h-10 w-auto"
+            className="h-[34px] w-auto"
           />
           <button
             onClick={() => setSidebarOpen(false)}
@@ -815,13 +834,14 @@ function DashboardShellInner() {
             <X size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto no-scrollbar py-4 px-4 flex flex-col gap-1">
+        <div className="flex-1 overflow-y-auto no-scrollbar py-3.5 px-2.5 flex flex-col gap-0.5">
           {navItems.map((item) =>
             item.children ? (
               <NavDropdown
                 key={item.label}
                 icon={item.icon}
                 label={item.label}
+                active={item.children.some((c) => c.section === activeSection)}
                 isOpen={!!dropdowns[item.label]}
                 onToggle={() => toggleDropdown(item.label)}
               >
@@ -830,10 +850,11 @@ function DashboardShellInner() {
                     key={child.section}
                     type="button"
                     onClick={() => setActiveSection(child.section)}
-                    className={`w-full text-left px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                    aria-current={activeSection === child.section ? "page" : undefined}
+                    className={`w-full shrink-0 text-left h-[38px] px-3 text-sm rounded-lg truncate transition-colors hover:bg-[#F3F4FF] hover:text-[#0000F0] ${
                       activeSection === child.section
-                        ? "text-blue-600 bg-blue-50"
-                        : "text-gray-500 hover:text-blue-600 hover:bg-blue-50"
+                        ? "bg-[#EEF0FF] text-[#0000F0] font-semibold"
+                        : "text-[#2E3450] font-medium"
                     }`}
                   >
                     {child.label}
@@ -851,19 +872,20 @@ function DashboardShellInner() {
             ),
           )}
 
+          <div className="h-px shrink-0 bg-[#E4E7F2] mx-1.5 my-2.5" />
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 rounded-md transition-colors mt-2"
+            className="flex shrink-0 items-center gap-3 min-h-11 px-3.5 text-sm font-semibold text-[#DC2626] hover:bg-[#FDECEC] rounded-[10px] transition-colors"
           >
-            <LogOut size={20} />
+            <LogOut size={21} />
             <span>Logout</span>
           </button>
         </div>
       </aside>
 
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="h-16 bg-white flex items-center justify-between px-4 md:px-6 shadow-sm z-10">
+        <header className="h-16 shrink-0 bg-white flex items-center justify-between px-4 md:px-6 border-b border-[#E4E7F2] z-10">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -986,6 +1008,9 @@ function DashboardShellInner() {
   );
 }
 
+const navRow =
+  "nav-item flex w-full shrink-0 items-center gap-[11px] min-h-11 pl-3 pr-2.5 rounded-[10px] text-left text-sm font-semibold transition-colors cursor-pointer hover:bg-[#F3F4FF] hover:text-[#0000F0]";
+
 function NavItem({
   icon,
   label,
@@ -1001,14 +1026,13 @@ function NavItem({
     <button
       type="button"
       onClick={onClick}
-      className={`nav-item flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors w-full ${
-        active
-          ? "active bg-blue-50 text-blue-600"
-          : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+      aria-current={active ? "page" : undefined}
+      className={`${navRow} ${
+        active ? "active bg-[#EEF0FF] text-[#0000F0]" : "text-[#0B1035]"
       }`}
     >
       {icon}
-      <span className="font-medium text-sm">{label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
     </button>
   );
 }
@@ -1016,38 +1040,41 @@ function NavItem({
 function NavDropdown({
   icon,
   label,
+  active,
   isOpen,
   onToggle,
   children,
 }: {
   icon: React.ReactNode;
   label: string;
+  active: boolean;
   isOpen: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex shrink-0 flex-col">
       <button
         type="button"
         onClick={onToggle}
-        className="nav-item flex items-center justify-between px-3 py-2 rounded-md transition-colors w-full text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+        aria-expanded={isOpen}
+        className={`${navRow} ${active ? "text-[#0000F0]" : "text-[#0B1035]"}`}
       >
-        <div className="flex items-center gap-3">
-          {icon}
-          <span className="font-medium text-sm">{label}</span>
-        </div>
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
         <ChevronRight
-          size={14}
-          className={`transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
+          size={16}
+          className={`shrink-0 text-[#8A90A8] transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
         />
       </button>
       <div
         className={`overflow-hidden transition-all duration-200 ${
-          isOpen ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0"
+          isOpen ? "max-h-[600px] opacity-100" : "invisible max-h-0 opacity-0"
         }`}
       >
-        <div className="pl-10 pr-3 py-2 flex flex-col gap-1">{children}</div>
+        <div className="mt-0.5 mb-1.5 ml-6 pl-2.5 border-l-2 border-[#E4E7F2] flex flex-col gap-0.5">
+          {children}
+        </div>
       </div>
     </div>
   );

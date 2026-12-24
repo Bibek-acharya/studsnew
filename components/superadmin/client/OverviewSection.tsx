@@ -507,17 +507,26 @@ function UserAnalyticsCard() {
           </div>
 
           {buckets.length > 0 ? (
-            <div className="flex items-end gap-1 h-20" role="img" aria-label={`New signups per day over ${range}`}>
+            <div className="flex gap-1 h-44 border-b border-gray-100" role="img" aria-label={`New signups per day over ${range}`}>
               {buckets.map((b, i) => (
                 <div
                   key={b.label ?? i}
                   title={`${b.label}: ${b.students} students, ${b.institutions} institutions, ${b.providers} providers`}
-                  className="flex-1 flex flex-col justify-end items-stretch min-w-[4px] group"
+                  className="flex-1 flex flex-col items-center gap-1 min-w-[4px] group"
                 >
-                  <div
-                    className="w-full rounded-t-sm bg-blue-500/80 group-hover:bg-blue-600 transition-colors"
-                    style={{ height: `${Math.max((b.total / maxTotal) * 100, b.total > 0 ? 6 : 2)}%` }}
-                  />
+                  {/* The bar's % height needs this flex-1 box to have a real height. */}
+                  <div className="w-full flex-1 min-h-0 flex flex-col justify-end items-center">
+                    {buckets.length <= 10 && (
+                      <span className="text-[11px] font-semibold text-gray-500">{b.total}</span>
+                    )}
+                    <div
+                      className="w-full max-w-11 rounded-t-md bg-blue-500/80 group-hover:bg-blue-600 transition-colors"
+                      style={{ height: `${Math.max((b.total / maxTotal) * 85, b.total > 0 ? 6 : 2)}%` }}
+                    />
+                  </div>
+                  {buckets.length <= 10 && (
+                    <span className="text-[11px] text-gray-400">{b.label?.slice(5, 10)}</span>
+                  )}
                 </div>
               ))}
             </div>

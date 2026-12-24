@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useState, useEffect, useMemo } from "react";
 import { Home, Star, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -104,7 +105,7 @@ const ScholarshipShortlistPage: React.FC = () => {
                 {paginated.map(a => (
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="py-3 px-6">
-                      <p className="font-medium text-gray-900">{a.user ? `${a.user.first_name} ${a.user.last_name}` : `User #${a.user_id}`}</p>
+                      <p className="font-medium text-gray-900">{a.user ? `${a.user.first_name} ${a.user.last_name}` : `User #${a.user_id}`}<VerifiedBadge userId={a.user_id} /></p>
                       <p className="text-xs text-gray-500">{a.user?.email || ""}</p>
                     </td>
                     <td className="py-3 px-6 text-gray-600">{a.scholarship?.title || "-"}</td>

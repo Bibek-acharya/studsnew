@@ -14,7 +14,7 @@ jest.mock("@/services/profileDocumentsApi", () => ({
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const api = profileDocumentsApi as unknown as Record<string, jest.Mock>;
 
-const doc = (over: Partial<ProfileDocument>): ProfileDocument => ({ id: 1, fileName: "see-marksheet.pdf", fileSize: 2048, type: "see", createdAt: "2026-12-10T10:00:00Z", ...over });
+const doc = (over: Partial<ProfileDocument>): ProfileDocument => ({ id: 1, fileName: "see-marksheet.pdf", fileSize: 2048, type: "see", createdAt: "2026-12-10T10:00:00Z", status: "pending", ...over });
 
 let root: Root;
 let box: HTMLDivElement;

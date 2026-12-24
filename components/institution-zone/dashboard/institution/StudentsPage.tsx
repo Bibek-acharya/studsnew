@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useState, useEffect, useCallback } from "react";
 import SectionHeader from "../shared/SectionHeader";
 import { X, Trash, MagnifyingGlass, Download, Clock } from "@phosphor-icons/react";
@@ -728,7 +729,7 @@ export default function StudentsPage() {
                             </div>
                             <div className="ml-4">
                               <div className="text-sm font-medium text-gray-900">
-                                {f.first_name} {f.last_name}
+                                {f.first_name} {f.last_name}<VerifiedBadge userId={f.id} />
                               </div>
                               <div className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                                 <Clock weight="fill" className="w-3 h-3" />
