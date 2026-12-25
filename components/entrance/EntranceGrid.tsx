@@ -167,18 +167,12 @@ const EntranceGrid: React.FC<EntranceGridProps> = ({
       <div className="mb-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-col justify-start">
-            <h1 className="mb-3 text-base text-gray-900">
-              {total === 0 ? (
-                <>
-                  0 of 0 <span className="font-bold">Entrance Exams</span>
-                </>
-              ) : (
-                <>
-                  Showing {startItem} to {endItem} of {total}{" "}
-                  <span className="font-bold">Entrance Exams</span>
-                </>
-              )}
-            </h1>
+            <h1 className="text-xl font-bold text-gray-900">Entrance Exams in Nepal</h1>
+            <p className="mb-3 text-sm text-gray-600">
+              {total === 0
+                ? "0 of 0 entrance exams"
+                : `Showing ${startItem} to ${endItem} of ${total} entrance exams`}
+            </p>
           </div>
 
           <div className="flex w-full flex-row items-center gap-3 sm:w-[320px] sm:flex-col sm:items-end">

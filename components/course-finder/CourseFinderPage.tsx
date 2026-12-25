@@ -18,6 +18,7 @@ const COURSES_PER_PAGE = 18;
 
 interface CourseFinderPageProps {
   onNavigate: (view: any, data?: any) => void;
+  initialPage?: number;
   initialData?: {
     courses: GlobalCourse[];
     counts?: CourseFilterCountsResponse;
@@ -27,6 +28,7 @@ interface CourseFinderPageProps {
 const CourseFinderPage: React.FC<CourseFinderPageProps> = ({
   onNavigate,
   initialData,
+  initialPage = 1,
 }) => {
   // Filters, the applied search term and the page number live in one state
   // object, so every change that reshapes the result set resets to page 1 by
@@ -36,7 +38,7 @@ const CourseFinderPage: React.FC<CourseFinderPageProps> = ({
     filters: CourseFinderFilters;
     search: string;
     currentPage: number;
-  }>({ filters: defaultCourseFinderFilters, search: "", currentPage: 1 });
+  }>({ filters: defaultCourseFinderFilters, search: "", currentPage: initialPage });
   const { filters, search: debouncedSearch, currentPage } = finder;
   const [globalSearch, setGlobalSearch] = useState("");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -54,7 +56,11 @@ const CourseFinderPage: React.FC<CourseFinderPageProps> = ({
   // Debounce search input
   React.useEffect(() => {
     const timer = setTimeout(
-      () => setFinder((prev) => ({ ...prev, search: globalSearch, currentPage: 1 })),
+      // An unchanged term (the mount run) must not discard `initialPage`.
+      () =>
+        setFinder((prev) =>
+          prev.search === globalSearch ? prev : { ...prev, search: globalSearch, currentPage: 1 },
+        ),
       300,
     );
     return () => clearTimeout(timer);
@@ -148,10 +154,10 @@ const CourseFinderPage: React.FC<CourseFinderPageProps> = ({
         <section className="flex-1 w-full min-w-0 flex flex-col">
           <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
             <div>
-              <h1 className="text-base font-normal text-gray-900">
-                Showing {rangeStart}-{rangeEnd} of {filteredCourses.length}{" "}
-                <span className="font-bold">courses</span>
-              </h1>
+              <h1 className="text-xl font-bold text-gray-900">Courses in Nepal</h1>
+              <p className="text-sm text-gray-600">
+                Showing {rangeStart}-{rangeEnd} of {filteredCourses.length} courses
+              </p>
             </div>
 
             <div className="flex items-center gap-3 w-full md:w-auto">

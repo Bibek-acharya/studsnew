@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { College } from "@/services/api";
 import type { CollegePagination } from "@/services/api.types";
 import FindCollegeView from "./FindCollegeView";
@@ -42,17 +43,17 @@ async function fetchJson(url: string): Promise<unknown> {
   }
 }
 
-async function fetchInitialColleges(): Promise<{
+async function fetchInitialColleges(page: number): Promise<{
   data: { colleges: College[]; pagination: CollegePagination };
 } | null> {
   // Mirrors CollegeGrid's queryFn for the default filters:
   // sort=popularity -> { sort: "rating", order: "DESC" }, no search/fee/etc params.
   const [collegeRes, institutionRes] = await Promise.all([
     fetchJson(
-      `${API_BASE}/api/v1/colleges?page=1&pageSize=${COLLEGES_PER_PAGE}&sort=rating&order=DESC`,
+      `${API_BASE}/api/v1/colleges?page=${page}&pageSize=${COLLEGES_PER_PAGE}&sort=rating&order=DESC`,
     ),
     fetchJson(
-      `${API_BASE}/api/v1/institutions/public?page=1&limit=${COLLEGES_PER_PAGE}`,
+      `${API_BASE}/api/v1/institutions/public?page=${page}&limit=${COLLEGES_PER_PAGE}`,
     ),
   ]);
 
@@ -66,7 +67,7 @@ async function fetchInitialColleges(): Promise<{
     )?.data;
     const instData = (
       institutionRes as
-        | { data?: { institutions?: InstitutionRow[] } }
+        | { data?: { institutions?: InstitutionRow[]; meta?: { total?: number } } }
         | null
     )?.data;
 
@@ -106,20 +107,20 @@ async function fetchInitialColleges(): Promise<{
     );
     const merged = [...institutionColleges, ...filteredColleges];
 
-    const combinedTotal = collegeData?.pagination?.total
-      ? collegeData.pagination.total - claimedCollegeIds.size + institutions.length
-      : merged.length;
+    // Same arithmetic as CollegeGrid: either source may be empty.
+    const combinedTotal =
+      (collegeData?.pagination?.total ?? 0) -
+        claimedCollegeIds.size +
+        (instData?.meta?.total ?? institutions.length) || merged.length;
 
     return {
       data: {
         colleges: merged,
         pagination: {
-          page: 1,
+          page,
           pageSize: COLLEGES_PER_PAGE,
           total: combinedTotal,
-          totalPages: Math.ceil(
-            (combinedTotal || merged.length) / COLLEGES_PER_PAGE,
-          ),
+          totalPages: Math.ceil(combinedTotal / COLLEGES_PER_PAGE),
         },
       },
     };
@@ -128,7 +129,22 @@ async function fetchInitialColleges(): Promise<{
   }
 }
 
-export default async function FindCollegePage() {
-  const initialData = await fetchInitialColleges();
-  return <FindCollegeView initialData={initialData ?? undefined} />;
+type Props = { searchParams: Promise<{ page?: string }> };
+
+const pageNumber = async (searchParams: Props["searchParams"]) =>
+  Math.max(1, Math.floor(Number((await searchParams).page)) || 1);
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = await pageNumber(searchParams);
+  if (page === 1) return {};
+  return {
+    title: `Colleges in Nepal - Page ${page}`,
+    alternates: { canonical: `/find-college?page=${page}` },
+  };
+}
+
+export default async function FindCollegePage({ searchParams }: Props) {
+  const page = await pageNumber(searchParams);
+  const initialData = await fetchInitialColleges(page);
+  return <FindCollegeView initialData={initialData ?? undefined} initialPage={page} />;
 }

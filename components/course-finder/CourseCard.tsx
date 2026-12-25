@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Bookmark, Building2, Clock, CreditCard, GraduationCap } from "lucide-react";
 
 export interface CourseCardData {
@@ -16,8 +17,8 @@ export interface CourseCardData {
 
 interface CourseCardProps {
   course: CourseCardData;
-  onDetails: () => void;
   onViewColleges: () => void;
+  detailsHref?: string;
   onToggleSaved?: () => void;
   isSaved?: boolean;
   isBookmarkPending?: boolean;
@@ -27,8 +28,8 @@ const levelBadgeColor = () => "bg-[#FDE8EE] text-[#D11D5A]";
 
 export default function CourseCard({
   course,
-  onDetails,
   onViewColleges,
+  detailsHref = `/course-finder/${course.id}`,
   onToggleSaved,
   isSaved = false,
   isBookmarkPending = false,
@@ -72,14 +73,13 @@ export default function CourseCard({
         </div>
       </div>
 
-      <button
-        type="button"
+      <Link
+        href={detailsHref}
         title={course.title}
-        onClick={onDetails}
         className="mb-4 truncate text-left text-[0.95rem] font-bold leading-tight text-gray-900 transition-colors hover:text-[#0014FF]"
       >
         {course.title}
-      </button>
+      </Link>
 
       <div className="mb-5 space-y-2.5">
         <CourseDetail icon={Building2} label="Affiliation" value={course.affiliation || "-"} />
@@ -90,13 +90,12 @@ export default function CourseCard({
       <div className="mb-4 border-t border-dashed border-gray-300" />
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onDetails}
-          className="flex-1 rounded border border-gray-300 bg-white px-4 py-2.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-200"
+        <Link
+          href={detailsHref}
+          className="text-center flex-1 rounded border border-gray-300 bg-white px-4 py-2.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-200"
         >
           Details
-        </button>
+        </Link>
         <button
           type="button"
           onClick={onViewColleges}

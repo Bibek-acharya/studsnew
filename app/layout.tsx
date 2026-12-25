@@ -1,5 +1,5 @@
+import JsonLd from "@/components/seo/JsonLd";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import FooterWrapper from "./footer-wrapper";
@@ -82,11 +82,8 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <Script
-          id="schema-org"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+        <JsonLd
+          data={{
               "@context": "https://schema.org",
               "@graph": [
                 {
@@ -124,8 +121,7 @@ export default function RootLayout({
                   },
                 },
               ],
-            }),
-          }}
+            }}
         />
       </head>
       <body className="min-h-full flex flex-col">

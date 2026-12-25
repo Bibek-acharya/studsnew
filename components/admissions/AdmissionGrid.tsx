@@ -331,11 +331,14 @@ const AdmissionGrid: React.FC<AdmissionGridProps> = ({
       <div className="mb-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-col justify-start">
-            <h1 className="mb-3 text-base text-gray-900">
-              Showing {showingFrom.toLocaleString()}-
-              {showingTo.toLocaleString()} of {totalResults.toLocaleString()}{" "}
-              <span className="font-bold">{config.title}</span>
+            <h1 className="text-xl font-bold text-gray-900">
+              {level === "a-level" ? "A Level" : level.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}{" "}
+              Admissions in Nepal
             </h1>
+            <p className="mb-3 text-sm text-gray-600">
+              Showing {showingFrom.toLocaleString()}-{showingTo.toLocaleString()} of{" "}
+              {totalResults.toLocaleString()} {config.title.toLowerCase()}
+            </p>
             {fetchError && <p className="text-sm text-red-600">{fetchError}</p>}
           </div>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +36,8 @@ interface CollegeGridProps {
   setFilters: React.Dispatch<React.SetStateAction<CollegeFilters>>;
   onNavigate: (view: any, data?: any) => void;
   onMobileFilterClick?: () => void;
+  /** Page from `?page=N`, matching what `initialData` was fetched for. */
+  initialPage?: number;
   /** Server-fetched data for the default page-1 view (SSR). Ignored for any other filter/page combo. */
   initialData?: {
     data: {
@@ -148,6 +150,7 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
   onNavigate,
   onMobileFilterClick,
   initialData,
+  initialPage = 1,
 }) => {
   const router = useRouter();
   const { data: trendingAds } = useTrendingCollegeAds();
@@ -156,7 +159,7 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
     !!trendingAds &&
     (trendingAds.spotlight.length > 0 || trendingAds.most_searched.length > 0);
   const { isAuthenticated } = useAuth();
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [savedColleges, setSavedColleges] = useState<(number | string)[]>([]);
   const [bookmarkMap, setBookmarkMap] = useState<
     Record<string | number, number>
@@ -223,7 +226,11 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
       .catch(() => {});
   }, [isAuthenticated]);
 
+  const previousFilters = useRef(filters);
   useEffect(() => {
+    // Skip the mount run, which would discard `initialPage`.
+    if (previousFilters.current === filters) return;
+    previousFilters.current = filters;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCurrentPage(1);
   }, [filters]);
@@ -252,7 +259,7 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
   // exactly the default page-1 view it was fetched for. Any other filter/page
   // combination keeps the previous client-only loading behavior.
   const isDefaultView =
-    currentPage === 1 &&
+    currentPage === initialPage &&
     JSON.stringify(filters) === JSON.stringify(DEFAULT_COLLEGE_FILTERS);
 
   const { data, isLoading, error } = useQuery({
@@ -564,11 +571,13 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
       <div className="mb-6">
         {/* Top Row: Count and Search */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
-          <h1 className="text-base text-gray-900">
-            Showing {showingFrom.toLocaleString()}-{showingTo.toLocaleString()}{" "}
-            of {totalResults.toLocaleString()}{" "}
-            <span className="font-bold">Colleges</span>
-          </h1>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Colleges in Nepal</h1>
+            <p className="text-sm text-gray-600">
+              Showing {showingFrom.toLocaleString()}-{showingTo.toLocaleString()}{" "}
+              of {totalResults.toLocaleString()} colleges
+            </p>
+          </div>
           <div className="relative w-full sm:w-95 flex items-center gap-2">
             <div className="relative flex-1">
               <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
@@ -775,6 +784,7 @@ const CollegeGrid: React.FC<CollegeGridProps> = ({
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
+          linkPages
         />
       )}
 
@@ -1123,9 +1133,8 @@ export const ProgramCard: React.FC<{
 
       <div className="flex flex-1 flex-col px-0 pt-3 overflow-visible">
         <div className="flex items-center gap-1.5 mb-2">
-          <button
-            type="button"
-            onClick={() => onNavigate("collegeDetails", { id: college.id })}
+          <Link
+            href={`/find-college/${college.id}`}
             className="group/title relative truncate text-left text-[20px] font-bold text-slate-800 tracking-tight transition-colors hover:text-blue-600 line-clamp-2"
           >
             <span className="truncate block" title={college.name}>
@@ -1135,7 +1144,7 @@ export const ProgramCard: React.FC<{
               {college.name}
               <span className="absolute top-full left-4 -mt-px border-[5px] border-transparent border-t-gray-900"></span>
             </span>
-          </button>
+          </Link>
           {isCollegeVerified(college.verified) && (
             <BadgeCheckIcon className="w-5 h-5 text-white fill-blue-500 shrink-0" />
           )}
@@ -1266,16 +1275,12 @@ export const ProgramCard: React.FC<{
 
         <div className="flex flex-col gap-3 mt-auto">
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onNavigate("collegeDetails", { id: college.id });
-              }}
+            <Link
+              href={`/find-college/${college.id}`}
               className="bg-brand-blue flex-1 flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-brand-hover text-white font-medium py-2 px-2 rounded-md transition-colors text-[13px] cursor-pointer"
             >
               View Details
-            </button>
+            </Link>
 
             <button
               type="button"

@@ -44,7 +44,7 @@ const SmarterToolsSection: React.FC<SmarterToolsSectionProps> = ({ onNavigate })
       </div>
       <h3 className="text-xl font-bold text-[#0f172a] mb-3">Scholarship Finder</h3>
       <p className="text-gray-500 text-[15px] leading-relaxed mb-8 grow">
-        Filter thousands of institutions by location, major, tuition, and ranking to find your perfect match.
+        Browse scholarships in Nepal by level, provider, coverage and deadline, then apply online.
       </p>
       <button className="w-full bg-[#ebb316] hover:bg-[#d9a512] text-white font-semibold py-3.5 px-4 rounded-md transition-colors duration-200">
         Search Funding
@@ -62,7 +62,7 @@ const SmarterToolsSection: React.FC<SmarterToolsSectionProps> = ({ onNavigate })
       </div>
       <h3 className="text-lg sm:text-xl font-bold text-[#0f172a] mb-2 sm:mb-3">Courses Finder</h3>
       <p className="text-gray-500 text-[13px] sm:text-[14px] md:text-[15px] leading-relaxed mb-6 sm:mb-8 grow">
-        Filter thousands of institutions by location, major, tuition, and ranking to find your perfect match.
+        Compare courses by level, field and university, with duration and estimated fees.
       </p>
       <button className="w-full bg-[#f04f53] hover:bg-[#e04044] text-white font-semibold py-3 sm:py-3.5 px-4 rounded-md transition-colors duration-200 text-[13px] sm:text-[14px] md:text-[15px]">
         Explore Courses

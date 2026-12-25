@@ -1,5 +1,11 @@
-import { UniversityListing } from "@/components/education/university-listing";
+import UniversityListingRoute, {
+  universityListingMetadata,
+  type ListingProps,
+} from "@/components/education/university-listing/ListingRoute";
 
-export default function NepaliUniversitiesPage() {
-  return <UniversityListing type="nepali" />;
+export const generateMetadata = (props: ListingProps) =>
+  universityListingMetadata(props, "/universities/nepali", "Universities in Nepal");
+
+export default function NepaliUniversitiesPage(props: ListingProps) {
+  return <UniversityListingRoute type="nepali" {...props} />;
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbList } from "@/components/seo/helpers";
+import { metaDescription } from "@/lib/seo/text";
+import RelatedColleges, { fetchColleges } from "@/components/seo/RelatedColleges";
 import CollegeDetailsView from "./CollegeDetailsView";
 
 /**
@@ -55,16 +57,7 @@ function toPlainText(html: string): string {
     .trim();
 }
 
-// Build a 150–160 character meta description at a word boundary.
-function buildDescription(name: string, body: string): string {
-  const filler = ` Explore courses, fees, facilities, admissions and reviews for ${name} on Studsphere.`;
-  const text = `${body}${filler}`.replace(/\s+/g, " ").trim();
-  if (text.length <= 160) return text;
-  const lastSpace = text.lastIndexOf(" ", 160);
-  return text.slice(0, lastSpace > 149 ? lastSpace : 160).trim();
-}
-
-// Build a schema.org EducationalOrganization from only the fields the API
+// Build a schema.org CollegeOrUniversity from only the fields the API
 // actually returned. Properties with no data are omitted entirely — never
 // fabricated.
 function buildEducationalOrganizationSchema(
@@ -90,7 +83,12 @@ function buildEducationalOrganizationSchema(
 
   return {
     "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
+    "@type": "CollegeOrUniversity",
+    ...(college.district || college.location
+      ? { address: { "@type": "PostalAddress", addressLocality: college.district || college.location, addressCountry: "NP" } }
+      : {}),
+    ...(college.contact_phone ? { telephone: college.contact_phone } : {}),
+    ...(college.contact_email ? { email: college.contact_email } : {}),
     ...(name ? { name } : {}),
     ...(pageUrl ? { url: pageUrl } : {}),
     ...(logo ? { logo } : {}),
@@ -112,15 +110,12 @@ export async function generateMetadata({
   const rawBody = isInstitution ? college?.about : college?.description;
   const body = toPlainText(rawBody || "");
 
-  const suffix = " | Studsphere";
-  const rawTitle = name ? `${name}${suffix}` : "College Details | Studsphere";
-  const title =
-    name && rawTitle.length > 60
-      ? `${name.slice(0, Math.max(0, 60 - suffix.length)).trim()}${suffix}`
-      : rawTitle;
-  const description = name
-    ? buildDescription(name, body || `View details for ${name} on Studsphere.`)
-    : "View detailed college information including courses, fees, facilities, scholarships, and admission requirements on Studsphere.";
+  // The layout template appends "| Studsphere". 2083 is the current admission year (BS).
+  const title = { absolute: `${name ? `${name} Fees, Courses and Admission 2083` : "College Details"} | Studsphere` };
+  const description = metaDescription(
+    body,
+    `${name || "College"} in Nepal: courses, fees, admission status and scholarships on Studsphere.`,
+  );
 
   const rawImage: string | null =
     [college?.banner_url, college?.logo_url].find(
@@ -135,9 +130,9 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: "./" },
+    alternates: { canonical: isInstitution ? `/find-college/inst_${id.replace("inst_", "")}` : "./" },
     openGraph: {
-      title,
+      title: title.absolute,
       description,
       type: "website",
       ...(image ? { images: [image] } : {}),
@@ -157,9 +152,34 @@ export default async function FindCollegeDetailPage({
   const pageUrl = absoluteUrl(`/find-college/${id}`) ?? "";
   const orgSchema = buildEducationalOrganizationSchema(college, pageUrl);
 
+  const district = String(college.district || "");
+  const similar = district
+    ? (await fetchColleges(`limit=7&location=${encodeURIComponent(district)}`))
+        .filter((c) => `inst_${c.id}` !== id)
+        .slice(0, 6)
+    : [];
+
+  // Only the questions the college has published, which the FAQ tab renders.
+  const faqs = (Array.isArray(college.faqs_data) ? college.faqs_data : []).filter(
+    (f: { question?: string; answer?: string }) => f?.question && f?.answer,
+  );
+
   return (
     <>
       <JsonLd data={orgSchema} />
+      {faqs.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faqs.map((f: { question: string; answer: string }) => ({
+              "@type": "Question",
+              name: f.question,
+              acceptedAnswer: { "@type": "Answer", text: f.answer },
+            })),
+          }}
+        />
+      )}
       <JsonLd
         data={breadcrumbList([
           { name: "Home", url: absoluteUrl("/") },
@@ -168,6 +188,7 @@ export default async function FindCollegeDetailPage({
         ])}
       />
       <CollegeDetailsView id={id} initialCollege={college} />
+      <RelatedColleges title={`Similar colleges in ${district}`} colleges={similar} />
     </>
   );
 }

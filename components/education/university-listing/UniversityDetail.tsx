@@ -31,7 +31,33 @@ type TabKey =
   | "tab-gallery"
   | "tab-review";
 
-const UniversityDetail: React.FC = () => {
+const decodeB64 = (str: string): any => {
+  try {
+    const decoded = decodeURIComponent(escape(atob(str)));
+    return JSON.parse(decoded);
+  } catch {
+    return str;
+  }
+};
+
+const decodeFields = (u: any): any => {
+  if (!u) return u;
+  const fields = [
+    "about", "contact", "overview", "leadership", "courses",
+    "programs", "scholarships", "events", "news", "downloads",
+    "gallery", "faculties", "admissions", "official_notices",
+    "latest_news", "quick",
+  ];
+  const out = { ...u };
+  for (const f of fields) {
+    if (typeof out[f] === "string" && out[f].length > 0) {
+      out[f] = decodeB64(out[f]);
+    }
+  }
+  return out;
+};
+
+const UniversityDetail: React.FC<{ initialUniversity?: any }> = ({ initialUniversity }) => {
   const params = useParams();
   const id = Number(params?.id) || 0;
   const searchParams = useSearchParams();
@@ -50,8 +76,10 @@ const UniversityDetail: React.FC = () => {
   };
 
   const [activeTab, setActiveTab] = useState<TabKey>(getInitialTab);
-  const [university, setUniversity] = useState<University | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [university, setUniversity] = useState<University | null>(() =>
+    decodeFields(initialUniversity ?? null),
+  );
+  const [loading, setLoading] = useState(!initialUniversity);
   const [error, setError] = useState<string | null>(null);
   const [sponsoredInsts, setSponsoredInsts] = useState<any[]>([]);
   const { isFollowed, loading: followLoading, toggleFollow, unfollow } = useFollow(id || null, `/universities/${id}`, "university");
@@ -59,49 +87,24 @@ const UniversityDetail: React.FC = () => {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
 
-  const decodeB64 = (str: string): any => {
-    try {
-      const decoded = decodeURIComponent(escape(atob(str)));
-      return JSON.parse(decoded);
-    } catch {
-      return str;
-    }
-  };
-
-  const decodeFields = (u: any): any => {
-    if (!u) return u;
-    const fields = [
-      "about", "contact", "overview", "leadership", "courses",
-      "programs", "scholarships", "events", "news", "downloads",
-      "gallery", "faculties", "admissions", "official_notices",
-      "latest_news", "quick",
-    ];
-    const out = { ...u };
-    for (const f of fields) {
-      if (typeof out[f] === "string" && out[f].length > 0) {
-        out[f] = decodeB64(out[f]);
-      }
-    }
-    return out;
-  };
-
   useEffect(() => {
     if (!id) {
       setLoading(false);
       return;
     }
-    setLoading(true);
     apiService
       .getUniversityById(id)
       .then((res) => {
         setUniversity(decodeFields(res.data.university));
       })
-      .catch(() => setError("Failed to load university details"))
+      .catch(() => {
+        if (!initialUniversity) setError("Failed to load university details");
+      })
       .finally(() => setLoading(false));
     apiService.getSponsoredInstitutions(id).then((res) => {
       setSponsoredInsts(res?.data?.institutions || res?.institutions || []);
     }).catch(() => {});
-  }, [id]);
+  }, [id, initialUniversity]);
 
   const toggleDropdown = (key: string) => {
     setOpenDropdowns((prev) => ({ ...prev, [key]: !prev[key] }));

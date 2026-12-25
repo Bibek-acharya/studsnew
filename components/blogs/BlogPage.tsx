@@ -3,9 +3,8 @@
 import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { FolderOpen } from "lucide-react";
-import { fetchPublicBlogs, BlogEntry } from "@/services/blogApi";
-import { getPublicBlogs } from "@/services/scholarshipProviderApi";
-import { getPublicInstitutionBlogs } from "@/services/institutionBlogsApi";
+import type { BlogEntry } from "@/services/blogApi";
+import { loadBlogs, stripTags } from "./loadBlogs";
 import Pagination from "@/components/ui/Pagination";
 
 type BlogCategoryFilter =
@@ -29,12 +28,6 @@ const categoryPills: BlogCategoryFilter[] = [
   "Others",
 ];
 
-const stripHtml = (html: string) => {
-  if (typeof window === "undefined") return html;
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return doc.body.textContent || "";
-};
-
 const badgeClassFromCategory = (category: string) => {
   if (category === "Scholarship") return "bg-emerald-500";
   if (category === "Admission") return "bg-blue-700";
@@ -45,91 +38,26 @@ const badgeClassFromCategory = (category: string) => {
   return "bg-slate-500";
 };
 
-const BlogPage: React.FC = () => {
+const BlogPage: React.FC<{ initialBlogs?: BlogEntry[] }> = ({ initialBlogs = [] }) => {
   const [activeCategory, setActiveCategory] =
     useState<BlogCategoryFilter>("All News");
   const [sortBy, setSortBy] = useState<"Newest" | "Oldest" | "Most Popular">(
     "Newest",
   );
   const [currentPage, setCurrentPage] = useState(1);
-  const [blogs, setBlogs] = useState<BlogEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [blogs, setBlogs] = useState<BlogEntry[]>(initialBlogs);
+  const [loading, setLoading] = useState(initialBlogs.length === 0);
 
   useEffect(() => {
-    const loadBlogs = async () => {
-      setLoading(true);
-      try {
-        const category =
-          activeCategory === "All News" ? undefined : activeCategory;
-        const result = await fetchPublicBlogs({ page: 1, limit: 50, category });
-        let allBlogs: BlogEntry[] = result.blogs;
-
-        try {
-          const providerData = await getPublicBlogs(1, 50);
-          if (providerData?.blogs && providerData.blogs.length > 0) {
-            const providerBlogs = providerData.blogs.map(
-              (b: any): BlogEntry => ({
-                id: b.id,
-                title: b.title,
-                slug: b.slug
-                  ? `provider-${b.slug}`
-                  : `provider-${(b.title || "").toLowerCase().replace(/\s+/g, "-")}`,
-                excerpt: stripHtml(b.content || "").slice(0, 200) || "",
-                content: b.content || "",
-                image: b.image_url || "",
-                author: b.author || "Provider",
-                category: category || "Others",
-                tags: [],
-                read_time: "3 min",
-                featured: false,
-                published: b.status === "published",
-                views: b.views || 0,
-                created_at: b.published_at || b.created_at,
-              }),
-            );
-
-            allBlogs = [...allBlogs, ...providerBlogs];
-          }
-        } catch {
-          // Provider blogs fetch failed
-        }
-
-        try {
-          const instData = await getPublicInstitutionBlogs(1, 50);
-          if (instData?.blogs && instData.blogs.length > 0) {
-            const instBlogs = instData.blogs.map((b: any): BlogEntry => ({
-              id: b.id,
-              title: b.title,
-              slug:
-                b.slug ||
-                `inst-${(b.title || "").toLowerCase().replace(/\s+/g, "-")}`,
-              excerpt:
-                stripHtml(b.excerpt || b.content || "").slice(0, 200) || "",
-              content: b.content || "",
-              image: b.image || "",
-              author: b.author || "Institution",
-              category: category || "Others",
-              tags: [],
-              read_time: b.read_time || "3 min",
-              featured: false,
-              published: b.status === "published",
-              views: b.views || 0,
-              created_at: b.published_at || b.created_at,
-            }));
-            allBlogs = [...allBlogs, ...instBlogs];
-          }
-        } catch {
-          // Institution blogs fetch failed
-        }
-
-        setBlogs(allBlogs);
-      } catch {
-        setBlogs([]);
-      } finally {
-        setLoading(false);
-      }
+    let cancelled = false;
+    setLoading((current) => current || activeCategory !== "All News");
+    loadBlogs(activeCategory === "All News" ? undefined : activeCategory)
+      .then((next) => !cancelled && setBlogs(next))
+      .catch(() => !cancelled && setBlogs([]))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
     };
-    loadBlogs();
   }, [activeCategory]);
 
   const featuredBlog = blogs.find((b) => b.featured) || blogs[0];
@@ -170,6 +98,7 @@ const BlogPage: React.FC = () => {
   return (
     <div className="bg-white text-gray-800 antialiased pb-16 min-h-screen">
       <div className="max-w-350 mx-auto py-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Education Blogs and Guides</h1>
         <section className="mb-10">
           <h2 className="text-3xl font-bold text-gray-900 mb-5">
             Browse by category
@@ -234,7 +163,7 @@ const BlogPage: React.FC = () => {
                       {featuredBlog.title}
                     </h3>
                     <p className="text-gray-200 text-sm sm:text-base line-clamp-2">
-                      {stripHtml(featuredBlog.excerpt)}
+                      {stripTags(featuredBlog.excerpt)}
                     </p>
                   </div>
                   <button className="bg-white text-gray-900 font-semibold px-6 py-2.5 rounded-md hover:bg-gray-100 transition-colors whitespace-nowrap  self-start md:self-auto">
@@ -313,7 +242,7 @@ const BlogPage: React.FC = () => {
                       {blog.title}
                     </Link>
                     <p className="text-sm text-gray-500 line-clamp-3 mb-5 flex-1">
-                      {stripHtml(blog.excerpt)}
+                      {stripTags(blog.excerpt)}
                     </p>
 
                     <div className="flex justify-between items-center pt-4 border-t border-gray-100 mt-auto">

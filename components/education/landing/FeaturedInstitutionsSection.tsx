@@ -1,5 +1,6 @@
 "use client";
 
+import { isOptimizable } from "@/lib/seo/image";
 import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 import Image from "next/image";
@@ -228,7 +229,7 @@ const CollegeCard: React.FC<{
             src={college.card_image_url || college.banner_url!}
             alt={college.name}
             fill
-            unoptimized
+            unoptimized={!isOptimizable(college.card_image_url || college.banner_url)}
             sizes="(max-width: 768px) 100vw, 25vw"
             className="object-cover"
           />

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bookmark, FolderOpen, Loader2 } from "lucide-react";
-import { fetchPublicEvents } from "@/services/eventApi";
+import { loadEvents } from "./loadEvents";
 import { apiService } from "@/services/api";
 import { useAuth } from "@/services/AuthContext";
 import Pagination from "@/components/ui/Pagination";
@@ -50,15 +50,15 @@ const badgeClass = (filter: EventFilter) => {
   return "bg-blue-500";
 };
 
-const EventsPage: React.FC = () => {
+const EventsPage: React.FC<{ initialEvents?: any[] }> = ({ initialEvents }) => {
   const { isAuthenticated } = useAuth();
   const [activeFilter, setActiveFilter] = useState<EventFilter>("All News");
   const [sortBy, setSortBy] = useState<
     "Newest First" | "Oldest First" | "Popular"
   >("Newest First");
   const [currentPage, setCurrentPage] = useState(1);
-  const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<any[]>(initialEvents ?? []);
+  const [loading, setLoading] = useState(!initialEvents);
   const [error, setError] = useState<string | null>(null);
   const [bookmarkedEventIds, setBookmarkedEventIds] = useState<Set<string>>(
     new Set(),
@@ -70,62 +70,12 @@ const EventsPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const loadEvents = async () => {
-      setLoading(true);
-      setError(null);
-
-      let allEvents: any[] = [];
-
-      try {
-        const result = await fetchPublicEvents({ limit: 50 });
-        allEvents = result.events || [];
-      } catch (err) {
-        setError((err as Error).message || "Unable to load events.");
-      }
-
-      try {
-        const API_BASE =
-          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-        const instRes = await fetch(
-          `${API_BASE}/api/v1/institutions/public/events?page=1&limit=20`,
-        );
-        const instData = await instRes.json();
-        const instEvents = instData?.data?.events || [];
-        allEvents = [
-          ...allEvents,
-          ...instEvents.map((e: any) => ({
-            id: `inst-${e.id}`,
-            title: e.name || e.title,
-            excerpt: e.short_desc || "",
-            description: e.description || "",
-            category: e.event_type || e.category || "Event",
-            image: e.image_url || "",
-            organizer: e.organized_by || "",
-            location: e.location || "",
-            date: e.start_date
-              ? new Date(e.start_date).toLocaleDateString()
-              : "",
-            time: e.start_date
-              ? new Date(e.start_date).toLocaleTimeString()
-              : "",
-            registrationFee: "",
-            interested: 0,
-            published: true,
-            created_at: e.created_at,
-          })),
-        ];
-      } catch {
-        // Institution events fetch failed silently
-      }
-
-      if (!cancelled) {
-        setEvents(allEvents);
-      }
-
-      if (!cancelled) setLoading(false);
-    };
-
-    loadEvents();
+    loadEvents().then((result) => {
+      if (cancelled) return;
+      setEvents(result.events);
+      setError(result.error);
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
@@ -252,6 +202,7 @@ const EventsPage: React.FC = () => {
   return (
     <div className="bg-white text-gray-900 antialiased min-h-screen max-w-350 mx-auto py-8 px-4 sm:px-0">
       <div className="mx-auto py-8">
+        <h1 className="text-3xl font-bold mb-8">Education Events in Nepal</h1>
         <section className="mb-10">
           <h2 className="text-3xl font-bold mb-4">Browse by category</h2>
           <div className="flex flex-wrap gap-2 text-sm font-semibold items-center">

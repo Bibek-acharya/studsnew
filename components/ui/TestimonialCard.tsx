@@ -79,16 +79,16 @@ const TestimonialCard: React.FC<TestimonialCardProps> = ({
         )}
       </div>
       <div className="flex flex-col mt-[-2px]">
-        <h2
+        <p
             id={open ? `${id}-name` : undefined}
             className="text-blue-600 font-bold text-lg leading-tight">
           {name}
           <VerifiedBadge userId={userId} />
-        </h2>
+        </p>
         {role && (
-          <h3 className="text-gray-600 font-medium text-[15px] mt-0.5">
+          <p className="text-gray-600 font-medium text-[15px] mt-0.5">
             {role}
-          </h3>
+          </p>
         )}
         <div className="flex items-center gap-2 mt-2">
           <div className="bg-blue-600 text-white flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-xs font-bold shadow-sm">

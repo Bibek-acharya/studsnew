@@ -1,5 +1,6 @@
 "use client";
 
+import { optimizedImage } from "@/lib/seo/image";
 import { useEffect, useState } from "react";
 
 interface ShowcaseSlide {
@@ -84,7 +85,8 @@ const EventShowcaseSection: React.FC<EventShowcaseSectionProps> = ({ }) => {
                 >
                   <div className="w-full lg:w-[55%]">
                     <img
-                      src={slide.image}
+                      src={optimizedImage(slide.image, 1200)}
+                      loading="lazy"
                       alt={slide.alt}
                       className="w-full h-50 xs:h-65 sm:h-80 md:h-95 lg:h-105 object-cover rounded-xl md:rounded-xl "
                     />

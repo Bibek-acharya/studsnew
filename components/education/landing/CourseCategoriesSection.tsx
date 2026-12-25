@@ -1,5 +1,6 @@
 "use client";
 
+import { isOptimizable } from "@/lib/seo/image";
 import type { SyntheticEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -138,7 +139,7 @@ const CourseCategoriesSection: React.FC<CourseCategoriesSectionProps> = ({ onNav
                               alt={inst.institution_name}
                               width={48}
                               height={48}
-                              unoptimized
+                              unoptimized={!isOptimizable(inst.institution_logo)}
                               className="max-w-full max-h-full object-contain mix-blend-multiply rounded-sm"
                               onError={(e: SyntheticEvent<HTMLImageElement>) => {
                                 e.currentTarget.src = "https://placehold.co/48x48/f1f5f9/94a3b8?text=Logo";

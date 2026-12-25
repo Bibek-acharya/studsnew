@@ -1,5 +1,6 @@
 "use client";
 
+import { optimizedImage } from "@/lib/seo/image";
 import type { SyntheticEvent } from "react";
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -98,7 +99,8 @@ const CampusEventsSection: React.FC<CampusEventsSectionProps> = ({ onNavigate, e
                 >
                   <div className="h-35 w-full overflow-hidden p-4">
                     <img
-                      src={event.image}
+                      src={optimizedImage(event.image, 640)}
+                      loading="lazy"
                       alt={event.title}
                       className="w-full h-full object-cover rounded-md"
                       onError={(e: SyntheticEvent<HTMLImageElement>) => {

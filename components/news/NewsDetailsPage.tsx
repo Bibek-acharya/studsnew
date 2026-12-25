@@ -88,13 +88,14 @@ function getImageUrl(image: string | null | undefined): string | null {
 }
 
 const NewsDetailsPage: React.FC<{
-  params: Promise<{ slug: string }>;
-}> = ({ params }) => {
+  slug: string;
+  /** The API record the server already fetched, so the article is in the HTML. */
+  initialArticle?: any;
+}> = ({ slug: id, initialArticle }) => {
   const { user, isAuthenticated } = useAuth();
-  const [id, setId] = useState<string | null>(null);
-  const [article, setArticle] = useState<any>(null);
+  const [article, setArticle] = useState<any>(() => normalizeArticle(initialArticle));
   const [related, setRelated] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialArticle);
   const [comments, setComments] = useState<NewsComment[]>([]);
   const [postingComment, setPostingComment] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -105,10 +106,6 @@ const NewsDetailsPage: React.FC<{
     source: object;
     shares: number;
   } | null>(null);
-
-  useEffect(() => {
-    params.then((p) => setId(p.slug));
-  }, [params]);
 
   useEffect(() => {
     if (!id) return;
@@ -168,17 +165,17 @@ const NewsDetailsPage: React.FC<{
           }
         }
 
-        setArticle(null);
+        if (!initialArticle) setArticle(null);
       } catch (e) {
         console.error("Failed to fetch news:", e);
-        setArticle(null);
+        if (!initialArticle) setArticle(null);
       } finally {
         setLoading(false);
       }
     }
 
     fetchNews();
-  }, [id]);
+  }, [id, initialArticle]);
 
   useEffect(() => {
     if (!article) return;
@@ -368,7 +365,12 @@ const NewsDetailsPage: React.FC<{
 
             <span className="flex items-center gap-1.5">
               <i className="fa-regular fa-clock"></i>
-              {formatDate(article.date)}
+              <time
+                dateTime={Number.isNaN(Date.parse(article.date)) ? undefined : new Date(article.date).toISOString()}
+                suppressHydrationWarning
+              >
+                {formatDate(article.date)}
+              </time>
             </span>
 
             {article.views > 0 && (
@@ -456,20 +458,23 @@ const NewsDetailsPage: React.FC<{
             <h3 className="text-lg font-bold mb-4 text-gray-900">Tags:</h3>
 
             <div className="flex flex-wrap gap-2.5">
-              {(article.tags || [])
-                .flatMap((tag: string) =>
-                  typeof tag === "string"
-                    ? tag.split(/\s+/).filter(Boolean)
-                    : [],
-                )
-                .map((tag: string) => (
-                  <button
-                    key={tag}
-                    className="bg-gray-100 hover:bg-gray-200 text-gray-600 px-4 py-1.5 rounded-full text-sm font-medium transition-colors"
-                  >
-                    {tag.startsWith("#") ? tag : `#${tag}`}
-                  </button>
-                ))}
+              {Array.from(
+                new Set<string>(
+                  (article.tags || []).flatMap((tag: unknown) =>
+                    typeof tag === "string"
+                      ? tag.split(/\s+/).map((t) => t.replace(/^#+/, "")).filter(Boolean)
+                      : [],
+                  ),
+                ),
+              ).map((tag) => (
+                <Link
+                  key={tag}
+                  href={`/news?tag=${encodeURIComponent(tag)}`}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-600 px-4 py-1.5 rounded-full text-sm font-medium transition-colors"
+                >
+                  #{tag}
+                </Link>
+              ))}
             </div>
           </div>
 

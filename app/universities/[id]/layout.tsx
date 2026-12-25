@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fetchUniversity } from "./data";
 
 const TITLE = "University Details";
 const DESCRIPTION =
@@ -9,14 +10,18 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  await params;
+  const university = await fetchUniversity((await params).id);
+  const title = university?.name ? `${university.name}: Colleges, Courses and Admission` : TITLE;
+  const description = university?.name
+    ? `Programs, affiliated colleges and admissions for ${university.name}.`
+    : DESCRIPTION;
   return {
-    title: TITLE,
-    description: DESCRIPTION,
+    title,
+    description,
     alternates: { canonical: "./" },
     openGraph: {
-      title: `${TITLE} | Studsphere`,
-      description: DESCRIPTION,
+      title: `${title} | Studsphere`,
+      description,
       type: "website",
     },
   };

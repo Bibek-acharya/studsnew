@@ -1,5 +1,6 @@
 "use client";
 
+import { optimizedImage } from "@/lib/seo/image";
 import React, { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getAdPlacement } from "@/lib/ad-controller";
@@ -37,7 +38,8 @@ const AdCard: React.FC<{ slides: AdSlide[]; carouselIndex: number }> = ({ slides
       className="relative w-full h-50 xs:h-57.5 sm:h-62.5 md:h-65 rounded-md overflow-hidden group  bg-gray-900 cursor-pointer"
     >
       <img
-        src={activeSlide.image}
+        src={optimizedImage(activeSlide.image, 1200)}
+                      loading="lazy"
         alt={activeSlide.title}
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         onError={(e: React.SyntheticEvent<HTMLImageElement>) => {

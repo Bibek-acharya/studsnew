@@ -1,7 +1,13 @@
 import type { MetadataRoute } from "next"
+import { resourcePath } from "@/components/studyResources/resourceSeo"
+import { hasNoEntrances, isAdmissionLevelEmpty } from "@/lib/seo/emptyLists"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://studsphere.com"
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
+
+// Regenerated hourly. Without this the file is frozen at build time, so one
+// failed API call during a deploy drops those URLs until the next deploy.
+export const revalidate = 3600
 
 type RouteDef = {
   path: string
@@ -22,8 +28,6 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/counseling", changeFrequency: "weekly", priority: 0.7 },
   { path: "/course-finder", changeFrequency: "daily", priority: 0.8 },
   { path: "/downloads", changeFrequency: "weekly", priority: 0.6 },
-  { path: "/entrance", changeFrequency: "daily", priority: 0.8 },
-  { path: "/events", changeFrequency: "daily", priority: 0.8 },
   { path: "/find-college", changeFrequency: "daily", priority: 0.9 },
   { path: "/institution-zone", changeFrequency: "monthly", priority: 0.6 },
   { path: "/institution-zone/pricing", changeFrequency: "monthly", priority: 0.5 },
@@ -52,326 +56,111 @@ const STATIC_ROUTES: RouteDef[] = [
 
 const ADMISSION_LEVELS = ["high-school", "diploma", "bachelor", "master", "a-level"]
 
-const FETCH_TIMEOUT_MS = 5000
+// The course list is several MB and takes around 10s.
+const FETCH_TIMEOUT_MS = 30_000
+const MAX_PAGES = 100
 
-async function safeFetchJson(
-  url: string
-): Promise<{ data?: Record<string, unknown[]> } | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    // Race a wall-clock timer against the whole fetch+parse, not just
-    // AbortSignal: during `next build` the patched fetch can ignore the
-    // signal, which previously let a stalled API call hang sitemap.xml
-    // generation past the 60s static-export limit and fail the build.
-    const dataPromise = (async () => {
-      try {
-        const res = await fetch(url, {
-          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        })
-        if (!res.ok) return null
-        return await res.json()
-      } catch {
-        return null
-      }
-    })()
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), FETCH_TIMEOUT_MS)
-    })
-    return await Promise.race([dataPromise, timeoutPromise])
-  } finally {
-    if (timer) clearTimeout(timer)
-  }
-}
-
-// ─── Blogs ───────────────────────────────────────────────────────────────────
-
-interface BlogSection {
-  id: number | string
+type Row = {
+  id?: number | string
   slug?: string
-  published?: boolean
+  title?: string
+  resource_type?: string
   status?: string
+  published?: boolean
   created_at?: string
+  updated_at?: string
   published_at?: string
 }
 
-// Source: same as app/blogs (services/blogApi.ts + BlogPage.tsx):
-//   - /api/v1/education/blogs          (main education blogs)
-//   - /api/v1/public/blogs             (provider blogs, listed as provider-<slug>)
-//   - /api/v1/institutions/public/blogs (institution blogs, listed as inst-<id|-slug>)
-async function fetchBlogPages(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = []
+/** Throws on failure: during revalidation that keeps the last good sitemap. */
+async function fetchData(path: string): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/${path}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`sitemap: ${path} returned ${res.status}`)
+  return (await res.json())?.data ?? {}
+}
 
-  const [eduJson, providerJson, instJson] = await Promise.all([
-    safeFetchJson(`${API_BASE_URL}/api/v1/education/blogs?page=1&limit=500`),
-    safeFetchJson(`${API_BASE_URL}/api/v1/public/blogs?page=1&limit=500`),
-    safeFetchJson(`${API_BASE_URL}/api/v1/institutions/public/blogs?page=1&limit=500`),
-  ])
-  const eduBlogs = eduJson?.data?.blogs ?? []
-  if (Array.isArray(eduBlogs)) {
-    for (const blog of eduBlogs as BlogSection[]) {
-      if (blog && blog.published === false) continue
-      const slug = blog?.slug ?? blog?.id
-      if (slug === undefined || slug === null) continue
-      entries.push({
-        url: `${BASE_URL}/blogs/${slug}`,
-        lastModified: blog.created_at ? new Date(blog.created_at) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
+/** Every row of a list. `limit` must not exceed what the endpoint honours. */
+async function fetchAll(path: string, key: string, limit?: number): Promise<Row[]> {
+  const rows: Row[] = []
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const data = await fetchData(limit ? `${path}?page=${page}&limit=${limit}` : path)
+    const batch = (data[key] ?? []) as Row[]
+    rows.push(...batch)
+    if (!limit || batch.length < limit) break
   }
-
-  const providerBlogs = providerJson?.data?.blogs ?? []
-  if (Array.isArray(providerBlogs)) {
-    for (const blog of providerBlogs as BlogSection[]) {
-      if (blog && blog.status && blog.status !== "published") continue
-      const slug = blog?.slug ?? blog?.id
-      if (slug === undefined || slug === null) continue
-      const modified: string | undefined = blog.published_at || blog.created_at
-      entries.push({
-        url: `${BASE_URL}/blogs/provider-${slug}`,
-        lastModified: modified ? new Date(modified) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  const instBlogs = instJson?.data?.blogs ?? []
-  if (Array.isArray(instBlogs)) {
-    for (const blog of instBlogs as BlogSection[]) {
-      if (blog && blog.status && blog.status !== "published") continue
-      const slug = blog?.slug ?? (blog?.id !== undefined ? `inst-${blog.id}` : null)
-      if (!slug) continue
-      const modified: string | undefined = blog.published_at || blog.created_at
-      entries.push({
-        url: `${BASE_URL}/blogs/${slug}`,
-        lastModified: modified ? new Date(modified) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  return entries
+  return rows
 }
 
-// ─── News ────────────────────────────────────────────────────────────────────
+const isPublic = (row: Row) =>
+  row.published !== false && (!row.status || ["published", "active", "open"].includes(row.status.toLowerCase()))
 
-interface NewsSection {
-  id: number | string
-  slug?: string
-  news_type?: string
-  created_at?: string
+function entries(rows: Row[], path: (row: Row) => string | number | null | undefined): MetadataRoute.Sitemap {
+  return rows.flatMap((row) => {
+    const segment = path(row)
+    if (!segment) return []
+    const when = new Date(row.updated_at || row.published_at || row.created_at || "")
+    return [{
+      url: `${BASE_URL}${segment}`,
+      // Omitted rather than faked when the record carries no usable date.
+      ...(Number.isNaN(when.getTime()) ? {} : { lastModified: when }),
+    }]
+  })
 }
 
-// Source: same as app/news (NewsPage.tsx / NewsDetailsPage.tsx):
-//   - /api/v1/institutions/public/news (listed as inst-<id>)
-//   - /api/v1/education/news           (listed by slug or id)
-async function fetchNewsPages(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = []
-
-  const [instJson, eduJson] = await Promise.all([
-    safeFetchJson(`${API_BASE_URL}/api/v1/institutions/public/news?page=1&limit=500`),
-    safeFetchJson(`${API_BASE_URL}/api/v1/education/news?page=1&limit=500`),
-  ])
-  const instNews = instJson?.data?.news ?? []
-  if (Array.isArray(instNews)) {
-    for (const news of instNews as NewsSection[]) {
-      if (!news || news.id === undefined || news.id === null) continue
-      const slug = news.slug ? `inst-${news.slug}` : `inst-${news.id}`
-      entries.push({
-        url: `${BASE_URL}/news/${slug}`,
-        lastModified: news.created_at ? new Date(news.created_at) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  const eduNews = eduJson?.data?.news ?? []
-  if (Array.isArray(eduNews)) {
-    for (const news of eduNews as NewsSection[]) {
-      if (!news) continue
-      const slug = news.slug ?? news.id
-      if (slug === undefined || slug === null) continue
-      entries.push({
-        url: `${BASE_URL}/news/${slug}`,
-        lastModified: news.created_at ? new Date(news.created_at) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  return entries
-}
-
-// ─── Events ──────────────────────────────────────────────────────────────────
-
-interface EventSection {
-  id: string | number
-  slug?: string
-  published?: boolean
-  created_at?: string
-}
-
-// Source: same as app/events (services/eventApi.ts + EventsPage.tsx):
-//   - /api/v1/education/events         (education events)
-//   - /api/v1/institutions/public/events (listed as inst-<id>)
-async function fetchEventPages(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = []
-
-  const [eduJson, instJson] = await Promise.all([
-    safeFetchJson(`${API_BASE_URL}/api/v1/education/events?page=1&limit=500`),
-    safeFetchJson(`${API_BASE_URL}/api/v1/institutions/public/events?page=1&limit=500`),
-  ])
-  const eduEvents = eduJson?.data?.events ?? []
-  if (Array.isArray(eduEvents)) {
-    for (const event of eduEvents as EventSection[]) {
-      if (!event || event.published === false) continue
-      const slug = event.slug ?? event.id
-      if (slug === undefined || slug === null) continue
-      entries.push({
-        url: `${BASE_URL}/events/${slug}`,
-        lastModified: event.created_at ? new Date(event.created_at) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  const instEvents = instJson?.data?.events ?? []
-  if (Array.isArray(instEvents)) {
-    for (const event of instEvents as EventSection[]) {
-      if (!event || event.id === undefined || event.id === null) continue
-      entries.push({
-        url: `${BASE_URL}/events/inst-${event.id}`,
-        lastModified: event.created_at ? new Date(event.created_at) : new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })
-    }
-  }
-
-  return entries
-}
-
-// ─── Colleges & Scholarships (Go API) ────────────────────────────────────────
-
-async function fetchCollegePages(): Promise<MetadataRoute.Sitemap> {
-  const json = await safeFetchJson(`${API_BASE_URL}/api/v1/colleges?limit=1000`)
-  const colleges = (json?.data?.colleges ?? []) as { id?: number }[]
-  if (!Array.isArray(colleges)) return []
-
-  return colleges.map((college: { id?: number }) => ({
-    url: `${BASE_URL}/find-college/${college.id}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: 0.7,
-  }))
-}
-
-async function fetchScholarshipPages(): Promise<MetadataRoute.Sitemap> {
-  const json = await safeFetchJson(`${API_BASE_URL}/api/v1/education/scholarships?limit=1000`)
-  const scholarships = (json?.data?.scholarships ?? []) as { id?: number }[]
-  if (!Array.isArray(scholarships)) return []
-
-  return scholarships.map((s: { id?: number }) => ({
-    url: `${BASE_URL}/scholarship-finder/${s.id}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: 0.6,
-  }))
-}
-
-// ─── Study resources ─────────────────────────────────────────────────────────
-
-interface StudyResourceEntry {
-  id: number
-  title?: string
-  resource_type?: string
-  created_at?: string
-  updated_at?: string
-}
-
-const RESOURCE_PAGE_SIZE = 100
-const RESOURCE_MAX_PAGES = 20
-
-// Same URL scheme as components/studyResources/resourceSeo.ts, kept inline so
-// the sitemap does not pull the client component graph.
-function resourceSitemapPath(r: StudyResourceEntry): string | null {
-  const types = ["study-notes", "past-questions", "model-questions", "syllabus", "video-lectures"]
-  if (!r.resource_type || !types.includes(r.resource_type)) return null
-  const slug = (r.title ?? "")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "")
-  return `/study-resources/${r.resource_type}/${slug ? `${r.id}-${slug}` : r.id}`
-}
-
-async function fetchStudyResourcePages(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = []
-  for (let page = 1; page <= RESOURCE_MAX_PAGES; page++) {
-    const json = await safeFetchJson(
-      `${API_BASE_URL}/api/v1/study-resources?page=${page}&limit=${RESOURCE_PAGE_SIZE}`
-    )
-    const items = json?.data?.study_resources ?? []
-    if (!Array.isArray(items) || items.length === 0) break
-    for (const item of items as StudyResourceEntry[]) {
-      if (!item || typeof item.id !== "number") continue
-      const path = resourceSitemapPath(item)
-      if (!path) continue
-      const when = item.updated_at ?? item.created_at
-      entries.push({
-        url: `${BASE_URL}${path}`,
-        lastModified: when ? new Date(when) : new Date(),
-        changeFrequency: "monthly" as const,
-        priority: 0.6,
-      })
-    }
-    if (items.length < RESOURCE_PAGE_SIZE) break
-  }
-  return entries
-}
+const under = (base: string, segment: string | number | undefined) =>
+  segment ? `${base}/${segment}` : null
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
+  const lists = [
+    fetchAll("institutions/public", "institutions", 50).then((r) =>
+      entries(r, (x) => under("/find-college", x.id && `inst_${x.id}`))),
+    fetchAll("education/courses", "courses").then((r) =>
+      entries(r, (x) => under("/course-finder", x.id))),
+    fetchAll("universities", "universities").then((r) =>
+      entries(r, (x) => under("/universities", x.id))),
+    fetchAll("education/scholarships", "scholarships").then((r) =>
+      entries(r, (x) => under("/scholarship-finder", x.slug || x.id))),
+    fetchAll("education/news", "news", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/news", x.slug || x.id))),
+    // Institution slugs already carry the `inst-` prefix.
+    fetchAll("institutions/public/news", "news", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/news", x.slug || (x.id && `inst-${x.id}`)))),
+    fetchAll("education/blogs", "blogs", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/blogs", x.slug || x.id))),
+    fetchAll("public/blogs", "blogs", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/blogs", (x.slug || x.id) && `provider-${x.slug || x.id}`))),
+    fetchAll("institutions/public/blogs", "blogs", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/blogs", x.slug || (x.id && `inst-${x.id}`)))),
+    fetchAll("education/events", "events", 50).then((r) =>
+      entries(r.filter(isPublic), (x) => under("/events", x.slug || x.id))),
+    fetchAll("institutions/public/events", "events", 50).then((r) =>
+      entries(r, (x) => under("/events", x.id && `inst-${x.id}`))),
+    fetchAll("study-resources", "study_resources", 100).then((r) =>
+      entries(r as Row[], (x) => resourcePath(x as Parameters<typeof resourcePath>[0]))),
+  ]
 
-  const staticPages = STATIC_ROUTES.map((route) => ({
-    url: `${BASE_URL}${route.path}`,
-    lastModified: now,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }))
-
-  const admissionLevelPages = ADMISSION_LEVELS.map((level) => ({
-    url: `${BASE_URL}/admissions/${level}`,
-    lastModified: now,
-    changeFrequency: "daily" as const,
-    priority: 0.7,
-  }))
-
-  const [blogPages, newsPages, eventPages, collegePages, scholarshipPages, resourcePages] = await Promise.all([
-    fetchBlogPages().catch(() => [] as MetadataRoute.Sitemap),
-    fetchNewsPages().catch(() => [] as MetadataRoute.Sitemap),
-    fetchEventPages().catch(() => [] as MetadataRoute.Sitemap),
-    fetchCollegePages().catch(() => [] as MetadataRoute.Sitemap),
-    fetchScholarshipPages().catch(() => [] as MetadataRoute.Sitemap),
-    fetchStudyResourcePages().catch(() => [] as MetadataRoute.Sitemap),
-  ])
+  // A failed list must not replace a good sitemap with a partial one, except
+  // during the build, where there is no earlier copy and throwing fails the deploy.
+  const building = process.env.NEXT_PHASE === "phase-production-build"
+  const results = await Promise.all(
+    lists.map((list) => (building ? list.catch(() => [] as MetadataRoute.Sitemap) : list)),
+  )
 
   return [
-    ...staticPages,
-    ...admissionLevelPages,
-    ...blogPages,
-    ...newsPages,
-    ...eventPages,
-    ...collegePages,
-    ...scholarshipPages,
-    ...resourcePages,
+    ...STATIC_ROUTES.map((route) => ({
+      url: `${BASE_URL}${route.path}`,
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+    })),
+    ...(await hasNoEntrances() ? [] : [{ url: `${BASE_URL}/entrance` }]),
+    ...(await Promise.all(ADMISSION_LEVELS.map(isAdmissionLevelEmpty))).flatMap((empty, i) =>
+      empty ? [] : [{ url: `${BASE_URL}/admissions/${ADMISSION_LEVELS[i]}` }],
+    ),
+    ...(results.flat().some((e) => e.url.startsWith(`${BASE_URL}/events/`))
+      ? [{ url: `${BASE_URL}/events` }]
+      : []),
+    ...results.flat(),
   ]
 }

@@ -20,7 +20,6 @@ type CollegeAdItem = {
 
 // Visual defaults for fields the backend does not provide per college.
 const DEFAULT_PROGRAMS = "+2, Bachelor, Master";
-const DEFAULT_WEBSITE = "studsphere.com";
 const DEFAULT_URL = "/find-college";
 
 const mapAdToItem = (ad: TrendingCollegeAd): CollegeAdItem => ({
@@ -29,7 +28,7 @@ const mapAdToItem = (ad: TrendingCollegeAd): CollegeAdItem => ({
   rating: ad.college?.rating && ad.college.rating > 0 ? Number(ad.college.rating).toFixed(1) : "",
   reviews: String(ad.college?.review_count ?? 0),
   programs: DEFAULT_PROGRAMS,
-  website: ad.college?.website || DEFAULT_WEBSITE,
+  website: ad.college?.website || "",
   url: ad.college?.college_id
     ? `/find-college/${ad.college.college_id}`
     : DEFAULT_URL,
@@ -83,14 +82,16 @@ const ColumnCard: React.FC<{ item: CollegeAdItem }> = ({ item }) => {
 
           <div className="mb-0.5 truncate text-[11.5px] text-gray-600">{item.programs}</div>
 
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-auto flex items-center gap-1 text-[11.5px] text-gray-500 transition-colors hover:text-blue-600 hover:underline"
-          >
-            {item.website}
-          </a>
+          {item.website && (
+            <a
+              href={/^https?:\/\//.test(item.website) ? item.website : `https://${item.website}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-auto flex items-center gap-1 text-[11.5px] text-gray-500 transition-colors hover:text-blue-600 hover:underline"
+            >
+              {item.website.replace(/^https?:\/\//, "")}
+            </a>
+          )}
         </div>
       </div>
     </div>

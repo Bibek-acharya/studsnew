@@ -1,5 +1,6 @@
 "use client";
 
+import { optimizedImage } from "@/lib/seo/image";
 import Link from "next/link";
 import type { SyntheticEvent } from "react";
 import { useRef } from "react";
@@ -136,8 +137,9 @@ const NewsStoriesSection: React.FC<NewsStoriesSectionProps> = ({
                 </div>
                 <div className="overflow-hidden rounded-md mb-3 sm:mb-4">
                   <img
-                    src={card.imgSrc}
-                    alt={card.title}
+                    src={optimizedImage(card.imgSrc, 640)}
+                      loading="lazy"
+                    alt=""
                     className="w-full h-28 xs:h-32 sm:h-36 object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e: SyntheticEvent<HTMLImageElement>) => {
                       e.currentTarget.src =

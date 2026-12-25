@@ -102,7 +102,7 @@ export async function generateMetadata({
   return {
     title: meta.title,
     description: meta.description || meta.title,
-    alternates: { canonical: `./${slug}` },
+    alternates: { canonical: `/events/${slug}` },
     openGraph: {
       title: meta.title,
       description: meta.description || meta.title,

@@ -1,5 +1,6 @@
 "use client";
 
+import { isOptimizable } from "@/lib/seo/image";
 import React, { useState, type MouseEvent, type SyntheticEvent } from "react";
 import Image from "next/image";
 import {
@@ -76,7 +77,7 @@ const ExamAnnouncementsSection: React.FC<ExamAnnouncementsSectionProps> = ({
                       alt={exam.institution_name || "Institution"}
                       width={48}
                       height={48}
-                      unoptimized
+                      unoptimized={!isOptimizable(exam.institution_logo)}
                       className="max-w-full max-h-full object-contain rounded-md"
                       onError={(e: SyntheticEvent<HTMLImageElement>) => {
                         e.currentTarget.src =

@@ -26,7 +26,7 @@ export default function SearchCourseCard({ item, isSaved, isBookmarkPending, onT
         field: item.field,
         estFee: item.estFee,
       }}
-      onDetails={() => router.push(detailsHref)}
+      detailsHref={detailsHref}
       onViewColleges={() => router.push(detailsHref)}
       onToggleSaved={() => onToggleSaved(item.id)}
       isSaved={isSaved}

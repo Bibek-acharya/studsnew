@@ -22,6 +22,10 @@ import { Loader2 } from "lucide-react";
 
 interface UniversityListingProps {
   type: "nepali" | "foreign";
+  /** Server-fetched, unfiltered list so the cards are in the HTML. */
+  initialUniversities?: University[];
+  /** Page from `?page=N`. */
+  initialPage?: number;
 }
 
 const mapUniversity = (uni: University): UniversityData => ({
@@ -43,13 +47,19 @@ const mapUniversity = (uni: University): UniversityData => ({
   status: uni.status,
 });
 
-const UniversityListing: React.FC<UniversityListingProps> = ({ type }) => {
+const UniversityListing: React.FC<UniversityListingProps> = ({
+  type,
+  initialUniversities,
+  initialPage = 1,
+}) => {
   const { isAuthenticated } = useAuth();
-  const [allUniversities, setAllUniversities] = useState<UniversityData[]>([]);
+  const [allUniversities, setAllUniversities] = useState<UniversityData[]>(() =>
+    (initialUniversities ?? []).map(mapUniversity),
+  );
   const [filterCounts, setFilterCounts] = useState<
     UniversityFilterCountsResponse["data"] | undefined
   >(undefined);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialUniversities);
   const [error, setError] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const [bookmarkMap, setBookmarkMap] = useState<Record<number, number>>({});
@@ -60,7 +70,7 @@ const UniversityListing: React.FC<UniversityListingProps> = ({ type }) => {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [sortBy, setSortBy] = useState("popularity");
 
   const [filters, setFilters] = useState<FiltersState>({
@@ -72,7 +82,6 @@ const UniversityListing: React.FC<UniversityListingProps> = ({ type }) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true);
         const isNepaliParam = type === "nepali" ? "true" : "false";
         const [uniRes, countsRes] = await Promise.all([
           apiService.getUniversities({ isNepali: isNepaliParam, academic: filters.academic }),
@@ -270,15 +279,17 @@ const UniversityListing: React.FC<UniversityListingProps> = ({ type }) => {
           <main className="min-w-0 flex-1">
             <div className="mb-6 mt-2 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="text-[14px] text-gray-800">
-                <h1 className="text-base text-gray-900">
+                <h1 className="text-xl font-bold text-gray-900">
+                  {type === "nepali" ? "Universities in Nepal" : "Foreign Universities for Nepali Students"}
+                </h1>
+                <p className="text-sm text-gray-600">
                   Showing{" "}
                   {filtered.length === 0
                     ? 0
                     : (currentPage - 1) * ITEMS_PER_PAGE + 1}
                   -{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{" "}
-                  {filtered.length}{" "}
-                  <span className="font-bold">Universities</span>
-                </h1>
+                  {filtered.length} universities
+                </p>
               </div>
 
               <div className="flex w-full flex-row items-center gap-3 sm:w-auto">
@@ -359,6 +370,7 @@ const UniversityListing: React.FC<UniversityListingProps> = ({ type }) => {
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={setCurrentPage}
+              linkPages
             />
           </main>
         </div>

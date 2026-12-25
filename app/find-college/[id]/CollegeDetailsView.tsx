@@ -131,7 +131,6 @@ const CollegeDetailsPage = ({
     setName("twitter:title", title);
     setName("twitter:description", desc);
     setName("twitter:image", image);
-    document.title = title;
   }, [
     data.name,
     data.instBanner,
@@ -224,7 +223,8 @@ const CollegeDetailsPage = ({
 
       <div className="grid grid-cols-1 gap-10 px-6 py-8 md:gap-14 md:px-12 md:py-12 lg:grid-cols-3 lg:px-24 xl:px-32">
         <div className="lg:col-span-2">
-          {activeTab === "about" && (
+          {/* Kept mounted, not conditional, so their content is in the server HTML. */}
+          <div hidden={activeTab !== "about"}>
             <TabAbout
               description={data.description}
               instVideos={data.instVideos}
@@ -235,37 +235,39 @@ const CollegeDetailsPage = ({
               latestNews={data.mappedNews || []}
               collegeName={data.name}
             />
-          )}
-          {activeTab === "courses" && <TabCourses courses={coursesData} />}
-          {activeTab === "admissions" && (
+          </div>
+          <div hidden={activeTab !== "courses"}>
+            <TabCourses courses={coursesData} />
+          </div>
+          <div hidden={activeTab !== "admissions"}>
             <TabAdmissions
               admissions={admissionsData}
               collegeId={data.collegeId}
               filter={admissionFilter}
               onFilterChange={setAdmissionFilter}
             />
-          )}
-          {activeTab === "offered" && (
+          </div>
+          <div hidden={activeTab !== "offered"}>
             <TabOffered
               programs={offeredPrograms}
               filter={programFilter}
               onFilterChange={setProgramFilter}
             />
-          )}
+          </div>
           {activeTab === "facilities" && (
             <TabFacilities facilities={facilitiesData} />
           )}
           {activeTab === "events" && (
             <TabEvents events={eventsData} />
           )}
-          {activeTab === "scholarship" && (
+          <div hidden={activeTab !== "scholarship"}>
             <TabScholarship
               scholarships={scholarshipsData}
               filter={scholarshipFilter}
               onFilterChange={setScholarshipFilter}
               hasApiData={!!data.mappedScholarships}
             />
-          )}
+          </div>
           {activeTab === "alumni" && <TabAlumni alumni={alumniData} />}
           {activeTab === "gallery" && (
             <TabGallery images={data.galleryGroups} />
@@ -285,9 +287,9 @@ const CollegeDetailsPage = ({
           {activeTab === "download" && (
             <TabDownloads downloads={downloadsData} />
           )}
-          {activeTab === "faq" && (
+          <div hidden={activeTab !== "faq"}>
             <TabFaq faqs={data.mappedFaqs || []} />
-          )}
+          </div>
         </div>
 
         <InquiryForm

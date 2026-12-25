@@ -561,13 +561,18 @@ function NotesResourceCard({
       </div>
 
       <h3 className="m-0">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="line-clamp-2 min-h-[43px] w-full cursor-pointer border-0 bg-transparent p-0 text-left text-base font-semibold leading-[1.35] text-[#0B1035]"
+        {/* A real link for crawlers and new tabs; a plain click still previews. */}
+        <a
+          href={resourcePath(resource) ?? undefined}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            onOpen?.();
+          }}
+          className="line-clamp-2 min-h-[43px] w-full cursor-pointer text-left text-base font-semibold leading-[1.35] text-[#0B1035]"
         >
           {resource.title}
-        </button>
+        </a>
       </h3>
 
       {isVideo && (

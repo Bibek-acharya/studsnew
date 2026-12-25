@@ -13,6 +13,7 @@ interface NavigationData {
 }
 
 interface CourseFinderViewProps {
+  initialPage?: number;
   initialCourses?: GlobalCourse[];
   initialFilterCounts?: CourseFilterCountsResponse;
 }
@@ -20,6 +21,7 @@ interface CourseFinderViewProps {
 export default function CourseFinderView({
   initialCourses,
   initialFilterCounts,
+  initialPage,
 }: CourseFinderViewProps) {
   const router = useRouter();
   const [view, setView] = useState<"finder" | "details">("finder");
@@ -40,6 +42,7 @@ export default function CourseFinderView({
       {view === "finder" ? (
         <CourseFinderPage
           onNavigate={handleNavigate}
+          initialPage={initialPage}
           initialData={
             initialCourses
               ? {

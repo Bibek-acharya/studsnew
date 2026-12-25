@@ -115,7 +115,7 @@ describe("college card rating", () => {
 describe("course card fee", () => {
   it("says the fee is not listed when the course has none", async () => {
     const container = await render(
-      <CourseCard course={{ id: 1, title: "BSc CSIT" }} onDetails={() => {}} onViewColleges={() => {}} />,
+      <CourseCard course={{ id: 1, title: "BSc CSIT" }} onViewColleges={() => {}} />,
     );
 
     expect(container.textContent).toContain("Fee not listed");
@@ -125,7 +125,6 @@ describe("course card fee", () => {
     const container = await render(
       <CourseCard
         course={{ id: 1, title: "BSc CSIT", estFee: "NPR 300,000 - NPR 1,200,000" }}
-        onDetails={() => {}}
         onViewColleges={() => {}}
       />,
     );

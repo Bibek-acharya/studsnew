@@ -26,70 +26,70 @@ interface AdmissionFilterSidebarProps {
 
 const ACADEMIC_LEVELS: Record<
   string,
-  Array<{ id: string; label: string; count: number }>
+  Array<{ id: string; label: string }>
 > = {
   "high-school": [
-    { id: "p2_sci", label: "Science", count: 1200 },
-    { id: "p2_mgmt", label: "Management", count: 1500 },
-    { id: "p2_hum", label: "Humanities", count: 300 },
-    { id: "p2_edu", label: "Education", count: 150 },
-    { id: "p2_law", label: "Law", count: 50 },
+    { id: "p2_sci", label: "Science" },
+    { id: "p2_mgmt", label: "Management" },
+    { id: "p2_hum", label: "Humanities" },
+    { id: "p2_edu", label: "Education" },
+    { id: "p2_law", label: "Law" },
   ],
   "a-level": [
-    { id: "al_sci", label: "A Level - Science", count: 45 },
-    { id: "al_nonsci", label: "A Level - Non-Science/Mgmt", count: 40 },
+    { id: "al_sci", label: "A Level - Science" },
+    { id: "al_nonsci", label: "A Level - Non-Science/Mgmt" },
   ],
   diploma: [
-    { id: "d_eng", label: "Engineering (CTEVT)", count: 150 },
-    { id: "d_med", label: "Medical & Nursing (CTEVT)", count: 120 },
-    { id: "d_hm", label: "Hotel Management & Tourism", count: 90 },
-    { id: "d_agr", label: "Agriculture & Forestry (CTEVT)", count: 50 },
+    { id: "d_eng", label: "Engineering (CTEVT)" },
+    { id: "d_med", label: "Medical & Nursing (CTEVT)" },
+    { id: "d_hm", label: "Hotel Management & Tourism" },
+    { id: "d_agr", label: "Agriculture & Forestry (CTEVT)" },
   ],
 };
 
 const PROGRAMS: Record<
   string,
-  Array<{ id: string; label: string; count: number }>
+  Array<{ id: string; label: string }>
 > = {
   p2_sci: [
-    { id: "p2s_it", label: "Computer Science", count: 200 },
-    { id: "p2s_bio", label: "Biological Sciences", count: 180 },
-    { id: "p2s_phy", label: "Physics", count: 150 },
+    { id: "p2s_it", label: "Computer Science" },
+    { id: "p2s_bio", label: "Biological Sciences" },
+    { id: "p2s_phy", label: "Physics" },
   ],
   p2_mgmt: [
-    { id: "p2m_acc", label: "Accounting", count: 400 },
-    { id: "p2m_mkt", label: "Marketing", count: 300 },
-    { id: "p2m_fin", label: "Finance", count: 250 },
+    { id: "p2m_acc", label: "Accounting" },
+    { id: "p2m_mkt", label: "Marketing" },
+    { id: "p2m_fin", label: "Finance" },
   ],
   p2_hum: [
-    { id: "p2h_eng", label: "English", count: 120 },
-    { id: "p2h_soc", label: "Sociology", count: 80 },
+    { id: "p2h_eng", label: "English" },
+    { id: "p2h_soc", label: "Sociology" },
   ],
   al_sci: [
-    { id: "als_math", label: "Mathematics", count: 30 },
-    { id: "als_phys", label: "Physics", count: 25 },
-    { id: "als_chem", label: "Chemistry", count: 20 },
+    { id: "als_math", label: "Mathematics" },
+    { id: "als_phys", label: "Physics" },
+    { id: "als_chem", label: "Chemistry" },
   ],
   al_nonsci: [
-    { id: "alns_biz", label: "Business Studies", count: 25 },
-    { id: "alns_econ", label: "Economics", count: 20 },
+    { id: "alns_biz", label: "Business Studies" },
+    { id: "alns_econ", label: "Economics" },
   ],
   d_eng: [
-    { id: "de_civil", label: "Diploma in Civil Eng.", count: 60 },
-    { id: "de_comp", label: "Diploma in Computer Eng.", count: 45 },
-    { id: "de_elec", label: "Diploma in Electrical Eng.", count: 35 },
+    { id: "de_civil", label: "Diploma in Civil Eng." },
+    { id: "de_comp", label: "Diploma in Computer Eng." },
+    { id: "de_elec", label: "Diploma in Electrical Eng." },
   ],
   d_med: [
-    { id: "dm_nurs", label: "PCL Nursing", count: 55 },
-    { id: "dm_ha", label: "HA (General Medicine)", count: 40 },
+    { id: "dm_nurs", label: "PCL Nursing" },
+    { id: "dm_ha", label: "HA (General Medicine)" },
   ],
   d_hm: [
-    { id: "dhm_htl", label: "Hotel Management", count: 50 },
-    { id: "dhm_tour", label: "Tourism Management", count: 40 },
+    { id: "dhm_htl", label: "Hotel Management" },
+    { id: "dhm_tour", label: "Tourism Management" },
   ],
   d_agr: [
-    { id: "da_agr", label: "Agriculture", count: 30 },
-    { id: "da_for", label: "Forestry", count: 20 },
+    { id: "da_agr", label: "Agriculture" },
+    { id: "da_for", label: "Forestry" },
   ],
 };
 
@@ -437,15 +437,11 @@ export default function AdmissionFilterSidebar({
     loadFilterCounts();
   }, [level]);
 
-  const getFilterCount = (key: string, defaultValue = 0) => {
-    if (!filterCounts) return defaultValue;
-    return (
-      filterCounts.facet_counts_by_id?.[key] ??
-      filterCounts.type_counts_by_id?.[key] ??
-      filterCounts.type_counts?.[key] ??
-      defaultValue
-    );
-  };
+  // Only real counts are shown; undefined hides the number.
+  const getFilterCount = (key: string): number | undefined =>
+    filterCounts?.facet_counts_by_id?.[key] ??
+    filterCounts?.type_counts_by_id?.[key] ??
+    filterCounts?.type_counts?.[key];
 
   const availablePrograms = useMemo(() => {
     const progs = filters.academic.flatMap((a) => PROGRAMS[a] || []);
@@ -658,7 +654,7 @@ export default function AdmissionFilterSidebar({
                 key={item.id}
                 id={`stream-${item.id}`}
                 label={item.label}
-                count={getFilterCount(item.id, item.count)}
+                count={getFilterCount(item.id)}
                 checked={filters.academic.includes(item.id)}
                 onChange={() => {
                   toggle("academic", item.id);
@@ -689,7 +685,7 @@ export default function AdmissionFilterSidebar({
                   key={item.id}
                   id={`prog-${item.id}`}
                   label={item.label}
-                  count={getFilterCount(item.id, item.count)}
+                  count={getFilterCount(item.id)}
                   checked={filters.program.includes(item.id)}
                   onChange={() => toggle("program", item.id)}
                 />

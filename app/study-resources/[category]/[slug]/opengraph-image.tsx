@@ -35,7 +35,7 @@ export default async function Image({
         }}
       >
         <div style={{ fontSize: 30, fontWeight: 700, opacity: 0.85 }}>
-          Studsphere · {label}
+          {`Studsphere · ${label}`}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.1 }}>

@@ -1135,13 +1135,14 @@ const ToastContainer: React.FC<{
 
 /* ── main page ────────────────────────────────────────────────────────── */
 
-const CampusForumPage: React.FC = () => {
+const CampusForumPage: React.FC<{ initialPosts?: ForumPost[] }> = ({ initialPosts }) => {
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
-  const [posts, setPosts] = useState<ForumPost[]>([]);
+  const [posts, setPosts] = useState<ForumPost[]>(initialPosts ?? []);
+  const seeded = useRef(!!initialPosts);
   const [communities, setCommunities] = useState<ForumCommunity[]>([]);
   const [trending, setTrending] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialPosts);
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [joinLoading, setJoinLoading] = useState<Record<number, boolean>>({});
@@ -1186,7 +1187,9 @@ const CampusForumPage: React.FC = () => {
 
   const fetchPosts = useCallback(async (pageNum: number = 1, append: boolean = false) => {
     if (append) setLoadingMore(true);
-    else setIsLoading(true);
+    // The first load refreshes server-rendered posts without blanking them.
+    else if (!seeded.current) setIsLoading(true);
+    seeded.current = false;
     try {
       const category = (!selectedCommunityId && token) ? "Feed" : undefined;
       const data = await apiService.getForumPosts(10, token || undefined, selectedCommunityId || undefined, pageNum, category, tagFilter || undefined);
@@ -1512,6 +1515,7 @@ const CampusForumPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-800 antialiased py-6">
+      <h1 className="sr-only">Campus Forum: student questions and discussions</h1>
       <main className="max-w-350 mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 px-4 sm:px-6">
           {/* ── LEFT SIDEBAR (desktop only) ── */}

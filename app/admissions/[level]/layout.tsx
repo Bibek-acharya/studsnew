@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isAdmissionLevelEmpty } from "@/lib/seo/emptyLists";
 
 export async function generateMetadata({
   params,
@@ -15,6 +16,7 @@ export async function generateMetadata({
       ? `${levelLabel} Admissions`
       : "Admissions";
   return {
+    ...((await isAdmissionLevelEmpty(level)) ? { robots: { index: false, follow: true } } : {}),
     title,
     description: `Explore ${levelLabel || "college"} admissions in Nepal — open deadlines, eligibility, and application details for your next program.`,
     alternates: { canonical: "./" },

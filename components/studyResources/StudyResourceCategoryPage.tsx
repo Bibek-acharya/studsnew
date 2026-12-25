@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import JsonLd from "@/components/seo/JsonLd";
 import {
   normalizeStudyResourceList,
@@ -80,6 +81,8 @@ export async function renderCategorySurface(
     default: {
       const lockedType = resolveLockedApiType(category);
       if (!lockedType) notFound();
+      // The list reads useSearchParams; a static render would send none of it.
+      await connection();
       const first = await getFirstPage(lockedType);
       const items: StudyResource[] = first?.items ?? [];
       return (

@@ -1,5 +1,4 @@
 import React, { useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import { GlobalCourse } from "@/types/course";
 import { CourseFinderFilters } from "./types";
@@ -32,7 +31,6 @@ const CourseGrid: React.FC<CourseGridProps> = ({
   onPageChange,
   isLoading,
 }) => {
-  const router = useRouter();
   const { savedCourseIds, pendingBookmarks, toggleSaved } = useCourseBookmarks();
 
   const allCourses = useMemo(() => {
@@ -84,7 +82,6 @@ const CourseGrid: React.FC<CourseGridProps> = ({
                   estFee: course.estFee,
                   bannerUrl: course.bannerUrl,
                 }}
-                onDetails={() => router.push(`/course-finder/${course.id}`)}
                 onViewColleges={() =>
                   onNavigate("universitiesPage", {
                     courseId: course.id,
@@ -127,6 +124,7 @@ const CourseGrid: React.FC<CourseGridProps> = ({
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={onPageChange}
+          linkPages
         />
       </div>
     </>

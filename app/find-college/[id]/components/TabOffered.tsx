@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import FilterPills from "./FilterPills";
 import type { LevelFilter } from "../../types";
 import EmptyTabState from "./EmptyTabState";
@@ -13,7 +13,6 @@ interface TabOfferedProps {
 }
 
 const TabOffered: React.FC<TabOfferedProps> = ({ programs, filter, onFilterChange }) => {
-  const router = useRouter();
   const [page, setPage] = useState(1);
   const PER_PAGE = 10;
 
@@ -79,12 +78,14 @@ const TabOffered: React.FC<TabOfferedProps> = ({ programs, filter, onFilterChang
                   </span>
                 </div>
                 <div className="col-span-2">
-                  <button
-                    onClick={() => program.courseId ? router.push(`/course-finder/${program.courseId}`) : undefined}
-                    className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
-                  >
-                    View Details
-                  </button>
+                  {program.courseId && (
+                    <Link
+                      href={`/course-finder/${program.courseId}`}
+                      className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+                    >
+                      View Details
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

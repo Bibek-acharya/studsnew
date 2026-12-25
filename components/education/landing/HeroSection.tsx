@@ -1,5 +1,7 @@
 "use client";
 
+import { optimizedImage } from "@/lib/seo/image";
+import { preload } from "react-dom";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link as LinkIcon } from "lucide-react";
 import FeedbackWidget from "@/components/FeedbackWidget";
@@ -52,6 +54,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ slides = [] }) => {
         .map(normalizeSlide),
     [fetchedSlides, slides],
   );
+
+  // The first banner is the largest element and a CSS background, which the
+  // browser would otherwise discover late.
+  if (displaySlides[0]?.image) {
+    preload(optimizedImage(displaySlides[0].image, 1920), { as: "image", fetchPriority: "high" });
+  }
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -138,7 +146,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ slides = [] }) => {
                   className="h-full w-full shrink-0 bg-cover bg-center"
                   style={{
                     backgroundImage: slide.image
-                      ? `url('${slide.image}')`
+                      ? `url('${optimizedImage(slide.image, 1920)}')`
                       : undefined,
                   }}
                 ></div>

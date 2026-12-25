@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import DOMPurify from "isomorphic-dompurify";
 import {
+  addLinkSchemes,
   findNoBreakTextTokens,
   normalizeRichTextText,
 } from "./richTextUtils";
@@ -131,7 +132,7 @@ const RichText: React.FC<RichTextProps> = ({
   allowIframe = false,
 }) => {
   const sanitized = useMemo(
-    () => DOMPurify.sanitize(html || "", getConfig(allowIframe)),
+    () => addLinkSchemes(DOMPurify.sanitize(html || "", getConfig(allowIframe))),
     [html, allowIframe],
   );
   const [renderedHtml, setRenderedHtml] = useState(sanitized);

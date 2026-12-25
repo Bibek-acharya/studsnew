@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { fetchCourseDetailsById } from "@/services/course-api";
+import JsonLd from "@/components/seo/JsonLd";
+import { absoluteUrl, breadcrumbList } from "@/components/seo/helpers";
+import { metaDescription } from "@/lib/seo/text";
+import RelatedColleges, { fetchColleges } from "@/components/seo/RelatedColleges";
 import CourseDetailView from "./CourseDetailView";
 
 export const revalidate = 300;
@@ -13,30 +17,6 @@ function stripHtml(html: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-
-// Title <= 60 chars including the "| Studsphere" suffix.
-function buildTitle(rawTitle: string): string {
-  const suffix = " | Studsphere";
-  const name = rawTitle || "Course Details";
-  if (name.length + suffix.length <= 60) return `${name}${suffix}`;
-  return `${name.slice(0, 60 - suffix.length).trim()}${suffix}`;
-}
-
-// Description clamped to ~150-160 chars.
-function buildDescription(base: string, extra: string): string {
-  let description = base;
-  if (description.length < 150 && extra) {
-    description = `${description} ${extra}`.trim();
-  }
-  if (description.length > 160) {
-    const cut = description.slice(0, 157);
-    description = `${cut.slice(0, Math.max(0, cut.lastIndexOf(" ")))}...`;
-  }
-  return description;
-}
-
-const FALLBACK_DESCRIPTION =
-  "Explore course details including curriculum, eligibility, admission process, fees, scholarships, and FAQs. Find the right program for your career goals.";
 
 async function loadCourseDetails(id: string) {
   try {
@@ -59,20 +39,15 @@ export async function generateMetadata({
   const details = await loadCourseDetails(id);
   const course = details?.course;
 
-  const rawTitle = stripHtml(course?.title || "");
-  const title = buildTitle(rawTitle);
-
-  const rawDescription = stripHtml(course?.description || "");
-  const base = rawDescription
-    ? `Explore ${rawTitle || "this course"} in Nepal — ${rawDescription.slice(0, 100)}`
-    : "";
-  const description =
-    base && base.length > 40
-      ? buildDescription(base, "curriculum, eligibility, fees, scholarships and FAQs at Studsphere.")
-      : FALLBACK_DESCRIPTION;
+  const name = stripHtml(course?.title || "");
+  const title = `${name ? `${name} in Nepal: Colleges, Fees and Syllabus` : "Course Details"} | Studsphere`;
+  const description = metaDescription(
+    course?.description || "",
+    `${name || "Course"} in Nepal: colleges offering it, fees, eligibility and syllabus on Studsphere.`,
+  );
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: "./" },
     openGraph: {
@@ -96,9 +71,36 @@ export default async function CourseDetailPage({
     notFound();
   }
 
+  const course = details?.course;
+  const name = stripHtml(course?.title || "");
+  const url = absoluteUrl(`/course-finder/${id}`) ?? "";
+  const offering = /^\d+$/.test(id) ? await fetchColleges(`limit=18&course=${id}`) : [];
+
   return (
     <div className="min-h-screen font-sans">
+      {name && (
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "Course",
+              name,
+              url,
+              description: metaDescription(course?.description || "", `${name} course in Nepal.`),
+              ...(course?.affiliationName
+                ? { provider: { "@type": "CollegeOrUniversity", name: course.affiliationName } }
+                : {}),
+            },
+            breadcrumbList([
+              { name: "Home", url: absoluteUrl("/") },
+              { name: "Courses", url: absoluteUrl("/course-finder") },
+              { name, url },
+            ]),
+          ]}
+        />
+      )}
       <CourseDetailView details={details ?? undefined} />
+      <RelatedColleges title={`Colleges offering ${name}`} colleges={offering} />
     </div>
   );
 }

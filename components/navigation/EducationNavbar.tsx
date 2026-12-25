@@ -971,9 +971,9 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
         >
           <div className="flex h-full flex-col">
             <div className="flex items-center justify-between border-b border-gray-200 p-4">
-              <h2 className="text-lg font-bold text-gray-900">
+              <p className="text-lg font-bold text-gray-900">
                 {user ? "Menu" : "Explore"}
-              </h2>
+              </p>
               <button
                 type="button"
                 onClick={() => setIsMobileOpen(false)}

@@ -9,6 +9,7 @@ import type { College } from "@/services/api";
 import type { CollegePagination } from "@/services/api.types";
 
 interface FindCollegeViewProps {
+  initialPage?: number;
   initialData?: {
     data: {
       colleges: College[];
@@ -17,7 +18,7 @@ interface FindCollegeViewProps {
   };
 }
 
-const FindCollegeView: React.FC<FindCollegeViewProps> = ({ initialData }) => {
+const FindCollegeView: React.FC<FindCollegeViewProps> = ({ initialData, initialPage }) => {
   const router = useRouter();
   const [filters, setFilters] = useState<CollegeFilters>(DEFAULT_COLLEGE_FILTERS);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -52,6 +53,7 @@ const FindCollegeView: React.FC<FindCollegeViewProps> = ({ initialData }) => {
         <main className="min-w-0 flex-1">
           <CollegeGrid
             initialData={initialData}
+            initialPage={initialPage}
             filters={filters}
             onNavigate={handleNavigate}
             setFilters={setFilters}

@@ -4,25 +4,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { FolderOpen } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
-import { getPublicNews } from "@/services/scholarshipProviderApi";
-import { apiService } from "@/services/api";
-import { fetchAllPages } from "@/services/fetchAllPages";
-
-interface NewsArticle {
-  id: string;
-  slug?: string;
-  title: string;
-  excerpt: string;
-  content: string;
-  category: string;
-  image: string;
-  author: string;
-  date: string;
-  readTime: string;
-  source: string;
-  tags: string[];
-  featured?: boolean;
-}
+import { loadNews, type NewsArticle } from "./loadNews";
 
 const stripHtml = (html: string) => {
   if (!html) return "";
@@ -110,99 +92,22 @@ const mapNewsToUiCategory = (article: NewsArticle): NewsCategoryFilter => {
   return "Others";
 };
 
-const NewsPage: React.FC = () => {
+const NewsPage: React.FC<{ initialNews?: NewsArticle[]; tag?: string }> = ({ initialNews = [], tag }) => {
   const [activeCategory, setActiveCategory] =
     useState<NewsCategoryFilter>("All News");
   const [sortBy, setSortBy] = useState<"Newest First" | "Oldest First">(
     "Newest First",
   );
   const [currentPage, setCurrentPage] = useState(1);
-  const [allNews, setAllNews] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allNews, setAllNews] = useState<NewsArticle[]>(initialNews);
+  const [loading, setLoading] = useState(initialNews.length === 0);
 
   useEffect(() => {
-    async function fetchNews() {
-      let news: NewsArticle[] = [];
-      try {
-        const providerNews = await fetchAllPages<any>(
-          async (page, limit) =>
-            (await getPublicNews(page, limit))?.news || [],
-        );
-        if (providerNews.length > 0) {
-          news = providerNews.map((n: any): NewsArticle => ({
-            id: `provider-${n.id}`,
-            title: n.title,
-            excerpt: n.short_desc || "",
-            content: n.content || n.short_desc || "",
-            category: n.news_type || "News",
-            image: n.image_url || "",
-            author: n.published_by || "Provider",
-            date: n.publish_date || new Date(n.created_at).toLocaleDateString(),
-            readTime: "3 min",
-            source: n.published_by || "Provider",
-            tags: n.tags || [],
-          }));
-        }
-      } catch (e) {
-        console.warn("Failed to fetch provider news:", e);
-      }
-      try {
-        const instNews = await fetchAllPages<any>(async (page, limit) => {
-          const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/v1/institutions/public/news?page=${page}&limit=${limit}`,
-          );
-          return (await res.json())?.data?.news || [];
-        });
-        if (instNews.length > 0) {
-          const mapped = instNews.map((n: any): NewsArticle => ({
-            id: `inst-${n.id}`,
-            slug: n.slug || `inst-${n.id}`,
-            title: n.title,
-            excerpt: n.short_desc || "",
-            content: n.content || n.short_desc || "",
-            category: n.news_type || "News",
-            image: n.image_url || "",
-            author: n.published_by || "Institution",
-            date: n.publish_date || n.published_at || n.created_at || "",
-            readTime: "3 min",
-            source: n.published_by || "Institution",
-            tags: n.tags || [],
-          }));
-          news = [...news, ...mapped];
-        }
-      } catch (e) {
-        console.warn("Failed to fetch institution news:", e);
-      }
-      try {
-        const eduNews = await fetchAllPages<any>(
-          async (page, limit) =>
-            (await apiService.getEducationNews({ page, limit }))?.data?.news ||
-            [],
-        );
-        if (eduNews.length > 0) {
-          const mapped = eduNews.map((n: any): NewsArticle => ({
-            id: `edu-${n.id}`,
-            title: n.title,
-            excerpt: n.excerpt || "",
-            content: n.content || "",
-            category: n.category || "News",
-            image: n.image || "",
-            author: n.author || "Admin",
-            date: n.date || new Date(n.created_at).toLocaleDateString(),
-            readTime: n.readTime || "3 min",
-            source: n.source || "Admin",
-            tags: n.tags || [],
-            featured: n.featured === true,
-          }));
-          news = [...news, ...mapped];
-        }
-      } catch (e) {
-        console.warn("Failed to fetch education news:", e);
-      }
-      setAllNews(news);
+    loadNews().then((news) => {
+      // A failed refetch must not blank the server-rendered list.
+      if (news.length > 0) setAllNews(news);
       setLoading(false);
-    }
-    fetchNews();
+    });
   }, []);
 
   const featuredNews =
@@ -212,10 +117,17 @@ const NewsPage: React.FC = () => {
     )[0];
 
   const processedNews = useMemo(() => {
+    const tagged = tag
+      ? allNews.filter((article) =>
+          (article.tags || []).some((t) =>
+            t.toLowerCase().split(/\s+/).some((w) => w.replace(/^#+/, "") === tag.toLowerCase()),
+          ),
+        )
+      : allNews;
     const filtered =
       activeCategory === "All News"
-        ? allNews
-        : allNews.filter(
+        ? tagged
+        : tagged.filter(
             (article) => mapNewsToUiCategory(article) === activeCategory,
           );
 
@@ -228,7 +140,7 @@ const NewsPage: React.FC = () => {
     });
 
     return sorted;
-  }, [activeCategory, allNews, sortBy]);
+  }, [activeCategory, allNews, sortBy, tag]);
 
   const itemsPerPage = 8;
   const totalPages = Math.max(
@@ -244,7 +156,7 @@ const NewsPage: React.FC = () => {
     <main className="max-w-350 mx-auto py-10 space-y-14 min-h-screen text-slate-800">
       <section>
         <h1 className="text-3xl font-bold text-slate-900 mb-5">
-          Browse by category
+          {tag ? `News tagged #${tag}` : "Education News and Notices in Nepal"}
         </h1>
         <div className="flex items-center gap-3 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categoryPills.map((pill) => {

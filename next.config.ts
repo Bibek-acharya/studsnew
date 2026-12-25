@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       })),
+      // Files in public/ keep their names across deploys, so a day, not forever.
+      {
+        source: "/:path*.(png|jpg|jpeg|webp|avif|svg|ico|woff2)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
       {
         source: "/(.*)",
         headers: [
@@ -54,6 +59,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Uploads never change under the same name; keep the resized copy.
+    minimumCacheTTL: 2_592_000,
+    formats: ["image/avif", "image/webp"],
     dangerouslyAllowLocalIP: true,
     remotePatterns: [
       { protocol: "https", hostname: "i.pravatar.cc" },

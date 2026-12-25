@@ -382,22 +382,18 @@ const ScholarshipCard = ({
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() =>
-              router.push(`/scholarship-finder/${scholarship.slug}`)
-            }
-            className="flex-1 py-2 text-[13px] font-semibold text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
+          <Link
+            href={`/scholarship-finder/${scholarship.slug}`}
+            className="text-center flex-1 py-2 text-[13px] font-semibold text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
           >
             Details
-          </button>
-          <button
-            onClick={() =>
-              router.push(`/scholarship-finder/apply/${scholarship.slug}`)
-            }
-            className="flex-[1.2] py-2 text-[13px] font-semibold text-white bg-brand-blue rounded-md hover:bg-[#0000cc] transition-colors"
+          </Link>
+          <Link
+            href={`/scholarship-finder/apply/${scholarship.slug}`}
+            className="text-center flex-[1.2] py-2 text-[13px] font-semibold text-white bg-brand-blue rounded-md hover:bg-[#0000cc] transition-colors"
           >
             Apply
-          </button>
+          </Link>
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -420,7 +416,12 @@ const ScholarshipCard = ({
   );
 };
 
-const FeaturedScholarshipsPage = () => {
+const FeaturedScholarshipsPage = ({
+  initialItems = [],
+}: {
+  /** Server-fetched first page, so the cards and their links are in the HTML. */
+  initialItems?: ScholarshipItem[];
+}) => {
   const { user, isAuthenticated } = useAuth();
   const [toast, setToast] = useState<string | null>(null);
   const [savedScholarships, setSavedScholarships] = useState<
@@ -436,7 +437,9 @@ const FeaturedScholarshipsPage = () => {
   const [showCategoryAlert, setShowCategoryAlert] = useState(false);
   const [showLoginAlert, setShowLoginAlert] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [scholarships, setScholarships] = useState<Scholarship[]>([]);
+  const [scholarships, setScholarships] = useState<Scholarship[]>(() =>
+    initialItems.slice(0, SCHOLARSHIPS_PER_PAGE).map(mapBackendItem),
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -732,11 +735,13 @@ const FeaturedScholarshipsPage = () => {
               <div className="mb-5 flex flex-col">
                 {/* Top Row: Count and Search */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
-                  <div className="text-[16px] text-black mb-2">
-                    Showing{" "}
-                    {scholarships.length > 0 ? `1–${scholarships.length}` : "0"}{" "}
-                    of {scholarships.length}{" "}
-                    <span className="font-bold">Scholarships</span>
+                  <div className="mb-2">
+                    <h1 className="text-xl font-bold text-gray-900">Scholarships in Nepal</h1>
+                    <p className="text-sm text-gray-600">
+                      Showing{" "}
+                      {scholarships.length > 0 ? `1–${scholarships.length}` : "0"}{" "}
+                      of {scholarships.length} scholarships
+                    </p>
                   </div>
                   <div className="relative w-full sm:w-95 flex items-center gap-2">
                     <div className="relative flex-1">
