@@ -402,8 +402,15 @@ const AdmissionGrid: React.FC<AdmissionGridProps> = ({
           ) : (
             colleges.map((college, index) => {
               const adType = getAdType(index);
+              // id 0 = published by superadmin without an institution account:
+              // nothing to bookmark, message or open a college profile for.
+              const isLinked = !!college.id;
+              const openCollege = () =>
+                onNavigate(isLinked ? "collegeDetails" : "admissionDetails", {
+                  id: isLinked ? college.id : college.admission_page_id,
+                });
               return (
-                <React.Fragment key={college.id}>
+                <React.Fragment key={college.admission_page_id || college.id}>
                   <CollegeCard
                     images={(() => {
                       const banners = extractHeroBanners(college);
@@ -451,23 +458,23 @@ const AdmissionGrid: React.FC<AdmissionGridProps> = ({
                     collegeId={college.id}
                     isSaved={savedIds.includes(college.id)}
                     isBookmarkPending={!!pendingBookmarks[college.id]}
-                    onToggleSaved={() => toggleSavedCollege(college.id)}
-                    onCollegeNameClick={() =>
-                      onNavigate("collegeDetails", { id: college.id })
+                    onToggleSaved={
+                      isLinked ? () => toggleSavedCollege(college.id) : undefined
                     }
+                    onCollegeNameClick={openCollege}
                     onCourseClick={(courseName) =>
                       onNavigate("admissionDetails", {
                         id: college.admission_page_id || college.id,
                         scrollTo: "programs",
                       })
                     }
-                    onNavigate={() =>
-                      onNavigate("collegeDetails", { id: college.id })
-                    }
+                    onNavigate={openCollege}
                     onApply={() =>
                       onNavigate("admissionDetails", { id: college.admission_page_id || college.id })
                     }
-                    onAskQuestion={() => openInquiry(college)}
+                    onAskQuestion={
+                      isLinked ? () => openInquiry(college) : undefined
+                    }
                   />
 
                   {adType === "featured" && filteredFeatured.length > 0 && (
