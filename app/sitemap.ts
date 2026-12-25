@@ -1,3 +1,4 @@
+import { entityPath } from "@/lib/seo/entityPath";
 import type { MetadataRoute } from "next"
 import { resourcePath } from "@/components/studyResources/resourceSeo"
 import { hasNoEntrances, isAdmissionLevelEmpty } from "@/lib/seo/emptyLists"
@@ -34,6 +35,8 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/media-press", changeFrequency: "weekly", priority: 0.6 },
   { path: "/news", changeFrequency: "daily", priority: 0.9 },
   { path: "/our-story", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/partners", changeFrequency: "monthly", priority: 0.6 },
   { path: "/scholarship-apply", changeFrequency: "weekly", priority: 0.7 },
   { path: "/scholarship-apply/project-shiksha", changeFrequency: "weekly", priority: 0.7 },
@@ -115,11 +118,11 @@ const under = (base: string, segment: string | number | undefined) =>
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lists = [
     fetchAll("institutions/public", "institutions", 50).then((r) =>
-      entries(r, (x) => under("/find-college", x.id && `inst_${x.id}`))),
+      entries(r, (x) => x.id ? entityPath("/find-college", `inst_${x.id}`, (x as { institution_name?: string }).institution_name) : null)),
     fetchAll("education/courses", "courses").then((r) =>
-      entries(r, (x) => under("/course-finder", x.id))),
+      entries(r, (x) => x.id ? entityPath("/course-finder", x.id, x.title) : null)),
     fetchAll("universities", "universities").then((r) =>
-      entries(r, (x) => under("/universities", x.id))),
+      entries(r, (x) => x.id ? entityPath("/universities", x.id, (x as { name?: string }).name) : null)),
     fetchAll("education/scholarships", "scholarships").then((r) =>
       entries(r, (x) => under("/scholarship-finder", x.slug || x.id))),
     fetchAll("education/news", "news", 50).then((r) =>

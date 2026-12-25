@@ -1,5 +1,6 @@
 "use client";
 
+import { entityPath } from "@/lib/seo/entityPath";
 import { useRouter } from "next/navigation";
 import CourseCard from "@/components/course-finder/CourseCard";
 import type { SearchResult } from "./types";
@@ -13,7 +14,7 @@ interface SearchCourseCardProps {
 
 export default function SearchCourseCard({ item, isSaved, isBookmarkPending, onToggleSaved }: SearchCourseCardProps) {
   const router = useRouter();
-  const detailsHref = `/course-finder/${item.id}`;
+  const detailsHref = entityPath("/course-finder", item.id, item.title);
 
   return (
     <CourseCard

@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { entityId, entityPath, queryString } from "@/lib/seo/entityPath";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { fetchCourseDetailsById } from "@/services/course-api";
 import JsonLd from "@/components/seo/JsonLd";
@@ -35,7 +36,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const id = entityId((await params).id);
   const details = await loadCourseDetails(id);
   const course = details?.course;
 
@@ -49,7 +50,7 @@ export async function generateMetadata({
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: "./" },
+    alternates: { canonical: course ? entityPath("/course-finder", id, stripHtml(course.title || "")) : "./" },
     openGraph: {
       title,
       description,
@@ -61,10 +62,13 @@ export async function generateMetadata({
 
 export default async function CourseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const segment = (await params).id;
+  const id = entityId(segment);
   const details = await loadCourseDetails(id);
 
   if (details === null) {
@@ -73,7 +77,10 @@ export default async function CourseDetailPage({
 
   const course = details?.course;
   const name = stripHtml(course?.title || "");
-  const url = absoluteUrl(`/course-finder/${id}`) ?? "";
+  const path = entityPath("/course-finder", id, name);
+  // Only once the course has loaded: without its name there is nothing to redirect to.
+  if (name && path !== `/course-finder/${segment}`) permanentRedirect(path + queryString(await searchParams));
+  const url = absoluteUrl(path) ?? "";
   const offering = /^\d+$/.test(id) ? await fetchColleges(`limit=18&course=${id}`) : [];
 
   return (

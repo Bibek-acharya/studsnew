@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { College } from "@/services/api";
 import type { CollegePagination } from "@/services/api.types";
-import FindCollegeView from "./FindCollegeView";
+import FindCollegeView from "../FindCollegeView";
 
 /**
  * Server component: fetches the default "page 1 / default filters" data with

@@ -25,7 +25,7 @@ export default function Page() {
   const params = useParams();
   // Next 16: route params arrive as a Promise prop — useParams() gives the
   // unwrapped values in client components.
-  const universityId = Number(params?.id) || 0;
+  const universityId = parseInt(String(params?.id), 10) || 0;
   const [universities, setUniversities] = useState<University[]>([]);
   const [selectedUniId, setSelectedUniId] = useState<number | null>(
     universityId || null,

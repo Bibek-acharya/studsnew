@@ -1,16 +1,25 @@
+import { entityId, entityPath, queryString } from "@/lib/seo/entityPath";
 import UniversityDetail from "@/components/education/university-listing/UniversityDetail";
+import { permanentRedirect } from "next/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbList } from "@/components/seo/helpers";
 import { fetchUniversity } from "./data";
 
 export default async function UniversityDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const segment = (await params).id;
+  const id = entityId(segment);
   const university = await fetchUniversity(id);
-  const url = absoluteUrl(`/universities/${id}`);
+  const path = entityPath("/universities", id, university?.name);
+  if (university?.name && path !== `/universities/${segment}`) {
+    permanentRedirect(path + queryString(await searchParams));
+  }
+  const url = absoluteUrl(path);
   return (
     <>
       {university?.name && (

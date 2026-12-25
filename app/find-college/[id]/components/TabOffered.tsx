@@ -1,5 +1,6 @@
 "use client";
 
+import { entityPath } from "@/lib/seo/entityPath";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import FilterPills from "./FilterPills";
@@ -80,7 +81,7 @@ const TabOffered: React.FC<TabOfferedProps> = ({ programs, filter, onFilterChang
                 <div className="col-span-2">
                   {program.courseId && (
                     <Link
-                      href={`/course-finder/${program.courseId}`}
+                      href={entityPath("/course-finder", program.courseId, program.name)}
                       className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
                     >
                       View Details

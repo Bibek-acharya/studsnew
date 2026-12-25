@@ -1,3 +1,4 @@
+import { entityPath } from "@/lib/seo/entityPath";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -30,7 +31,7 @@ const UniversityCard: React.FC<{
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
   const detailHref = uni.id
-    ? `/universities/${uni.id}`
+    ? entityPath("/universities", uni.id, uni.name)
     : `/universities/${toSlug(uni.name)}`;
   const collegesHref = uni.id
     ? `/universities/${uni.id}/affiliated-colleges`
@@ -153,7 +154,7 @@ const UniversityCard: React.FC<{
         <div className="mb-4 mt-2 flex items-center gap-4">
           {uni.id && (
             <Link
-              href={`/universities/${uni.id}?tab=courses`}
+              href={`${detailHref}?tab=courses`}
               className="flex cursor-pointer items-center text-[12px] font-medium text-brand-blue transition-colors hover:text-blue-800"
             >
               Programs
@@ -164,7 +165,7 @@ const UniversityCard: React.FC<{
           )}
           {uni.id && (
             <Link
-              href={`/universities/${uni.id}?tab=scholarship`}
+              href={`${detailHref}?tab=scholarship`}
               className="flex cursor-pointer items-center text-[12px] font-medium text-brand-blue transition-colors hover:text-blue-800"
             >
               Scholarships

@@ -1,5 +1,6 @@
 "use client";
 
+import { entityPath } from "@/lib/seo/entityPath";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -994,7 +995,7 @@ const CourseDetailsPage: React.FC<CourseDetailsPageProps> = ({
                     {sponsoredInsts.map((inst: any) => (
                       <Link
                         key={inst.id}
-                        href={`/find-college/inst_${inst.id}`}
+                        href={entityPath("/find-college", `inst_${inst.id}`, inst.institution_name)}
                         className="bg-white border border-gray-200 rounded-[14px] p-5 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer"
                       >
                         <div className="w-[60px] h-[60px] rounded-lg bg-white border border-gray-100 flex items-center justify-center shrink-0 p-1">

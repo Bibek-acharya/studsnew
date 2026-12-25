@@ -99,6 +99,11 @@ const Newsletter: React.FC<NewsletterProps> = ({ className = "" }) => {
             {isSubscribed ? "Subscribed!" : "Subscribe"}
           </button>
         </form>
+
+        <p className="text-[#b3b3ff]/80 text-xs mt-7 sm:mt-5">
+          By subscribing you agree to our
+          <a href="/privacy-policy" className="underline hover:text-white transition-colors ml-1">Privacy Policy</a>
+        </p>
       </div>
     </section>
   );

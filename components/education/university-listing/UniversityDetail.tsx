@@ -59,7 +59,7 @@ const decodeFields = (u: any): any => {
 
 const UniversityDetail: React.FC<{ initialUniversity?: any }> = ({ initialUniversity }) => {
   const params = useParams();
-  const id = Number(params?.id) || 0;
+  const id = parseInt(String(params?.id), 10) || 0;
   const searchParams = useSearchParams();
   const tabParam = searchParams?.get("tab");
 

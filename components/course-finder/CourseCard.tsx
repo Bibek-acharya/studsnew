@@ -1,5 +1,6 @@
 "use client";
 
+import { entityPath } from "@/lib/seo/entityPath";
 import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, Building2, Clock, CreditCard, GraduationCap } from "lucide-react";
@@ -29,7 +30,7 @@ const levelBadgeColor = () => "bg-[#FDE8EE] text-[#D11D5A]";
 export default function CourseCard({
   course,
   onViewColleges,
-  detailsHref = `/course-finder/${course.id}`,
+  detailsHref = entityPath("/course-finder", course.id, course.title),
   onToggleSaved,
   isSaved = false,
   isBookmarkPending = false,

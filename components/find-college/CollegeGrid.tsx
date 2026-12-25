@@ -1,3 +1,4 @@
+import { entityPath } from "@/lib/seo/entityPath";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -1134,7 +1135,7 @@ export const ProgramCard: React.FC<{
       <div className="flex flex-1 flex-col px-0 pt-3 overflow-visible">
         <div className="flex items-center gap-1.5 mb-2">
           <Link
-            href={`/find-college/${college.id}`}
+            href={entityPath("/find-college", college.id, college.name)}
             className="group/title relative truncate text-left text-[20px] font-bold text-slate-800 tracking-tight transition-colors hover:text-blue-600 line-clamp-2"
           >
             <span className="truncate block" title={college.name}>
@@ -1276,7 +1277,7 @@ export const ProgramCard: React.FC<{
         <div className="flex flex-col gap-3 mt-auto">
           <div className="flex gap-2">
             <Link
-              href={`/find-college/${college.id}`}
+              href={entityPath("/find-college", college.id, college.name)}
               className="bg-brand-blue flex-1 flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-brand-hover text-white font-medium py-2 px-2 rounded-md transition-colors text-[13px] cursor-pointer"
             >
               View Details

@@ -455,11 +455,11 @@ export default function RegisterForm() {
           />
           <label htmlFor="terms" className="text-sm text-gray-800 cursor-pointer select-none font-medium leading-relaxed">
             I have read and agree to the{" "}
-            <a href="#" className="text-gray-900 underline underline-offset-2 font-semibold decoration-gray-300 hover:decoration-brand-blue transition-colors">
+            <a href="/terms" target="_blank" className="text-gray-900 underline underline-offset-2 font-semibold decoration-gray-300 hover:decoration-brand-blue transition-colors">
               Terms of Service
             </a>{" "}
             and{" "}
-            <a href="#" className="text-gray-900 underline underline-offset-2 font-semibold decoration-gray-300 hover:decoration-brand-blue transition-colors">
+            <a href="/privacy-policy" target="_blank" className="text-gray-900 underline underline-offset-2 font-semibold decoration-gray-300 hover:decoration-brand-blue transition-colors">
               Privacy Policy
             </a>.
           </label>

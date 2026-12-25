@@ -1,3 +1,4 @@
+import { entityPath } from "@/lib/seo/entityPath";
 import Link from "next/link";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -29,7 +30,7 @@ export default function RelatedColleges({ title, colleges }: { title: string; co
       <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {colleges.map((college) => (
           <li key={college.id}>
-            <Link href={`/find-college/inst_${college.id}`} className="text-sm font-medium text-brand-blue hover:underline">
+            <Link href={entityPath("/find-college", `inst_${college.id}`, college.institution_name)} className="text-sm font-medium text-brand-blue hover:underline">
               {college.institution_name}
             </Link>
             {college.district && <span className="text-sm text-gray-500"> · {college.district}</span>}

@@ -198,6 +198,8 @@ export default function Footer() {
             <div className="flex flex-col">
               <p className="font-semibold text-[#0000ff] mb-5 text-sm sm:text-base">Legal & Help</p>
               <ul className="flex flex-col gap-4">
+                <li><Link href="/terms" className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Terms of Use</Link></li>
+                <li><Link href="/privacy-policy" className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Privacy Policy</Link></li>
                 <li><Link href={routeMap.contact} className="text-gray-500 hover:text-[#0000ff] text-sm transition-colors text-left">Advertising Policy</Link></li>
               </ul>
             </div>

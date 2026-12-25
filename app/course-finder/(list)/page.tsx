@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { GlobalCourse } from "@/types/course";
-import CourseFinderView from "./CourseFinderView";
+import CourseFinderView from "../CourseFinderView";
 import {
   fetchGlobalCourses,
   fetchCourseFilterCounts,

@@ -1,5 +1,6 @@
+import { entityId, entityPath, queryString } from "@/lib/seo/entityPath";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbList } from "@/components/seo/helpers";
 import { metaDescription } from "@/lib/seo/text";
@@ -47,6 +48,12 @@ async function fetchCollege(idStr: string): Promise<CollegeLike | null> {
     (await fetchJson(`/api/v1/institutions/public/${numericId}`)) ??
     (await fetchJson(`/api/v1/colleges/${numericId}`))
   );
+}
+
+// An institution reached by its bare number belongs at its `inst_` address.
+function collegePath(id: string, college: CollegeLike): string {
+  const address = college.institution_name ? `inst_${id.replace("inst_", "")}` : id;
+  return entityPath("/find-college", address, college.institution_name || college.name);
 }
 
 function toPlainText(html: string): string {
@@ -102,7 +109,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const id = entityId((await params).id);
   const college = await fetchCollege(id);
   const isInstitution = !!college?.institution_name;
   const name =
@@ -130,7 +137,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: isInstitution ? `/find-college/inst_${id.replace("inst_", "")}` : "./" },
+    alternates: { canonical: college ? collegePath(id, college) : "./" },
     openGraph: {
       title: title.absolute,
       description,
@@ -142,20 +149,26 @@ export async function generateMetadata({
 
 export default async function FindCollegeDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const segment = (await params).id;
+  const id = entityId(segment);
   const college = await fetchCollege(id);
   if (!college) notFound();
 
-  const pageUrl = absoluteUrl(`/find-college/${id}`) ?? "";
+  const path = collegePath(id, college);
+  if (path !== `/find-college/${segment}`) permanentRedirect(path + queryString(await searchParams));
+
+  const pageUrl = absoluteUrl(path) ?? "";
   const orgSchema = buildEducationalOrganizationSchema(college, pageUrl);
 
   const district = String(college.district || "");
   const similar = district
     ? (await fetchColleges(`limit=7&location=${encodeURIComponent(district)}`))
-        .filter((c) => `inst_${c.id}` !== id)
+        .filter((c) => c.id !== Number(college.id))
         .slice(0, 6)
     : [];
 
