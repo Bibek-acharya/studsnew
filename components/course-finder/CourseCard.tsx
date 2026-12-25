@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Bookmark, Building2, Clock, CreditCard, GraduationCap } from "lucide-react";
 
 export interface CourseCardData {
@@ -10,6 +11,7 @@ export interface CourseCardData {
   affiliation?: string;
   field?: string;
   estFee?: string;
+  bannerUrl?: string;
 }
 
 interface CourseCardProps {
@@ -32,16 +34,32 @@ export default function CourseCard({
   isBookmarkPending = false,
 }: CourseCardProps) {
   const levelText = course.level || "+2(plus two)";
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const banner = bannerFailed ? "" : course.bannerUrl;
 
   return (
     <div className="flex w-full flex-col rounded-xl border border-gray-200 bg-white p-4">
       <div className="relative mb-4 flex min-h-[140px] flex-col items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#1126ef] to-[#0014FF] p-6 text-center">
-        <div className="absolute -mr-10 -mt-10 right-0 top-0 h-32 w-32 rounded-full bg-white opacity-5 blur-xl" />
-        <div className="absolute -mb-16 -ml-16 bottom-0 left-0 h-40 w-40 rounded-full bg-white opacity-5 blur-2xl" />
-        <div className="relative z-10 flex w-full flex-1 items-center justify-center">
-          <h2 className="text-[1.1rem] font-bold leading-tight text-white">{course.title}</h2>
-        </div>
-        <div className="relative z-10 pt-2 text-[0.55rem] font-medium tracking-wide text-white/80">studsphere.com</div>
+        {banner ? (
+          // Contain, not cover: banners are much wider than this box and carry text.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={banner}
+            alt={course.title}
+            loading="lazy"
+            onError={() => setBannerFailed(true)}
+            className="absolute inset-0 h-full w-full object-contain"
+          />
+        ) : (
+          <>
+            <div className="absolute -mr-10 -mt-10 right-0 top-0 h-32 w-32 rounded-full bg-white opacity-5 blur-xl" />
+            <div className="absolute -mb-16 -ml-16 bottom-0 left-0 h-40 w-40 rounded-full bg-white opacity-5 blur-2xl" />
+            <div className="relative z-10 flex w-full flex-1 items-center justify-center">
+              <h2 className="text-[1.1rem] font-bold leading-tight text-white">{course.title}</h2>
+            </div>
+            <div className="relative z-10 pt-2 text-[0.55rem] font-medium tracking-wide text-white/80">studsphere.com</div>
+          </>
+        )}
       </div>
 
       <div className="mb-3 flex items-center justify-between gap-3">

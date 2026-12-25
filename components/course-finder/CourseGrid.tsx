@@ -82,6 +82,7 @@ const CourseGrid: React.FC<CourseGridProps> = ({
                   affiliation: course.affiliationName || course.nonUniversityAffiliation,
                   field: course.fieldOfStudy || course.field,
                   estFee: course.estFee,
+                  bannerUrl: course.bannerUrl,
                 }}
                 onDetails={() => router.push(`/course-finder/${course.id}`)}
                 onViewColleges={() =>
