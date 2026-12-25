@@ -107,6 +107,7 @@ interface NewsItem {
 interface OfficialNotice {
   id: number;
   url: string;
+  description?: string;
 }
 
 
@@ -174,6 +175,11 @@ export default function AddUniversitySection({
 
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
   const [gallery, setGallery] = useState<GalleryAlbum[]>([]);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [folderError, setFolderError] = useState("");
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  // Gallery as stored on the server; null until loaded, so creating a folder can't overwrite it.
+  const savedGalleryRef = useRef<any[] | null>(null);
   const [faculties, setFaculties] = useState<FacultyItem[]>([]);
   const [admissions, setAdmissions] = useState<AdmissionItem[]>([]);
   const [officialNotices, setOfficialNotices] = useState<OfficialNotice[]>([]);
@@ -336,14 +342,13 @@ export default function AddUniversitySection({
         if (d.scholarships)
           setScholarships(withId(parseJson(d.scholarships) || []));
         if (d.downloads) setDownloads(withId(parseJson(d.downloads) || []));
+        if (!d.gallery) savedGalleryRef.current = [];
         if (d.gallery) {
           const parsed = parseJson(d.gallery);
           if (parsed) {
-            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].images) {
-              setGallery(withId(parsed.map((album: any) => ({ ...album, images: withId(album.images || []) }))));
-            } else {
-              setGallery(withId(parsed));
-            }
+            savedGalleryRef.current = parsed;
+            // Old flat images and folders can be mixed in one gallery.
+            setGallery(withId(parsed.map((album: any) => (album.images ? { ...album, images: withId(album.images) } : album))));
           }
         }
         if (d.faculties) setFaculties(withId(parseJson(d.faculties) || []));
@@ -393,6 +398,35 @@ export default function AddUniversitySection({
     ...(programs ? { programs: programs.map(({ id: pId, ...pRest }: any) => pRest) } : {}),
     ...(colleges ? { colleges: colleges.map(({ id: cId, ...cRest }: any) => cRest) } : {}),
   }));
+
+  const createFolder = async () => {
+    const folder = newFolderName.trim();
+    if (!folder) return setFolderError("Folder name is required");
+    const taken = (g: any) => (g.folder || "").trim().toLowerCase() === folder.toLowerCase();
+    if (gallery.some(taken)) return setFolderError("A folder with this name already exists");
+    setFolderError("");
+    // Existing university: save now. New one: saved together with the form.
+    if (editId) {
+      const saved = savedGalleryRef.current;
+      if (!saved) return setFolderError("Gallery is still loading. Try again.");
+      setCreatingFolder(true);
+      try {
+        const next = [...saved, { folder, images: [] }];
+        await api(`/api/v1/admin/universities/${editId}`, {
+          method: "PUT",
+          body: JSON.stringify({ gallery: next }),
+        });
+        savedGalleryRef.current = next;
+      } catch {
+        return setFolderError("Could not save the folder. Try again.");
+      } finally {
+        setCreatingFolder(false);
+      }
+    }
+    setGallery((prev) => [...prev, { id: Date.now(), folder, images: [] }]);
+    setNewFolderName("");
+    toast.success(editId ? "Folder created" : "Folder added. Save the university to keep it.");
+  };
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -456,6 +490,12 @@ export default function AddUniversitySection({
         }
         return;
       }
+    }
+
+    const folderNames = gallery.map((g) => (g.folder || "").trim().toLowerCase()).filter(Boolean);
+    if (new Set(folderNames).size !== folderNames.length) {
+      setFormError("Two gallery folders have the same name. Rename one before saving.");
+      return;
     }
 
     try {
@@ -1658,13 +1698,32 @@ export default function AddUniversitySection({
                   <p className="text-sm text-gray-500 mt-0.5">Images displayed in the gallery section</p>
                 </div>
               </div>
-              <button
-                type="button"
-                className="px-3 py-1.5 text-sm font-medium text-blue-600 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
-                onClick={() => setGallery((prev: any[]) => [...prev, { id: Date.now(), folder: "", images: [] }])}
-              >
-                <i className="fa-solid fa-plus"></i> Add Gallery Group
-              </button>
+              <div className="shrink-0">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    aria-label="New folder name"
+                    className={`${inputClass} text-sm`}
+                    placeholder="Folder name"
+                    value={newFolderName}
+                    onChange={(e) => { setNewFolderName(e.target.value); setFolderError(""); }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      if (!creatingFolder) createFolder();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingFolder}
+                    className="px-3 py-1.5 text-sm font-medium text-blue-600 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 flex items-center gap-1.5 transition-colors shadow-sm shrink-0 disabled:opacity-50"
+                    onClick={createFolder}
+                  >
+                    <i className="fa-solid fa-plus"></i> Create Folder
+                  </button>
+                </div>
+                {folderError && <p role="alert" className="mt-1 text-xs text-red-500">{folderError}</p>}
+              </div>
             </div>
             <div className="p-6 space-y-8">
               {gallery.map((group: any, groupIndex: number) => (
@@ -2028,6 +2087,15 @@ export default function AddUniversitySection({
                     src={n.url}
                     alt="Official Notice"
                     className="w-full h-48 object-cover rounded-md border border-gray-200"
+                  />
+                  <textarea
+                    aria-label="Notice description"
+                    className={`${inputClass} text-sm mt-2 resize-none`}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="What is this notice about?"
+                    value={n.description || ""}
+                    onChange={(e) => updateItem(setOfficialNotices, n.id, "description", e.target.value)}
                   />
                   <button
                     type="button"

@@ -26,6 +26,9 @@ import {
   RequestInfoForm,
 } from "./ScholarshipDetailSidebar";
 import RichText from "@/components/RichText";
+import Link from "next/link";
+import { BadgeCheck } from "lucide-react";
+import { useProviderNews } from "./useProviderNews";
 
 interface ScholarshipDetailPageProps {
   scholarship: any;
@@ -54,6 +57,14 @@ export default function ScholarshipDetailPage({
   const [showShareModal, setShowShareModal] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const tabContainerRef = useRef<HTMLDivElement>(null);
+
+  const providerNews = useProviderNews(scholarship);
+
+  // The "_new" field wins only when it actually has entries.
+  const pick = (fresh: any, old: any): any[] => (fresh?.length ? fresh : old || []);
+  const scholarshipTypes = pick(scholarship.scholarship_types_new, scholarship.scholarship_types);
+  const rubric = pick(scholarship.selection_rubric_new, scholarship.selection_rubric);
+  const examCenters = pick(scholarship.exam_centers_new, scholarship.exam_centers);
 
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
   const shareText = scholarship?.title
@@ -238,27 +249,19 @@ export default function ScholarshipDetailPage({
   }, [lightboxIndex, closeLightbox, changeImage]);
 
   // ─── Per-tab "has information" checks ───
-  // Each mirrors the condition the corresponding content block uses; "about"
-  // always shows (it has description/about/video/journey fallbacks).
-  const hasScholarshipTab =
-    !!scholarship.scholarship_section_title ||
-    !!scholarship.scholarship_subtitle ||
-    (Array.isArray(scholarship.scholarship_types_new ||
-      scholarship.scholarship_types)) &&
-      ((scholarship.scholarship_types_new || []).length > 0 ||
-        (scholarship.scholarship_types || []).length > 0) ||
-    (Array.isArray(
-      scholarship.selection_rubric_new || scholarship.selection_rubric,
-    ) &&
-      ((scholarship.selection_rubric_new || []).length > 0 ||
-        (scholarship.selection_rubric || []).length > 0));
+  const hasAboutTab = !!(
+    desc ||
+    scholarship.about_paragraph_2 ||
+    scholarship.video_tutorials?.length ||
+    dynamicJourneyTimeline.length
+  );
+
+  const hasScholarshipTab = scholarshipTypes.length > 0 || rubric.length > 0;
 
   const hasEligibilityTab =
-    dynamicEligibility.length > 0 ||
-    dynamicDocs.length > 0 ||
-    dynamicSelectionSteps !== null ||
-    !!scholarship.eligibility_section_title ||
-    !!scholarship.eligibility_subtitle;
+    dynamicEligibility.some(Boolean) ||
+    dynamicDocs.some(Boolean) ||
+    !!dynamicSelectionSteps?.length;
 
   const hasTimelineTab =
     (dynamicTimeline !== null && dynamicTimeline.length > 0) ||
@@ -268,26 +271,17 @@ export default function ScholarshipDetailPage({
       scholarship.selection_process.length > 0) ||
     dynamicJourneyTimeline.length > 0;
 
-  const hasCentersTab =
-    (Array.isArray(scholarship.exam_centers_new) &&
-      scholarship.exam_centers_new.length > 0) ||
-    (Array.isArray(scholarship.exam_centers) &&
-      scholarship.exam_centers.length > 0);
+  const hasCentersTab = examCenters.length > 0;
 
-  const newsItems = Array.isArray(scholarship.news_items)
-    ? scholarship.news_items
-    : [];
-  const hasNewsTab = newsItems.length > 0 || !!scholarship.provider_id || !!scholarship.provider;
-
+  const isAchievement = (kind: unknown) => String(kind ?? "").toLowerCase() === "achievement";
+  const newsItems: any[] = scholarship.news_items || [];
+  const hasNewsTab =
+    newsItems.some((n) => !isAchievement(n.category)) ||
+    providerNews.some((n) => !isAchievement(n.news_type));
   const hasAchievementsTab =
-    (Array.isArray(scholarship.achievements) &&
-      scholarship.achievements.length > 0) ||
-    newsItems.some(
-      (item: Record<string, unknown>) =>
-        String(item?.category ?? "").toLowerCase() === "achievement",
-    ) ||
-    !!scholarship.provider_id ||
-    !!scholarship.provider;
+    !!scholarship.achievements?.length ||
+    newsItems.some((n) => isAchievement(n.category)) ||
+    providerNews.some((n) => isAchievement(n.news_type));
 
   const hasGalleryTab = galleryImages.length > 0;
 
@@ -303,7 +297,7 @@ export default function ScholarshipDetailPage({
     Array.isArray(scholarship.reviews) && scholarship.reviews.length > 0;
 
   const tabVisibility: Record<string, boolean> = {
-    about: true,
+    about: hasAboutTab,
     scholarship: hasScholarshipTab,
     eligibility: hasEligibilityTab,
     timeline: hasTimelineTab,
@@ -345,9 +339,24 @@ export default function ScholarshipDetailPage({
     <div className="w-full bg-white">
       <div className="mx-auto max-w-350 px-4 md:px-0 pt-12 pb-8">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <h1 className="text-[28px] font-bold text-gray-900 md:text-4xl">
-            {scholarship.title}
-          </h1>
+          <div>
+            <h1 className="text-[28px] font-bold text-gray-900 md:text-4xl">
+              {scholarship.title}
+            </h1>
+            {scholarship.provider && (
+              <p className="mt-2 flex items-center gap-1.5 text-[15px] text-gray-600">
+                Offered by
+                {scholarship.provider_id ? (
+                  <Link href={`/providers/${scholarship.provider_id}`} className="font-semibold text-blue-600 hover:underline">
+                    {scholarship.provider}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-gray-900">{scholarship.provider}</span>
+                )}
+                <BadgeCheck className="h-4 w-4 shrink-0 fill-blue-600 text-white" />
+              </p>
+            )}
+          </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -422,12 +431,7 @@ export default function ScholarshipDetailPage({
 
       <div className="mx-auto max-w-350 grid grid-cols-1 gap-6 md:gap-10 bg-white px-4 md:px-0 py-8 md:py-12 lg:grid-cols-3">
         <div className="min-h-[300px] md:min-h-[500px] lg:col-span-2">
-          {activeTab === "about" &&
-            (desc ||
-            scholarship.about_paragraph_2 ||
-            (Array.isArray(scholarship.video_tutorials) &&
-              scholarship.video_tutorials.length > 0) ||
-            dynamicJourneyTimeline.length > 0 ? (
+          {activeTab === "about" && (
               <div className="space-y-10">
                 {desc && (
                   <RichText
@@ -530,29 +534,9 @@ export default function ScholarshipDetailPage({
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="py-16 text-center text-gray-400">
-                <FileX size={56} className="mx-auto mb-3" />
-                <p className="text-[15px] font-medium">
-                  No information available
-                </p>
-              </div>
-            ))}
+          )}
 
-          {activeTab === "scholarship" &&
-            (scholarship.scholarship_section_title ||
-            scholarship.scholarship_subtitle ||
-            (Array.isArray(
-              scholarship.scholarship_types_new ||
-                scholarship.scholarship_types,
-            ) &&
-              ((scholarship.scholarship_types_new || []).length > 0 ||
-                (scholarship.scholarship_types || []).length > 0)) ||
-            (Array.isArray(
-              scholarship.selection_rubric_new || scholarship.selection_rubric,
-            ) &&
-              ((scholarship.selection_rubric_new || []).length > 0 ||
-                (scholarship.selection_rubric || []).length > 0)) ? (
+          {activeTab === "scholarship" && (
               <div>
                 <div className="mb-6">
                   <h2 className="text-[20px] font-bold text-gray-900">
@@ -565,122 +549,99 @@ export default function ScholarshipDetailPage({
                       "Scholarship program details and requirements"}
                   </p>
                 </div>
-                <div className="mb-6 overflow-hidden rounded-md border border-gray-100 bg-white">
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 bg-[#f4f8fc] px-6 py-4">
-                    <p className="text-[14px] font-semibold text-blue-600">
-                      Filter by education level
-                    </p>
-                    <div className="flex gap-2 text-[13px] font-medium">
-                      <span className="rounded-full bg-blue-600 px-4 py-1.5 text-white transition">
-                        All
-                      </span>
-                      <span className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-gray-700 transition">
-                        Fully Funded
-                      </span>
-                      <span className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-gray-700 transition">
-                        Partially Funded
-                      </span>
+                {scholarshipTypes.length > 0 && (
+                  <div className="mb-6 overflow-hidden rounded-md border border-gray-100 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 bg-[#f4f8fc] px-6 py-4">
+                      <p className="text-[14px] font-semibold text-blue-600">
+                        Filter by education level
+                      </p>
+                      <div className="flex gap-2 text-[13px] font-medium">
+                        <span className="rounded-full bg-blue-600 px-4 py-1.5 text-white transition">
+                          All
+                        </span>
+                        <span className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-gray-700 transition">
+                          Fully Funded
+                        </span>
+                        <span className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-gray-700 transition">
+                          Partially Funded
+                        </span>
+                      </div>
+                    </div>
+                    <ScholarshipDetailTypesTable
+                      types={scholarshipTypes.map((t: any) => ({
+                        type: t.scholarship_type || t.type || t.name || "",
+                        seats:
+                          t.number_of_seats || t.seats || t.total_seats || "",
+                        coverage: t.coverage_type || t.coverage || "",
+                        eligibility:
+                          t.eligibility_criteria || t.eligibility || "",
+                      }))}
+                      applyLink={scholarship.apply_link}
+                    />
+                  </div>
+                )}
+                {rubric.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="mb-4 text-[17px] font-bold text-gray-900">
+                      Selection Process & Rubric
+                    </h3>
+                    <div className="overflow-hidden rounded-md border border-gray-100 bg-white">
+                      <div className="overflow-x-auto">
+                        <table className="w-full">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
+                                Criteria
+                              </th>
+                              <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
+                                Description
+                              </th>
+                              <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
+                                Weight
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {rubric
+                              .map((r: any) => ({
+                                criteria: r.criteria || r.title || "",
+                                description: r.description || "",
+                                weight: r.weight || r.percentage || "",
+                              }))
+                              .map((row: any, i: number) => (
+                                <tr
+                                  key={i}
+                                  className="transition hover:bg-gray-50"
+                                >
+                                  <td className="px-5 py-4 text-[14px] font-semibold text-gray-900">
+                                    {row.criteria}
+                                  </td>
+                                  <td className="px-5 py-4 text-[14px] text-gray-600">
+                                    {row.description}
+                                  </td>
+                                  <td className="px-5 py-4 text-[14px] font-semibold text-gray-900">
+                                    {row.weight}
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
-                  <ScholarshipDetailTypesTable
-                    types={(
-                      scholarship.scholarship_types_new ||
-                      scholarship.scholarship_types ||
-                      []
-                    ).map((t: any) => ({
-                      type: t.scholarship_type || t.type || t.name || "",
-                      seats:
-                        t.number_of_seats || t.seats || t.total_seats || "",
-                      coverage: t.coverage_type || t.coverage || "",
-                      eligibility:
-                        t.eligibility_criteria || t.eligibility || "",
-                    }))}
-                    applyLink={scholarship.apply_link}
-                  />
-                </div>
-                <div className="mb-6">
-                  <h3 className="mb-4 text-[17px] font-bold text-gray-900">
-                    Selection Process & Rubric
-                  </h3>
-                  <div className="overflow-hidden rounded-md border border-gray-100 bg-white">
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
-                              Criteria
-                            </th>
-                            <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
-                              Description
-                            </th>
-                            <th className="px-5 py-3 text-left text-[13px] font-bold text-gray-700">
-                              Weight
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                          {(
-                            scholarship.selection_rubric_new ||
-                            scholarship.selection_rubric ||
-                            []
-                          )
-                            .map((r: any) => ({
-                              criteria: r.criteria || r.title || "",
-                              description: r.description || "",
-                              weight: r.weight || r.percentage || "",
-                            }))
-                            .map((row: any, i: number) => (
-                              <tr
-                                key={i}
-                                className="transition hover:bg-gray-50"
-                              >
-                                <td className="px-5 py-4 text-[14px] font-semibold text-gray-900">
-                                  {row.criteria}
-                                </td>
-                                <td className="px-5 py-4 text-[14px] text-gray-600">
-                                  {row.description}
-                                </td>
-                                <td className="px-5 py-4 text-[14px] font-semibold text-gray-900">
-                                  {row.weight}
-                                </td>
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
-            ) : (
-              <div className="py-16 text-center text-gray-400">
-                <FileX size={56} className="mx-auto mb-3" />
-                <p className="text-[15px] font-medium">
-                  No scholarship details available
-                </p>
-              </div>
-            ))}
+          )}
 
-          {activeTab === "eligibility" &&
-            (dynamicEligibility.length > 0 ||
-            dynamicDocs.length > 0 ||
-            dynamicSelectionSteps !== null ||
-            scholarship.eligibility_section_title ||
-            scholarship.eligibility_subtitle ? (
+          {activeTab === "eligibility" && (
               <EligibilityTab
-                criteria={dynamicEligibility}
-                docs={dynamicDocs}
+                criteria={dynamicEligibility.filter(Boolean)}
+                docs={dynamicDocs.filter(Boolean)}
                 selectionSteps={dynamicSelectionSteps}
                 sectionTitle={scholarship.eligibility_section_title}
                 sectionSubtitle={scholarship.eligibility_subtitle}
               />
-            ) : (
-              <div className="py-16 text-center text-gray-400">
-                <FileX size={56} className="mx-auto mb-3" />
-                <p className="text-[15px] font-medium">
-                  No eligibility information available
-                </p>
-              </div>
-            ))}
+          )}
 
           {activeTab === "timeline" &&
             (hasTimelineTab ? (
@@ -716,29 +677,12 @@ export default function ScholarshipDetailPage({
               </div>
             ))}
 
-          {activeTab === "centers" &&
-            ((Array.isArray(scholarship.exam_centers_new) &&
-              scholarship.exam_centers_new.length > 0) ||
-            (Array.isArray(scholarship.exam_centers) &&
-              scholarship.exam_centers.length > 0) ? (
-              <ExamCentersTab
-                centers={
-                  scholarship.exam_centers_new || scholarship.exam_centers || []
-                }
-              />
-            ) : (
-              <div className="py-16 text-center text-gray-400">
-                <FileX size={56} className="mx-auto mb-3" />
-                <p className="text-[15px] font-medium">
-                  No exam centers information available
-                </p>
-              </div>
-            ))}
+          {activeTab === "centers" && <ExamCentersTab centers={examCenters} />}
 
-          {activeTab === "news" && <NewsTab scholarship={scholarship} />}
+          {activeTab === "news" && <NewsTab scholarship={scholarship} providerNews={providerNews} />}
 
           {activeTab === "achievements" && (
-            <AchievementsTab scholarship={scholarship} />
+            <AchievementsTab scholarship={scholarship} providerNews={providerNews} />
           )}
 
           {activeTab === "gallery" &&

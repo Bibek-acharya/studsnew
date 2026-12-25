@@ -3,7 +3,9 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { ArrowRight, BadgeCheck, Globe, MapPin } from "lucide-react";
 import ContactInfoRow from "@/app/find-college/[id]/components/ContactInfoRow";
+import { entityPath } from "@/lib/seo/entityPath";
 
 function getMapEmbedUrl(mapUrl?: string, address?: string): string {
   if (!mapUrl && !address) return "";
@@ -186,39 +188,64 @@ export default function UniversitySidebar({
       )}
 
       {sponsoredInsts.length > 0 && (
-        <div>
+        <aside aria-label="Sponsored College Directory">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-[20px] font-bold text-gray-900">Affiliated Colleges</h3>
+            <h3 className="text-[20px] font-bold text-gray-900">Sponsored College Directory</h3>
+            <span className="text-[11px] font-bold text-gray-400 tracking-wider">AD</span>
           </div>
           <div className="space-y-4">
-            {sponsoredInsts.map((inst: any) => (
-              <div key={inst.id} className="bg-white border border-gray-200 rounded-[14px] p-5 flex items-center gap-4 transition-colors">
-                <div className="w-[60px] h-[60px] rounded-lg bg-white border border-gray-100 flex items-center justify-center shrink-0 p-1">
-                  {inst.logo_url ? (
-                    <Image src={inst.logo_url} alt={inst.institution_name} width={60} height={60} className="w-full h-full object-contain rounded" />
-                  ) : (
-                    <div className="w-full h-full bg-blue-50 text-blue-600 text-[10px] font-bold flex items-center justify-center rounded uppercase text-center leading-tight">{inst.institution_name?.charAt(0) || "C"}</div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <Link href={`/find-college/${inst.college_id || inst.id}`} className="block">
-                    <h4 className="text-[17px] font-bold text-gray-900 truncate hover:text-brand-hover transition-colors" title={inst.institution_name}>{inst.institution_name}</h4>
-                  </Link>
-                  <div className="flex items-center gap-1.5 text-gray-500 text-[13px] mt-1">
-                    <i className="fa-solid fa-location-dot text-xs"></i>
-                    <span className="truncate">{inst.district || ""}</span>
+            {sponsoredInsts.map((inst: any) => {
+              const href = entityPath("/find-college", `inst_${inst.id}`, inst.institution_name);
+              const programs: string[] = inst.programs || [];
+              return (
+                <div key={inst.id} className="relative bg-white border border-gray-200 rounded-[14px] p-5 flex items-center gap-4 hover:shadow-md transition-shadow">
+                  <div className="w-[60px] h-[60px] rounded-lg bg-white border border-gray-100 flex items-center justify-center shrink-0 p-1">
+                    {inst.logo_url ? (
+                      <Image src={inst.logo_url} alt={inst.institution_name} width={60} height={60} className="w-full h-full object-contain rounded" />
+                    ) : (
+                      <div className="w-full h-full bg-brand-blue rounded" />
+                    )}
                   </div>
-                  {inst.website_url && (
-                    <a href={inst.website_url.startsWith("http") ? inst.website_url : `https://${inst.website_url}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-brand-blue text-[13px] font-medium hover:text-brand-hover mt-1">
-                      <i className="fa-solid fa-globe text-xs"></i>
-                      {inst.website_url.replace(/^https?:\/\//, "")}
-                    </a>
-                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      {/* after: stretches this link over the whole card */}
+                      <Link href={href} className="min-w-0 after:absolute after:inset-0">
+                        <h4 className="text-[17px] font-bold text-gray-900 truncate" title={inst.institution_name}>{inst.institution_name}</h4>
+                      </Link>
+                      {inst.verified && <BadgeCheck className="h-4 w-4 shrink-0 fill-blue-500 text-white" />}
+                    </div>
+                    {inst.district && (
+                      <div className="flex items-center gap-1.5 text-gray-500 text-[13px] mb-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{inst.district}</span>
+                      </div>
+                    )}
+                    {programs.length > 0 && (
+                      <p className="text-[13px] text-gray-600 mb-1.5 line-clamp-2">
+                        {programs.slice(0, 2).join(", ")}
+                        {programs.length > 2 && ` +${programs.length - 2} more`}
+                      </p>
+                    )}
+                    {inst.website_url && (
+                      <a
+                        href={inst.website_url.startsWith("http") ? inst.website_url : `https://${inst.website_url}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative z-10 flex w-fit max-w-full items-center gap-1 text-brand-blue text-[13px] font-medium hover:underline"
+                      >
+                        <Globe className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{inst.website_url.replace(/^https?:\/\//, "")}</span>
+                      </a>
+                    )}
+                    <span className="mt-1.5 flex items-center gap-1 text-[13px] font-semibold text-blue-600">
+                      View Details <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </div>
+        </aside>
       )}
     </div>
   );

@@ -44,6 +44,8 @@ export default function GalleryTab({ galleryList }: GalleryTabProps) {
   for (const img of galleryList) {
     if ((img as any).images) {
       const folder = (img as any).folder || "Gallery";
+      // A named folder shows even before it has photos.
+      if ((img as any).folder && !groups.has(folder)) groups.set(folder, []);
       for (const sub of (img as any).images) {
         const url = sub.url || sub.image || sub.src;
         if (url) {
@@ -78,6 +80,7 @@ export default function GalleryTab({ galleryList }: GalleryTabProps) {
           return (
             <div key={folder}>
               <h3 className="mb-4 text-[16px] font-bold text-gray-800">{folder}</h3>
+              {folderImages.length === 0 && <p className="text-sm text-gray-500">No photos yet.</p>}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
                 {folderImages.slice(0, galCount).map(({ url, abs: idx }) => (
                   <div

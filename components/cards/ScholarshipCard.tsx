@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
   MapPin,
   GraduationCap,
   Calendar,
-  BadgeCheck,
   Bookmark,
   Image as ImageIcon,
 } from "lucide-react";
@@ -110,22 +108,9 @@ export function ScholarshipCard({
           </span>
         </div>
 
-        <h3 className="font-bold text-[16px] leading-tight text-slate-900 mb-1 line-clamp-2">
+        <h3 className="font-bold text-[16px] leading-tight text-slate-900 mb-3.5 line-clamp-2">
           {scholarship.title}
         </h3>
-        <div className="flex items-center gap-1.5 text-[12.5px] text-gray-500 mb-3.5 line-clamp-1">
-          {scholarship.providerId ? (
-            <Link
-              href={`/providers/${scholarship.providerId}`}
-              className="hover:text-blue-600 transition-colors"
-            >
-              {scholarship.org}
-            </Link>
-          ) : (
-            <span>{scholarship.org}</span>
-          )}
-          <BadgeCheck className="w-3.5 h-3.5 text-white fill-[#2563eb]" />
-        </div>
 
         <div className="bg-[#f9fafb] rounded-md p-3.5 border border-gray-100 mb-4 mt-auto flex flex-col gap-2.5">
           <div className="grid grid-cols-2 gap-x-2">

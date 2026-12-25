@@ -512,6 +512,7 @@ export interface University {
   admissions?: any;
   official_notices?: any;
   latest_news?: any;
+  updated_at?: string;
   reviews?: any;
 }
 

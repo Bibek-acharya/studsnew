@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { ExternalLink, Trophy } from "lucide-react";
-import { getPublicNews } from "@/services/scholarshipProviderApi";
 
 const decodeEntities = (text: string) => {
   return text
@@ -19,62 +18,19 @@ const stripHtml = (html: string) => {
   return decodeEntities(html.replace(/<[^>]*>/g, ""));
 };
 
-export default function AchievementsTab({ scholarship }: { scholarship: any }) {
-  const [providerNews, setProviderNews] = useState<any[] | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const data = await getPublicNews(1, 50);
-        if (!mounted) return;
-        if (data?.news?.length) {
-          const pid = scholarship.provider_id;
-          const pname = scholarship.provider;
-          let filtered = data.news;
-          if (pid) {
-            filtered = data.news.filter((n: any) => n.provider_id === pid);
-          } else if (pname) {
-            const q = pname.toLowerCase().split("|")[0].trim();
-            filtered = data.news.filter((n: any) =>
-              n.published_by?.toLowerCase().includes(q),
-            );
-          }
-          setProviderNews(filtered);
-        } else {
-          setProviderNews([]);
-        }
-      } catch {
-        setProviderNews(null);
-      }
-      if (mounted) setLoading(false);
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [scholarship.provider_id, scholarship.provider]);
-
+export default function AchievementsTab({ scholarship, providerNews }: { scholarship: any; providerNews: any[] }) {
   const items = useMemo(() => {
     const result: any[] = [];
 
-    if (providerNews && !loading) {
-      const achievementNews = providerNews.filter(
-        (n: any) => n.news_type?.toLowerCase() === "achievement",
-      );
-      for (const n of achievementNews) {
-        result.push({
-          title: n.title,
-          description: stripHtml(n.short_desc || n.content || "").substring(
-            0,
-            150,
-          ),
-          badge: "Achievement",
-          tags: n.tags || [],
-          link: n.id ? `/news/${(n as any).slug || `provider-${n.id}`}` : "#",
-          image_url: n.image_url,
-        });
-      }
+    for (const n of providerNews.filter((n: any) => n.news_type?.toLowerCase() === "achievement")) {
+      result.push({
+        title: n.title,
+        description: stripHtml(n.short_desc || n.content || "").substring(0, 150),
+        badge: "Achievement",
+        tags: n.tags || [],
+        link: n.id ? `/news/${n.slug || `provider-${n.id}`}` : "#",
+        image_url: n.image_url,
+      });
     }
 
     if (scholarship.news_items?.length) {
@@ -105,27 +61,9 @@ export default function AchievementsTab({ scholarship }: { scholarship: any }) {
     }
 
     return result;
-  }, [providerNews, loading, scholarship.news_items, scholarship.achievements]);
+  }, [providerNews, scholarship.news_items, scholarship.achievements]);
 
-  if (items.length === 0 && !loading) {
-    return (
-      <div>
-        <div className="mb-6">
-          <h2 className="text-[20px] font-bold text-gray-900">
-            Our Achievements
-          </h2>
-          <p className="mt-1 text-[14px] text-gray-500">
-            Milestones and success stories
-          </p>
-        </div>
-        <div className="py-16 text-center text-gray-400">
-          <p className="text-[15px] font-medium">
-            No achievements information available
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (items.length === 0) return null;
 
   const gradients = [
     "from-yellow-500 to-yellow-600",

@@ -159,6 +159,7 @@ const UniversityDetail: React.FC<{ initialUniversity?: any }> = ({ initialUniver
             overviewList={overviewList}
             leadershipList={leadershipList}
             latestNewsList={latestNewsList}
+            updatedAt={uni?.updated_at}
           />
         );
       case "tab-courses":
@@ -206,6 +207,7 @@ const UniversityDetail: React.FC<{ initialUniversity?: any }> = ({ initialUniver
             overviewList={overviewList}
             leadershipList={leadershipList}
             latestNewsList={latestNewsList}
+            updatedAt={uni?.updated_at}
           />
         );
     }

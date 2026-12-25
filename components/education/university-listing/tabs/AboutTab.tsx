@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import RichText from "@/components/RichText";
+import { newestFirst } from "@/lib/universityDisplay";
 import {
   BadgeCheck,
   Eye,
@@ -18,6 +19,7 @@ interface AboutTabProps {
   overviewList: any[];
   leadershipList: any[];
   latestNewsList: any[];
+  updatedAt?: string;
 }
 
 const getYouTubeId = (url: string): string | null => {
@@ -35,7 +37,9 @@ export default function AboutTab({
   overviewList,
   leadershipList,
   latestNewsList,
+  updatedAt,
 }: AboutTabProps) {
+  const news = newestFirst<any>(latestNewsList);
   const [showAllNews, setShowAllNews] = useState(false);
 
   const videoUrl =
@@ -66,8 +70,15 @@ export default function AboutTab({
                 </div>
                 <div className="flex items-center gap-2 text-[13px] text-gray-500 mt-0.5">
                   <span>Content Curator</span>
-                  <span>•</span>
-                  <span>Updated at: {latestNewsList[0]?.date || new Date().toLocaleDateString()}</span>
+                  {updatedAt && (
+                    <>
+                      <span>•</span>
+                      <span>
+                        Updated at:{" "}
+                        {new Date(updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kathmandu" })}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -78,22 +89,23 @@ export default function AboutTab({
             </h3>
           </div>
           <div className="divide-y divide-gray-100">
-            {(showAllNews ? latestNewsList : latestNewsList.slice(0, 10)).map((item: any, idx: number) => (
+            {(showAllNews ? news : news.slice(0, 5)).map((item: any, idx: number) => (
               <div key={idx} className="px-6 py-4 hover:bg-gray-50 transition-colors">
                 <div className="flex items-start gap-3">
                   <span className="text-[13px] font-bold text-blue-600 whitespace-nowrap mt-0.5">{item.date || "-"}</span>
                   <div className="flex-1">
+                    {/* Last paragraph is inline so "View Detail" follows the text. */}
                     <RichText
-                      html={item.text || ""}
+                      html={(item.text || "").replace(/(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)+$/, "")}
                       variant="sm"
-                      className="text-[14px] text-gray-700 leading-relaxed"
+                      className="inline text-[14px] text-gray-700 leading-relaxed [&>p:last-child]:inline"
                     />
                     {item.link && (
                       <a
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-block mt-2 text-[13px] font-semibold text-blue-600 underline hover:text-blue-800 transition-colors"
+                        className="ml-2 whitespace-nowrap text-[13px] font-semibold text-blue-600 underline hover:text-blue-800 transition-colors"
                       >
                         View Detail
                       </a>
@@ -103,13 +115,13 @@ export default function AboutTab({
               </div>
             ))}
           </div>
-          {latestNewsList.length > 10 && !showAllNews && (
+          {news.length > 5 && !showAllNews && (
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50">
               <button
                 onClick={() => setShowAllNews(true)}
                 className="w-full text-center text-[14px] font-semibold text-blue-600 hover:text-blue-800 transition-colors"
               >
-                View More ({latestNewsList.length - 10} more)
+                Load More ({news.length - 5} more)
               </button>
             </div>
           )}

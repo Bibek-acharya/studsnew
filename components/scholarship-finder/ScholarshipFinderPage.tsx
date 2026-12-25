@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Search,
   Image as ImageIcon,
-  BadgeCheck,
   Banknote,
   MapPin,
   GraduationCap,
@@ -21,11 +20,12 @@ import { useAuth } from "@/services/AuthContext";
 import AlertDialog from "@/components/ui/AlertDialog";
 import {
   ScholarshipBasedOnCollege,
-  RecommendedScholarship,
 } from "./ScholarshipAdCarousel";
 import ScholarshipFilterSidebar from "./ScholarshipFilterSidebar";
 import AuthModal from "@/components/auth/AuthModal";
 import SelectScholarshipTypeModal from "./SelectScholarshipTypeModal";
+
+import RecommendedForYou from "./RecommendedForYou";
 
 const SCHOLARSHIPS_PER_PAGE = 18;
 
@@ -323,24 +323,11 @@ const ScholarshipCard = ({
 
         {/* Title & Organization */}
         <h3
-          className="font-bold text-[16px] leading-tight text-slate-900 mb-1 hover:text-brand-blue line-clamp-2"
+          className="font-bold text-[16px] leading-tight text-slate-900 mb-3.5 hover:text-brand-blue line-clamp-2"
           title={dateStatusLabel || undefined}
         >
           {scholarship.title}
         </h3>
-        <div className="flex items-center gap-1.5 text-[12.5px] text-gray-500 mb-3.5 line-clamp-1">
-          {scholarship.providerId ? (
-            <Link
-              href={`/providers/${scholarship.providerId}`}
-              className="hover:text-blue-600 transition-colors"
-            >
-              {scholarship.org}
-            </Link>
-          ) : (
-            <span className="text-gray-500">{scholarship.org}</span>
-          )}
-          <BadgeCheck className="w-3.5 h-3.5 text-white fill-[#2563eb]" />
-        </div>
 
         {/* Details Box */}
         <div className="bg-[#f9fafb] rounded-md p-3.5 border border-gray-100 mb-4 mt-auto flex flex-col gap-2.5">
@@ -824,6 +811,8 @@ const FeaturedScholarshipsPage = ({
                 )}
               </div>
 
+              {currentPage === 1 && !searchQuery && <RecommendedForYou />}
+
               {/* Scholarship Cards Grid */}
               {scholarships.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 px-4">
@@ -838,7 +827,7 @@ const FeaturedScholarshipsPage = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {scholarships.map((scholarship, index) => {
                     const isAfter2Rows = (index + 1) % 6 === 0 && index > 0;
-                    const showAd = index < 12 && isAfter2Rows;
+                    const showAd = index >= 6 && index < 12 && isAfter2Rows;
                     const adIndex = Math.floor(index / 6);
 
                     return (
@@ -857,7 +846,6 @@ const FeaturedScholarshipsPage = ({
                         />
                         {showAd && (
                           <div className="col-span-1 md:col-span-2 lg:col-span-3 w-full">
-                            {adIndex === 0 && <RecommendedScholarship />}
                             {adIndex === 1 && <ScholarshipBasedOnCollege />}
                           </div>
                         )}

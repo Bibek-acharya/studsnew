@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, CloudUpload, File, X, Loader2 } from "lucide-react";
+import { ArrowRight, Check, CloudUpload, File, X, Loader2 } from "lucide-react";
+import { isAdmissionClosed } from "@/lib/universityDisplay";
 import EmptyTabState from "@/app/find-college/[id]/components/EmptyTabState";
 
 interface AdmissionsTabProps {
@@ -57,11 +58,18 @@ export default function AdmissionsTab({
                           {ad.faculty && <p className="text-[13px] text-gray-500">{ad.faculty}</p>}
                         </div>
                         <div className="col-span-2 text-[14px] text-gray-600">{ad.opens_from || "-"}</div>
-                        <div className="col-span-2 text-[14px] text-gray-600">{ad.deadline || "-"}</div>
+                        <div className="col-span-2 text-[14px] text-gray-600">
+                          {ad.deadline || "-"}
+                          {isAdmissionClosed(ad.deadline) && (
+                            <span className="mt-1 block w-fit rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-600">
+                              Admission Closed
+                            </span>
+                          )}
+                        </div>
                         <div className="col-span-3 text-[14px] text-gray-600">{ad.short_description || "-"}</div>
                         <div className="col-span-2">
-                          <Link href={`/universities/${universityId}/affiliated-colleges`} className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700">
-                            View Colleges
+                          <Link href={`/universities/${universityId}/affiliated-colleges`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-blue-600 hover:text-blue-800">
+                            View Colleges <ArrowRight className="h-4 w-4" />
                           </Link>
                         </div>
                       </div>
@@ -137,6 +145,9 @@ export default function AdmissionsTab({
                     className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                 </div>
+                {notice.description && (
+                  <p className="whitespace-pre-line break-words px-4 py-3 text-[14px] text-gray-600">{notice.description}</p>
+                )}
               </div>
             ))}
           </div>

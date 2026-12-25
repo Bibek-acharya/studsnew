@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Newspaper, Calendar } from "lucide-react";
 import { apiService } from "@/services/api";
+import Pagination from "@/components/ui/Pagination";
 import EmptyTabState from "@/app/find-college/[id]/components/EmptyTabState";
 
 interface NewsTabProps {
@@ -38,24 +39,33 @@ export default function NewsTab({ universityId }: NewsTabProps) {
   const [uniNews, setUniNews] = useState<any[]>([]);
   const [uniNewsLoading, setUniNewsLoading] = useState(false);
   const [newsCategory, setNewsCategory] = useState("all");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     if (!universityId) return;
+    let stale = false;
     (async () => {
       setUniNewsLoading(true);
       try {
-        const params: any = { page: 1, limit: 50 };
+        const params: any = { page, limit: 10 };
         if (newsCategory !== "all") params.category = newsCategory;
         const res = await apiService.getUniversityNews(universityId, params);
-        const list = res?.data?.news || res?.news || [];
-        setUniNews(list);
+        if (stale) return;
+        setUniNews(res?.data?.news || res?.news || []);
+        setTotalPages(res?.data?.meta?.pages || res?.meta?.pages || 1);
       } catch {
+        if (stale) return;
         setUniNews([]);
+        setTotalPages(1);
       } finally {
-        setUniNewsLoading(false);
+        if (!stale) setUniNewsLoading(false);
       }
     })();
-  }, [universityId, newsCategory]);
+    return () => {
+      stale = true;
+    };
+  }, [universityId, newsCategory, page]);
 
   return (
     <div className="px-4 sm:px-0">
@@ -67,7 +77,10 @@ export default function NewsTab({ universityId }: NewsTabProps) {
         {["all", "Admission", "Scholarship", "Exams", "News", "Notice", "Events", "Achievements", "Others"].map((cat) => (
           <button
             key={cat}
-            onClick={() => setNewsCategory(cat)}
+            onClick={() => {
+              setNewsCategory(cat);
+              setPage(1);
+            }}
             className={`px-4 py-2 rounded-md text-sm font-medium transition ${newsCategory === cat ? "bg-brand-blue text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
           >
             {cat === "all" ? "All" : cat}
@@ -120,6 +133,7 @@ export default function NewsTab({ universityId }: NewsTabProps) {
       ) : (
         <EmptyTabState tabName="News & Notices" />
       )}
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
   );
 }

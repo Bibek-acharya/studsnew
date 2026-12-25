@@ -10,7 +10,6 @@ import { ArrowRight,
   MapPin,
   GraduationCap,
   Calendar,
-  BadgeCheck,
   Banknote,
   Image as ImageIcon,
 } from "lucide-react";
@@ -187,16 +186,10 @@ const FinancialAidSection: React.FC<FinancialAidSectionProps> = ({
 
                   {/* Title & Organization */}
                   <h3
-                    className="font-bold text-[16px] leading-tight text-slate-900 mb-1 hover:text-brand-blue line-clamp-2"
+                    className="font-bold text-[16px] leading-tight text-slate-900 mb-3.5 hover:text-brand-blue line-clamp-2"
                   >
                     {scholarship.title || "Scholarship"}
                   </h3>
-                  <div className="flex items-center gap-1.5 text-[12.5px] text-gray-500 mb-3.5 line-clamp-1">
-                    <span className="text-gray-500">
-                      {scholarship.provider || "Tribhuvan University, Nepal"}
-                    </span>
-                    <BadgeCheck className="w-3.5 h-3.5 text-white fill-[#2563eb]" />
-                  </div>
 
                   {/* Details Box */}
                   <div className="bg-[#f9fafb] rounded-md p-3.5 border border-gray-100 mb-4 mt-auto flex flex-col gap-2.5">
