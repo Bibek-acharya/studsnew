@@ -73,7 +73,9 @@ describe("mockTestsApi public endpoints", () => {
 
     const detail = await mockTestsApi.getMockTest(3);
 
-    expect(mockedApiRequest).toHaveBeenCalledWith("/api/v1/mock-tests/3");
+    expect(mockedApiRequest).toHaveBeenCalledWith("/api/v1/mock-tests/3", {
+      suppressAuthExpired: true,
+    });
     expect(detail.id).toBe(3);
     expect(detail.questions).toEqual([]);
   });

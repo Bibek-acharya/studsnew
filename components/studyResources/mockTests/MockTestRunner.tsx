@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   Bookmark,
@@ -69,6 +69,10 @@ export default function MockTestRunner({
   initialTest,
 }: MockTestRunnerProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const loginHref = `/login?redirect=${encodeURIComponent(
+    pathname || `/study-resources/mock-test/${testId}`,
+  )}`;
   const { user } = useAuth();
 
   const [test, setTest] = useState<PublicMockTestDetail | null>(
@@ -96,6 +100,10 @@ export default function MockTestRunner({
       const detail = await mockTestsApi.getMockTest(testId);
       setTest(detail);
     } catch (err) {
+      if ((err as { status?: number }).status === 401) {
+        router.replace(loginHref);
+        return;
+      }
       setLoadError(
         err instanceof Error ? err.message : "Failed to load this mock test",
       );
@@ -103,7 +111,7 @@ export default function MockTestRunner({
     } finally {
       setLoading(false);
     }
-  }, [testId]);
+  }, [testId, router, loginHref]);
 
   useEffect(() => {
     if (initialTest) return;
@@ -117,6 +125,10 @@ export default function MockTestRunner({
       })
       .catch((err: unknown) => {
         if (!active) return;
+        if ((err as { status?: number }).status === 401) {
+          router.replace(loginHref);
+          return;
+        }
         setLoadError(
           err instanceof Error ? err.message : "Failed to load this mock test",
         );
@@ -127,7 +139,7 @@ export default function MockTestRunner({
     return () => {
       active = false;
     };
-  }, [testId, initialTest]);
+  }, [testId, initialTest, router, loginHref]);
 
   const questions = useMemo(() => test?.questions ?? [], [test]);
   const answeredCount = useMemo(
@@ -227,10 +239,6 @@ export default function MockTestRunner({
     setCurrentIndex(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const loginHref = `/login?redirect=${encodeURIComponent(
-    pathname || `/study-resources/mock-test/${testId}`,
-  )}`;
 
   if (loading) {
     return (

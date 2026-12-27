@@ -465,7 +465,11 @@ export const mockTestsApi = {
   },
 
   async getMockTest(id: number | string): Promise<PublicMockTestDetail> {
-    const response = await apiRequest<unknown>(`/api/v1/mock-tests/${id}`);
+    // A gated paper answers 401 to a visitor. The global auth-expired handler
+    // would send them to the landing page; the runner sends them to login.
+    const response = await apiRequest<unknown>(`/api/v1/mock-tests/${id}`, {
+      suppressAuthExpired: true,
+    });
     return toPublicMockTestDetail(unwrapData(response));
   },
 
