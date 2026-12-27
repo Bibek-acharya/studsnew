@@ -51,21 +51,27 @@ export default function FilterAccordion({
           >
             {title}
           </span>
-          {count > 0 && (
+          {count > 0 && large && (
+            <span className="ml-auto text-xs font-semibold text-[#2433F5]">
+              <span className="sr-only">{count} selected</span>
+              <span aria-hidden="true">{count}</span>
+            </span>
+          )}
+          {count > 0 && !large && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ECEEFF] px-1.5 text-xs font-bold text-[#2433F5]">
               <span className="sr-only">{count} selected</span>
               <span aria-hidden="true">{count}</span>
             </span>
           )}
           <ChevronDown
-            size={16}
+            size={large ? 20 : 16}
             aria-hidden="true"
-            className={`ml-auto shrink-0 text-[#5B6178] transition-transform duration-200 ${
+            className={`${large && count > 0 ? "" : "ml-auto"} shrink-0 text-[#5B6178] transition-transform duration-200 ${
               open ? "rotate-180" : ""
             }`}
           />
         </button>
-        {onClear && count > 0 && (
+        {!large && onClear && count > 0 && (
           <button
             type="button"
             onClick={onClear}
@@ -76,6 +82,17 @@ export default function FilterAccordion({
         )}
       </div>
       <div id={panelId} hidden={!open} className="pb-4">
+        {large && onClear && count > 0 && (
+          <div className="-mt-1 mb-1 flex justify-end">
+            <button
+              type="button"
+              onClick={onClear}
+              className="min-h-[30px] border-0 bg-transparent px-0.5 text-xs font-semibold text-[#2433F5] hover:text-[#1726C4]"
+            >
+              Clear
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </div>

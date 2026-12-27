@@ -645,9 +645,19 @@ export const studyResourcesApi = {
    */
   async getFacetOptions(
     type?: string,
-    options: { signal?: AbortSignal; revalidate?: number } = {},
+    options: {
+      signal?: AbortSignal;
+      revalidate?: number;
+      /** Narrow the subject list to what these levels and faculties hold. */
+      levels?: string[];
+      faculties?: string[];
+    } = {},
   ): Promise<FacetOptions> {
-    const qs = type ? `?type=${encodeURIComponent(type)}` : "";
+    const params = new URLSearchParams();
+    if (type) params.set("type", type);
+    options.levels?.forEach((level) => params.append("level", level));
+    options.faculties?.forEach((faculty) => params.append("faculty", faculty));
+    const qs = params.size ? `?${params}` : "";
     const init: RequestInit = {};
     if (options.signal) init.signal = options.signal;
     if (options.revalidate !== undefined) {

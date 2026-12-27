@@ -94,13 +94,19 @@ export default function StudyResourceFilterPanel({
     <div
       className={`relative w-full border border-[#E4E7F2] bg-white ${notesLayout ? "rounded-2xl p-[22px]" : "rounded-[14px] p-5"}`}
     >
-      <div className="mb-1 flex items-center justify-between gap-3 pb-4">
+      <div className={`flex items-center justify-between gap-3 ${notesLayout ? "pb-2.5" : "mb-1 pb-4"}`}>
         <div className="flex items-center gap-3">
-          <SlidersHorizontal
-            size={18}
-            className="text-[#0B1035]"
-            aria-hidden="true"
-          />
+          {notesLayout ? (
+            // The board's own sliders mark: three rails with filled knobs.
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="text-[#0B1035]" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+              <circle cx="9" cy="6" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="16" cy="12" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="7" cy="18" r="2.5" fill="currentColor" stroke="none" />
+            </svg>
+          ) : (
+            <SlidersHorizontal size={18} className="text-[#0B1035]" aria-hidden="true" />
+          )}
           <h2
             className={`m-0 font-bold text-[#0B1035] ${notesLayout ? "text-2xl tracking-[-0.01em]" : "text-base"}`}
           >

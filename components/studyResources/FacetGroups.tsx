@@ -89,7 +89,11 @@ function GroupBody({
   shown,
   picked,
   onToggle,
+  large,
+  hint,
 }: {
+  large?: boolean;
+  hint?: string;
   group: FacetGroupSpec;
   shown: ShownOption[];
   picked: string[];
@@ -127,12 +131,19 @@ function GroupBody({
     );
   }
 
-  const visible =
+  const matching =
     group.ui === "search" && subjectQuery.trim()
-      ? shown.filter((o) =>
-          o.label.toLowerCase().includes(subjectQuery.trim().toLowerCase()),
+      ? shown.filter(
+          (o) =>
+            (large && isPicked(picked, o.value)) ||
+            o.label.toLowerCase().includes(subjectQuery.trim().toLowerCase()),
         )
       : shown;
+  // The board keeps what is ticked at the top of a searchable list.
+  const visible =
+    large && group.ui === "search"
+      ? [...matching].sort((a, b) => Number(isPicked(picked, b.value)) - Number(isPicked(picked, a.value)))
+      : matching;
 
   return (
     <div className="flex flex-col gap-1">
@@ -192,12 +203,21 @@ function GroupBody({
               />
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
               {option.count !== null && (
-                <span className="text-xs text-[#5B6178]">{option.count}</span>
+                <span
+                  className={
+                    large
+                      ? "min-w-[26px] rounded-full bg-[#F1F2F8] px-[7px] py-px text-center text-xs font-semibold text-[#5B6178]"
+                      : "text-xs text-[#5B6178]"
+                  }
+                >
+                  {option.count}
+                </span>
               )}
             </label>
           );
         })}
       </div>
+      {hint && <p className="m-0 mt-1.5 text-xs text-[#5B6178]">{hint}</p>}
     </div>
   );
 }
@@ -229,10 +249,11 @@ export default function FacetGroups({
     setManual((prev) => ({ ...prev, [id]: !(prev[id] ?? fallback) }));
 
   return (
-    <div className="mt-4">
+    <div className={large ? "" : "mt-4"}>
       {groups.map((group, index) => {
         const picked = selection[group.key] ?? [];
-        const fallback = index < 2 || picked.length > 0;
+        // The notes board opens with every section closed.
+        const fallback = !large && (index < 2 || picked.length > 0);
         return (
           <FilterAccordion
             key={group.key}
@@ -250,6 +271,14 @@ export default function FacetGroups({
               shown={shownOptions(group, options[group.key], picked)}
               picked={picked}
               onToggle={(value) => onToggle(group.key, value)}
+              large={large}
+              hint={
+                large && group.key === "subject"
+                  ? selection.level?.length || selection.faculty?.length
+                    ? `${shownOptions(group, options[group.key], picked).length} subjects for your level and faculty`
+                    : "Choose a level or faculty to narrow this list"
+                  : undefined
+              }
             />
           </FilterAccordion>
         );

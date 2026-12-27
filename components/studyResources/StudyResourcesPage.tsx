@@ -315,14 +315,21 @@ export default function StudyResourcesPage({
   // The option lists come from their own endpoint so a signed-in student, whose
   // list is a different route, still sees the same vocabulary. Best-effort: the
   // panel keeps working from its fixed lists if this fails.
+  // Strings, so the facet request only repeats when the choice itself changes.
+  const narrowLevels = isNotes ? (facetSelection.level ?? []).join("\n") : "";
+  const narrowFaculties = isNotes ? (facetSelection.faculty ?? []).join("\n") : "";
   useEffect(() => {
     const controller = new AbortController();
     studyResourcesApi
-      .getFacetOptions(lockedType, { signal: controller.signal })
+      .getFacetOptions(lockedType, {
+        signal: controller.signal,
+        levels: narrowLevels ? narrowLevels.split("\n") : undefined,
+        faculties: narrowFaculties ? narrowFaculties.split("\n") : undefined,
+      })
       .then(setFacetOptions)
       .catch(() => {});
     return () => controller.abort();
-  }, [lockedType]);
+  }, [lockedType, narrowLevels, narrowFaculties]);
 
   const yearsSortedDesc = useMemo(
     () =>
@@ -703,7 +710,7 @@ export default function StudyResourcesPage({
     <div className="min-h-screen bg-white text-[#0B1035]">
       {/* Header band: breadcrumb, title and the collection search */}
       <section className="border-b border-[#E4E7F2] bg-white">
-        <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-8 pt-7">
+        <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[87.5rem]:px-0 flex-col gap-5 pb-8 pt-7">
           {showBreadcrumb && (
             <nav
               aria-label="Breadcrumb"
@@ -787,7 +794,7 @@ export default function StudyResourcesPage({
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 pb-14 pt-7">
+      <div className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[87.5rem]:px-0 pb-14 pt-7">
         <div className="flex flex-col gap-6 lg:flex-row lg:flex-nowrap lg:gap-8">
           {/* Desktop filter sidebar */}
           <aside className="hidden w-full shrink-0 lg:block lg:w-75">

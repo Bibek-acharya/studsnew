@@ -76,7 +76,7 @@ export default async function StudyResourceDetailPage({ params }: Props) {
   const shown = facts.filter(([, v]) => v !== undefined && v !== "");
 
   return (
-    <main className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 py-8">
+    <main className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[87.5rem]:px-0 py-8">
       <JsonLd
         data={[
           breadcrumbJsonLd([
