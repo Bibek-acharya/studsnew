@@ -603,7 +603,7 @@ describe("when the filter empties the page", () => {
   test("offers a way back to the whole catalogue", async () => {
     const container = await render("affordable=1");
     const back = buttonWithText(container, "Show all resources");
-    expect(back.className).toContain("bg-brand-blue");
+    expect(back.className).toContain("bg-[#2433F5]");
 
     await act(async () => {
       back.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -618,8 +618,7 @@ describe("when the filter empties the page", () => {
     mockTotal = 0;
     const container = await render("affordable=1");
 
-    expect(container.textContent).toContain("No notes match these filters");
-    expect(container.textContent).toContain("Try removing a filter or searching for a different subject.");
+    expect(container.textContent).toContain("No notes yet");
     expect(container.textContent).not.toContain("Nothing You Can Unlock Here Yet");
   });
 });

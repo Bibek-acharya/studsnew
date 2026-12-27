@@ -26,10 +26,10 @@ import {
   type PublicMockTest,
 } from "@/services/mockTestsApi";
 import CourseCombobox from "@/components/studyResources/CourseCombobox";
+import EmptyState from "@/components/studyResources/EmptyState";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
 import { StarRow } from "@/components/studyResources/reviews/Stars";
 import { useAuth } from "@/services/AuthContext";
-import { useRouter } from "next/navigation";
 import FacetGroups from "@/components/studyResources/FacetGroups";
 import FilterAccordion from "@/components/studyResources/FilterAccordion";
 import { MOCK_TEST_FACET_GROUPS } from "@/components/studyResources/facetConfig";
@@ -38,7 +38,7 @@ import type {
   FacetOptions,
   FacetSelection,
 } from "@/services/catalogFacets";
-import { hasFacetSelection } from "@/services/catalogFacets";
+import { countFacetSelection, hasFacetSelection } from "@/services/catalogFacets";
 import { requireStudyResourceCategory } from "../studyResourceCategories";
 
 const PAGE_SIZE = 12;
@@ -86,7 +86,7 @@ function TestCard({
 }) {
   return (
     <article className="flex h-full min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
-      <div className="flex h-[88px] items-center justify-center rounded-[10px] border border-[#E4E7F2] bg-white text-[#2433F5]">
+      <div className="flex h-[88px] items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
         <ClipboardList className="h-9 w-9" aria-hidden="true" />
       </div>
 
@@ -186,7 +186,6 @@ export default function MockTestListPage({
   const [openCourse, setOpenCourse] = useState(true);
   const [openYear, setOpenYear] = useState(true);
   const [reviewTarget, setReviewTarget] = useState<PublicMockTest | null>(null);
-  const router = useRouter();
   const { user } = useAuth();
   const [facetOptions, setFacetOptions] = useState<FacetOptions>({});
 
@@ -621,17 +620,16 @@ export default function MockTestListPage({
               {error}
             </div>
           ) : showEmpty ? (
-            <div className="rounded-[14px] border border-dashed border-[#CDD2E4] bg-white p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECEEFF] text-[#2433F5]">
-                <ClipboardList className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <p className="mt-4 text-sm font-semibold text-[#0B1035]">
-                No mock tests match these filters
-              </p>
-              <p className="mt-1 text-sm text-[#5B6178]">
-                Try removing a filter or searching for a different subject.
-              </p>
-            </div>
+            searchQuery || courseFilter || yearFilter || minRating || countFacetSelection(facetSelection) ? (
+              <EmptyState
+                kind="mock-tests"
+                title="No mock tests match these filters"
+                body="Remove one filter above, or clear them all to see every mock test."
+                action={{ label: "Clear all filters", icon: "clear", onClick: resetFilters }}
+              />
+            ) : (
+              <EmptyState kind="mock-tests" title="No mock tests yet" body="New mock tests will appear here." />
+            )
           ) : (
             <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
               {tests.map((test) => (
@@ -682,10 +680,6 @@ export default function MockTestListPage({
           title={reviewTarget.title}
           noun="mock test"
           signedIn={Boolean(user)}
-          onSignIn={() => {
-            setReviewTarget(null);
-            router.push("/login");
-          }}
           onChanged={(summary) =>
             setTests((prev) =>
               prev.map((t) =>

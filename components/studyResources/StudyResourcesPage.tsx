@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  FolderOpen,
   Loader2,
   Search,
   SlidersHorizontal,
@@ -26,6 +25,7 @@ import ResourceCard from "@/components/studyResources/ResourceCard";
 import { useResourceBookmarks } from "@/components/studyResources/useResourceBookmarks";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
 import NotesViewerDialog from "@/components/studyResources/notes/NotesViewerDialog";
+import EmptyState from "@/components/studyResources/EmptyState";
 import UploadDialog from "@/components/studyResources/upload/UploadDialog";
 import {
   UPLOAD_KINDS,
@@ -489,6 +489,11 @@ export default function StudyResourcesPage({
    */
   const CatalogHeading = lockedCategory || heading ? "h1" : "h2";
   const title = heading?.title ?? lockedCategory?.label ?? DEFAULT_TITLE;
+  const emptyNoun = lockedCategory?.copy?.nounPlural ?? "resources";
+  const emptyItem = lockedType === "video-lectures" ? "lecture" : (lockedCategory?.copy?.nounOne ?? "resource");
+  const isFiltered = Boolean(
+    searchQuery || courseFilter || yearFilter || dateRange || minRating || countFacetSelection(facetSelection),
+  );
   const description =
     heading?.description ??
     lockedCategory?.pageDescription ??
@@ -936,64 +941,41 @@ export default function StudyResourcesPage({
                   ))}
                 </div>
               ) : resources.length === 0 ? (
-                <div
-                  className={`flex flex-col items-center justify-center px-4 ${
-                    isNotes
-                      ? "rounded-2xl border border-dashed border-[#CDD2E4] bg-white py-12 text-center"
-                      : "py-20"
-                  }`}
-                >
-                  <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-white">
-                    <FolderOpen className="h-10 w-10 text-gray-300" />
-                  </div>
-                  <h2 className="text-xl font-bold text-gray-900">
-                    {lockedCategory?.copy
-                      ? `No ${lockedCategory.copy.nounPlural} match these filters`
-                      : "No Resources Found"}
-                  </h2>
-                  <p className="mt-2 text-sm text-gray-500">
-                    {lockedCategory?.copy
-                      ? "Try removing a filter or searching for a different subject."
-                      : "Try changing your search or filters."}
-                  </p>
-                  {isNotes && (
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="mt-4 h-11 rounded-[10px] border-0 bg-[#2433F5] px-5 text-[15px] font-semibold text-white hover:bg-[#1726C4]"
-                    >
-                      Clear all filters
-                    </button>
-                  )}
-                </div>
+                isFiltered ? (
+                  <EmptyState
+                    kind={lockedType}
+                    title={`No ${emptyNoun} match these filters`}
+                    body={`Remove one filter above, or clear them all to see every ${emptyItem}.`}
+                    action={{ label: "Clear all filters", icon: "clear", onClick: handleReset }}
+                  />
+                ) : (
+                  <EmptyState
+                    kind={lockedType}
+                    title={`No ${emptyNoun} yet`}
+                    body={
+                      uploadKind
+                        ? `Have a ${emptyItem} to share? Be the first to upload one.`
+                        : "New material will appear here."
+                    }
+                    action={
+                      uploadKind
+                        ? {
+                            label: uploadKind === "video-lectures" ? "Upload video" : UPLOAD_KINDS[uploadKind].button,
+                            icon: "upload",
+                            onClick: () => (user ? setUploadOpen(true) : router.push("/login")),
+                          }
+                        : undefined
+                    }
+                  />
+                )
               ) : filteredOutEverything ? (
-                /*
-                  The filter emptied a page that had results, so the empty state
-                  is the same treatment as the one above — same ground, same
-                  tile, same grey icon — with copy that says what happened and a
-                  way back. The page can only be here because every item on it
-                  was positively unaffordable, so "nothing here is covered" is
-                  what the screen actually established.
-                */
-                <div className="flex flex-col items-center justify-center px-4 py-20">
-                  <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-white">
-                    <FolderOpen className="h-10 w-10 text-gray-300" />
-                  </div>
-                  <h2 className="text-xl font-bold text-gray-900">
-                    Nothing You Can Unlock Here Yet
-                  </h2>
-                  <p className="mt-2 text-sm text-gray-500">
-                    Nothing here is covered by your StudsTokens right now. Clear
-                    the filter to browse the whole catalogue.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => writeAffordableParam(false)}
-                    className="mt-6 rounded-md bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
-                  >
-                    Show all resources
-                  </button>
-                </div>
+                // The page had results and the affordable filter hid every one.
+                <EmptyState
+                  kind={lockedType}
+                  title="Nothing You Can Unlock Here Yet"
+                  body="Nothing here is covered by your StudsTokens right now. Clear the filter to browse the whole catalogue."
+                  action={{ label: "Show all resources", icon: "clear", onClick: () => writeAffordableParam(false) }}
+                />
               ) : (
                 <>
                   {watchError && (
@@ -1158,10 +1140,6 @@ export default function StudyResourcesPage({
           title={reviewTarget.title}
           noun="resource"
           signedIn={Boolean(user)}
-          onSignIn={() => {
-            setReviewTarget(null);
-            router.push("/login");
-          }}
           onChanged={(summary) =>
             setResources((prev) =>
               prev.map((r) =>

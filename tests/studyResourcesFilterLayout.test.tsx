@@ -674,8 +674,7 @@ describe("StudyResourcesPage result states", () => {
   test("an empty result set reads like Find College's empty state", async () => {
     const container = await render();
 
-    expect(container.textContent).toContain("No Resources Found");
-    expect(container.textContent).toContain("Try changing your search or filters.");
+    expect(container.textContent).toContain("No resources yet");
   });
 
   test("each card renders the extracted ResourceCard, not an inline copy", async () => {
