@@ -64,8 +64,14 @@ export default async function MockTestDetailPage({
   const testId = parseTestId(id);
   if (testId === null) notFound();
 
-  const test = await getTest(testId);
-  if (!test) notFound();
+  let test = null;
+  try {
+    test = await mockTestsApi.getMockTest(testId);
+  } catch (err) {
+    // Only a missing paper is a 404. A coin-gated one refuses this server fetch,
+    // which has no session, so the runner loads it with the student's own.
+    if ((err as { status?: number }).status === 404) notFound();
+  }
 
   return <MockTestRunner testId={testId} initialTest={test} />;
 }
