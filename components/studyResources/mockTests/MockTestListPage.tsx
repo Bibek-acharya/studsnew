@@ -25,13 +25,11 @@ import {
   type MockTestSort,
   type PublicMockTest,
 } from "@/services/mockTestsApi";
-import CourseCombobox from "@/components/studyResources/CourseCombobox";
 import EmptyState from "@/components/studyResources/EmptyState";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
 import { StarRow } from "@/components/studyResources/reviews/Stars";
 import { useAuth } from "@/services/AuthContext";
-import FacetGroups from "@/components/studyResources/FacetGroups";
-import FilterAccordion from "@/components/studyResources/FilterAccordion";
+import StudyResourceFilterPanel from "@/components/studyResources/StudyResourceFilterPanel";
 import { MOCK_TEST_FACET_GROUPS } from "@/components/studyResources/facetConfig";
 import type {
   FacetKey,
@@ -49,9 +47,6 @@ const SORT_OPTIONS: { value: MockTestSort; label: string }[] = [
   { value: "shortest", label: "Shortest first" },
 ];
 const category = requireStudyResourceCategory("mock-test");
-
-const inputClass =
-  "h-11 w-full rounded-lg border border-[#CDD2E4] bg-white px-3 text-sm text-[#0B1035] outline-none transition placeholder:text-[#8A90A8] focus:border-[#2433F5] focus:ring-1 focus:ring-[#2433F5]";
 
 /** The three promises under the header, straight from the prototype. */
 const HIGHLIGHTS = [
@@ -177,14 +172,9 @@ export default function MockTestListPage({
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
-  const [yearFilter, setYearFilter] = useState("");
   const [sort, setSort] = useState<MockTestSort>("newest");
-  const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
-  const [minRating, setMinRating] = useState(0);
-  const [openCourse, setOpenCourse] = useState(true);
-  const [openYear, setOpenYear] = useState(true);
   const [reviewTarget, setReviewTarget] = useState<PublicMockTest | null>(null);
   const { user } = useAuth();
   const [facetOptions, setFacetOptions] = useState<FacetOptions>({});
@@ -192,11 +182,15 @@ export default function MockTestListPage({
   useEffect(() => {
     const controller = new AbortController();
     mockTestsApi
-      .getFacetOptions({ signal: controller.signal })
+      .getFacetOptions({
+        signal: controller.signal,
+        levels: facetSelection.level,
+        faculties: facetSelection.faculty,
+      })
       .then(setFacetOptions)
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [facetSelection.level, facetSelection.faculty]);
 
   const toggleFacet = (key: FacetKey, value: string) => {
     setFacetSelection((previous) => {
@@ -219,20 +213,13 @@ export default function MockTestListPage({
       const result = await mockTestsApi.listMockTests({
         q: searchQuery || undefined,
         course: courseFilter || undefined,
-        year: yearFilter || undefined,
         facets: hasFacetSelection(facetSelection) ? facetSelection : undefined,
-        minRating: minRating || undefined,
         sort,
         page,
         limit: PAGE_SIZE,
       });
       setTests(result.items);
       setTotal(result.total);
-      const years = new Set<string>();
-      result.items.forEach((item) => {
-        if (item.year?.trim()) years.add(item.year.trim());
-      });
-      setYearOptions(Array.from(years));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load mock tests",
@@ -245,9 +232,7 @@ export default function MockTestListPage({
   }, [
     searchQuery,
     courseFilter,
-    yearFilter,
     facetSelection,
-    minRating,
     sort,
     page,
   ]);
@@ -261,19 +246,6 @@ export default function MockTestListPage({
     loadTests();
   }, [loadTests, initialPage]);
 
-  const yearsSortedDesc = useMemo(
-    () =>
-      [...yearOptions].sort((a, b) => {
-        const na = Number(a);
-        const nb = Number(b);
-        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) {
-          return nb - na;
-        }
-        return b.localeCompare(a);
-      }),
-    [yearOptions],
-  );
-
   // The banner needs a real signal, so it appears only on the first page of an
   // unfiltered list and only for a test somebody has actually attempted.
   const featured = useMemo(() => {
@@ -281,9 +253,7 @@ export default function MockTestListPage({
       page !== 1 ||
       searchQuery ||
       courseFilter ||
-      yearFilter ||
-      hasFacetSelection(facetSelection) ||
-      minRating > 0
+      hasFacetSelection(facetSelection)
     )
       return null;
     const best = tests.reduce<PublicMockTest | null>(
@@ -296,9 +266,7 @@ export default function MockTestListPage({
     page,
     searchQuery,
     courseFilter,
-    yearFilter,
     facetSelection,
-    minRating,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -310,9 +278,7 @@ export default function MockTestListPage({
     setSearchInput("");
     setSearchQuery("");
     setCourseFilter("");
-    setYearFilter("");
     setFacetSelection({});
-    setMinRating(0);
     setSort("newest");
     setPage(1);
   };
@@ -321,87 +287,44 @@ export default function MockTestListPage({
     setPage(1);
   };
 
-  const filters = (
-    <div className="w-full rounded-[14px] border border-[#E4E7F2] bg-white p-5">
-      <div className="flex items-center justify-between gap-3 border-b border-[#E4E7F2] pb-4">
-        <h2 className="m-0 flex items-center gap-2 text-base font-bold text-[#0B1035]">
-          <SlidersHorizontal size={18} aria-hidden="true" />
-          Filters
-        </h2>
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="min-h-10 border-0 bg-transparent px-1 text-[13px] font-semibold text-[#2433F5] transition-colors hover:text-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-        >
-          Reset
-        </button>
-      </div>
-      <FilterAccordion
-        title="Course"
-        divider={false}
-        open={openCourse}
-        onToggle={() => setOpenCourse((v) => !v)}
-        count={courseFilter ? 1 : 0}
-        onClear={() => {
-          setCourseFilter("");
-          setPage(1);
-        }}
-      >
-        <CourseCombobox
-          value={courseFilter}
-          onChange={(value) => {
-            setCourseFilter(value);
-            setPage(1);
-          }}
-          allowEmpty
-          emptyLabel="All courses"
-          placeholder="All courses"
-          inputClassName={inputClass}
-        />
-      </FilterAccordion>
-      <FilterAccordion
-        title="Year"
-        open={openYear}
-        onToggle={() => setOpenYear((v) => !v)}
-        count={yearFilter ? 1 : 0}
-        onClear={() => {
-          setYearFilter("");
-          setPage(1);
-        }}
-      >
-        <select
-          value={yearFilter}
-          onChange={(e) => {
-            setYearFilter(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter tests by year"
-          className={inputClass}
-        >
-          <option value="">All years</option>
-          {yearsSortedDesc.map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </select>
-      </FilterAccordion>
-      <FacetGroups
-        groups={MOCK_TEST_FACET_GROUPS}
-        options={facetOptions}
-        selection={facetSelection}
-        onToggle={toggleFacet}
-        minRating={minRating}
-        onMinRatingChange={(value) => {
-          setMinRating(value);
-          setPage(1);
-        }}
-        onClear={(key) => {
-          setFacetSelection((previous) => ({ ...previous, [key]: [] }));
-          setPage(1);
-        }}
-      />
-    </div>
+  const chips = [
+    ...(searchQuery
+      ? [
+          {
+            id: "q",
+            label: `“${searchQuery}”`,
+            remove: () => {
+              setSearchInput("");
+              setSearchQuery("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+    ...(Object.keys(facetSelection) as FacetKey[]).flatMap((key) =>
+      (facetSelection[key] ?? []).map((value) => ({
+        id: `${key}:${value}`,
+        label: value,
+        remove: () => toggleFacet(key, value),
+      })),
+    ),
+  ];
+
+  const filterPanel = (onClose?: () => void) => (
+    <StudyResourceFilterPanel
+      onReset={resetFilters}
+      onClose={onClose}
+      facetGroups={MOCK_TEST_FACET_GROUPS}
+      facetOptions={facetOptions}
+      facetSelection={facetSelection}
+      onFacetToggle={toggleFacet}
+      onFacetClear={(key) => {
+        setFacetSelection((previous) => ({ ...previous, [key]: [] }));
+        setPage(1);
+      }}
+      chips={chips}
+      activeCount={chips.length}
+    />
   );
 
   return (
@@ -491,7 +414,7 @@ export default function MockTestListPage({
           aria-label="Filters"
           className="hidden w-full shrink-0 lg:block lg:w-75"
         >
-          {filters}
+          {filterPanel()}
         </aside>
 
         {showMobileFilters && (
@@ -510,7 +433,7 @@ export default function MockTestListPage({
               <div className="flex justify-center pt-2">
                 <span className="h-1 w-10 rounded-sm bg-[#CDD2E4]" />
               </div>
-              {filters}
+              {filterPanel(() => setShowMobileFilters(false))}
               <div className="sticky bottom-0 border-t border-[#E4E7F2] bg-white p-3">
                 <button
                   type="button"
@@ -531,7 +454,7 @@ export default function MockTestListPage({
                 <strong className="text-[#0B1035]">
                   {total} {total === 1 ? "mock test" : "mock tests"}
                 </strong>{" "}
-                match your filters
+                {chips.length ? "match your filters" : "across all levels and faculties"}
               </p>
               <button
                 type="button"
@@ -620,7 +543,7 @@ export default function MockTestListPage({
               {error}
             </div>
           ) : showEmpty ? (
-            searchQuery || courseFilter || yearFilter || minRating || countFacetSelection(facetSelection) ? (
+            searchQuery || courseFilter || countFacetSelection(facetSelection) ? (
               <EmptyState
                 kind="mock-tests"
                 title="No mock tests match these filters"

@@ -1,7 +1,6 @@
 import {
-  DATE_RANGES,
   DIFFICULTIES,
-  DURATION_BUCKETS,
+  VIDEO_DURATION_BUCKETS,
   FACULTIES,
   FILE_TYPES,
   LEVELS,
@@ -21,7 +20,7 @@ import { BOARDS } from "./upload/uploadConfig";
 
 /** check = a column of checkboxes, pill = wrapped toggle chips, search = a
  *  checkbox list with its own search box (subjects run long). */
-export type FacetUi = "check" | "pill" | "search";
+export type FacetUi = "check" | "pill" | "search" | "radio";
 
 export interface FacetGroupSpec {
   key: FacetKey;
@@ -35,10 +34,10 @@ export interface FacetGroupSpec {
   scroll?: boolean;
 }
 
-const LEVEL: FacetGroupSpec = { key: "level", label: "Level / Class", ui: "check", fixed: LEVELS };
+const LEVEL: FacetGroupSpec = { key: "level", label: "Level / Class", ui: "search", fixed: LEVELS };
 const FACULTY: FacetGroupSpec = { key: "faculty", label: "Faculty", ui: "check", fixed: FACULTIES, scroll: true };
 const SUBJECT: FacetGroupSpec = { key: "subject", label: "Subject", ui: "search" };
-const BOARD: FacetGroupSpec = { key: "board", label: "Board / University", ui: "pill" };
+const BOARD: FacetGroupSpec = { key: "board", label: "Board / University", ui: "search", fixed: BOARDS };
 const LANGUAGE: FacetGroupSpec = { key: "language", label: "Language", ui: "pill" };
 
 const COMMON = [LEVEL, FACULTY, SUBJECT, BOARD];
@@ -48,16 +47,11 @@ export function facetGroupsFor(
 ): FacetGroupSpec[] {
   switch (type) {
     case "study-notes":
-      return [
-        { ...LEVEL, ui: "search" },
-        FACULTY,
-        SUBJECT,
-        { ...BOARD, ui: "search", fixed: BOARDS },
-        { key: "ftype", label: "File type", ui: "check", fixed: FILE_TYPES },
-      ];
+      return [...COMMON, { key: "ftype", label: "File type", ui: "check", fixed: FILE_TYPES }];
     case "past-questions":
       return [
         ...COMMON,
+        { key: "year", label: "Exam year", ui: "pill" },
         { key: "exam_type", label: "Exam type", ui: "check" },
       ];
     case "model-questions":
@@ -68,25 +62,24 @@ export function facetGroupsFor(
     case "video-lectures":
       return [
         ...COMMON,
-        { key: "duration", label: "Length", ui: "pill", labelled: DURATION_BUCKETS },
+        { key: "duration", label: "Length", ui: "pill", labelled: VIDEO_DURATION_BUCKETS },
       ];
     case "syllabus":
-      return [...COMMON, { key: "academic_year", label: "Academic year", ui: "pill" }];
+      return [...COMMON, { key: "academic_year", label: "Academic year", ui: "radio" }];
     default:
       // The mixed catalogue, and anything without its own vocabulary.
       return [...COMMON, LANGUAGE];
   }
 }
 
-/** Mock tests narrow by the shared groups plus test type, difficulty, length. */
+/** Mock tests narrow by the shared groups plus test type and difficulty. */
 export const MOCK_TEST_FACET_GROUPS: FacetGroupSpec[] = [
   LEVEL,
   FACULTY,
   SUBJECT,
   BOARD,
-  { key: "test_type", label: "Test type", ui: "check" },
+  { key: "test_type", label: "Test type", ui: "pill" },
   { key: "difficulty", label: "Difficulty", ui: "pill", fixed: DIFFICULTIES },
-  { key: "duration", label: "Duration", ui: "pill", labelled: DURATION_BUCKETS },
 ];
 
 export interface SortSpec {
@@ -140,6 +133,3 @@ export function sortOptionsFor(
       ];
   }
 }
-
-/** Whether a collection offers the "uploaded within" filter (all of them do). */
-export const DATE_CHOICES = DATE_RANGES;

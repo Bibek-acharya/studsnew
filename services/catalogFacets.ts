@@ -67,6 +67,13 @@ export const DATE_RANGES = [
   { value: "year", label: "Past year" },
 ] as const;
 
+/** Video lecture lengths. */
+export const VIDEO_DURATION_BUCKETS = [
+  { value: "under-15", label: "Under 15 min" },
+  { value: "15-45", label: "15–45 min" },
+  { value: "over-45", label: "Over 45 min" },
+] as const;
+
 /** Duration buckets for model papers and mock tests. */
 export const DURATION_BUCKETS = [
   { value: "under-60", label: "Under 60 min" },

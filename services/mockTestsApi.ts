@@ -441,10 +441,13 @@ export const mockTestsApi = {
 
   /** Option lists and counts for the filter panel (published tests only). */
   async getFacetOptions(
-    options: { signal?: AbortSignal } = {},
+    options: { signal?: AbortSignal; levels?: string[]; faculties?: string[] } = {},
   ): Promise<FacetOptions> {
+    const params = new URLSearchParams();
+    options.levels?.forEach((level) => params.append("level", level));
+    options.faculties?.forEach((faculty) => params.append("faculty", faculty));
     const res = await apiRequest<unknown>(
-      "/api/v1/mock-tests/facets",
+      `/api/v1/mock-tests/facets${params.size ? `?${params}` : ""}`,
       options.signal ? { signal: options.signal } : undefined,
     );
     return parseFacetOptions((res as { data?: unknown })?.data ?? res);

@@ -459,29 +459,17 @@ describe("?affordable=1 combines with the existing filters", () => {
     );
   });
 
-  test("course and year still reach the request while the filter is on", async () => {
+  test("a year link still reaches the request while the filter is on", async () => {
     mockItems = [item(1, "Forty tokens", gated(40)), item(2, "Five hundred tokens", gated(500))];
     mockTotal = 2;
-    const container = await render("affordable=1", "past-questions");
+    await render("affordable=1&year=2081", "past-questions");
 
-    const year = container.querySelector<HTMLSelectElement>(
-      'select[aria-label="Filter by year"]',
-    )!;
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(
-        window.HTMLSelectElement.prototype,
-        "value",
-      )!.set!;
-      setter.call(year, "2081");
-      year.dispatchEvent(new Event("change", { bubbles: true }));
-      await Promise.resolve();
-    });
     expect(listStudyResources).toHaveBeenLastCalledWith(
-      expect.objectContaining({ year: "2081" }),
+      expect.objectContaining({ facets: { year: ["2081"] } }),
     );
     // And the affordable param was not smuggled into the request: it is not a
     // server filter.
-    expect(mockQuery).toBe("affordable=1");
+    expect(mockQuery).toBe("affordable=1&year=2081");
   });
 
   test("pagination survives the filter", async () => {

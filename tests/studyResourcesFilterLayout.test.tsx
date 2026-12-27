@@ -12,8 +12,11 @@ import type { StudyResource } from "@/services/studyResourcesApi";
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   usePathname: () => "/study-resources/study-notes",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
+
+/** The address bar, for the `?course=` and `?year=` links. */
+let mockQuery = "";
 
 // The course combobox reaches the network for its option list, which is not
 // what this suite is about; the search/year filters are.
@@ -195,23 +198,9 @@ async function type(
   });
 }
 
-async function selectYear(container: HTMLElement, value: string): Promise<void> {
-  const year = container.querySelector<HTMLSelectElement>(
-    'select[aria-label="Filter by year"]',
-  )!;
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLSelectElement.prototype,
-      "value",
-    )!.set!;
-    setter.call(year, value);
-    year.dispatchEvent(new Event("change", { bubbles: true }));
-    await Promise.resolve();
-  });
-}
-
 beforeEach(() => {
   stub = {};
+  mockQuery = "";
   listStudyResources.mockReset();
   listStudyResources.mockImplementation(stubListStudyResources);
 });
@@ -305,7 +294,7 @@ describe("StudyResourcesPage layout contract", () => {
     const sheet = drawer?.querySelector("div.absolute.bottom-0");
     expect(sheet?.className).toContain("max-h-[70vh]");
     expect(sheet?.className).toContain("overflow-y-auto");
-    expect(sheet?.querySelector('[aria-label="Filter by year"]')).not.toBeNull();
+    expect(sheet?.textContent).toContain("Level / Class");
 
     act(() => {
       container
@@ -315,40 +304,15 @@ describe("StudyResourcesPage layout contract", () => {
     expect(container.querySelector('[aria-label="Close filters"]')).toBeNull();
   });
 
-  test("course and year filters are still there and still reach the API", async () => {
+  test("no course or year control, but their links still reach the API", async () => {
+    mockQuery = "course=BSc+CSIT&year=2080";
     const container = await render();
     const aside = container.querySelector("aside")!;
 
-    expect(aside.querySelector('[data-testid="course-combobox"]')).not.toBeNull();
-    const year = aside.querySelector<HTMLSelectElement>(
-      'select[aria-label="Filter by year"]',
-    )!;
-    expect(Array.from(year.options).map((o) => o.value)).toEqual([
-      "",
-      "2081",
-      "2080",
-    ]);
-
-    await selectYear(container, "2080");
+    expect(aside.querySelector('[data-testid="course-combobox"]')).toBeNull();
+    expect(aside.querySelector("select")).toBeNull();
     expect(listStudyResources).toHaveBeenLastCalledWith(
-      expect.objectContaining({ year: "2080" }),
-      expect.anything(),
-    );
-
-    await act(async () => {
-      const course = aside.querySelector<HTMLInputElement>(
-        '[data-testid="course-combobox"]',
-      )!;
-      const setter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        "value",
-      )!.set!;
-      setter.call(course, "BSc CSIT");
-      course.dispatchEvent(new Event("input", { bubbles: true }));
-      await Promise.resolve();
-    });
-    expect(listStudyResources).toHaveBeenLastCalledWith(
-      expect.objectContaining({ course: "BSc CSIT" }),
+      expect.objectContaining({ course: "BSc CSIT", facets: { year: ["2080"] } }),
       expect.anything(),
     );
   });
@@ -398,15 +362,15 @@ describe("StudyResourcesPage has no resource-type control", () => {
   });
 
   test("a locked page keeps its title and back link, and still pins the request", async () => {
+    mockQuery = "year=2080";
     const container = await render("past-questions");
 
     expect(container.querySelector("h1")?.textContent).toBe("Past Questions");
     expect(container.textContent).toContain("Study Resources");
 
-    await selectYear(container, "2080");
     // The route lock still narrows the request even with no type UI on screen.
     expect(listStudyResources).toHaveBeenLastCalledWith(
-      expect.objectContaining({ type: "past-questions", year: "2080" }),
+      expect.objectContaining({ type: "past-questions", facets: { year: ["2080"] } }),
       expect.anything(),
     );
   });
@@ -618,10 +582,9 @@ describe("StudyResourcesPage autonomous search", () => {
 
     await type(container, searchSelector, "calculus");
     await settle();
-    await selectYear(container, "2080");
 
     // Applied filters live in a header popover; Reset Filters is inside it.
-    clickByText(container, "1 applied");
+    clickByText(container, "Applied (1)");
     clickByText(container, "Reset Filters");
     await settle();
 

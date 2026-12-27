@@ -35,7 +35,6 @@ import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi, type CoinBalance } from "@/services/coinsApi";
 import {
   countFacetSelection,
-  DATE_RANGES,
   hasFacetSelection,
   type FacetKey,
   type FacetOptions,
@@ -158,8 +157,6 @@ export default function StudyResourcesPage({
   const [courseFilter, setCourseFilter] = useState(
     searchParams.get("course") ?? "",
   );
-  const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
-  const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(
     Math.max(1, Math.ceil((initialPage?.total ?? 0) / pageSize)),
@@ -170,14 +167,12 @@ export default function StudyResourcesPage({
   const [facetSelection, setFacetSelection] = useState<FacetSelection>(() => {
     // The landing's hero search links here with `?level=` / `?faculty=`.
     const seeded: FacetSelection = {};
-    for (const key of ["level", "faculty"] as const) {
+    for (const key of ["level", "faculty", "year"] as const) {
       const value = searchParams.get(key);
       if (value) seeded[key] = [value];
     }
     return seeded;
   });
-  const [dateRange, setDateRange] = useState("");
-  const [minRating, setMinRating] = useState(0);
   const [reviewTarget, setReviewTarget] = useState<StudyResource | null>(null);
   const [viewerTarget, setViewerTarget] = useState<StudyResource | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -240,14 +235,11 @@ export default function StudyResourcesPage({
             lockedType,
             query: searchQuery,
             course: courseFilter,
-            year: yearFilter,
             // Omitted when empty or at the backend's own default, so an
             // unfiltered request line is the one it always was.
             facets: hasFacetSelection(facetSelection)
               ? facetSelection
               : undefined,
-            date: dateRange,
-            minRating: minRating || undefined,
             sort: sort === "newest" ? undefined : sort,
             page,
             limit: pageSize,
@@ -265,16 +257,6 @@ export default function StudyResourcesPage({
         const responseTotal = res?.total ?? items.length;
         setTotal(responseTotal);
         setTotalPages(Math.max(1, Math.ceil(responseTotal / pageSize)));
-        // Aggregate the envelope's distinct years with the years on this page's items,
-        // so a facet survives a filter that hides the item carrying it.
-        const years = new Set<string>();
-        (res?.years ?? []).forEach((y) => {
-          if (typeof y === "string" && y.trim()) years.add(y.trim());
-        });
-        items.forEach((item) => {
-          if (item.year && item.year.trim()) years.add(item.year.trim());
-        });
-        setYearOptions(Array.from(years));
       } catch (err) {
         if (!active || controller.signal.aborted) return;
         setError(
@@ -301,10 +283,7 @@ export default function StudyResourcesPage({
   }, [
     searchQuery,
     courseFilter,
-    yearFilter,
     facetSelection,
-    dateRange,
-    minRating,
     sort,
     page,
     lockedType,
@@ -316,8 +295,8 @@ export default function StudyResourcesPage({
   // list is a different route, still sees the same vocabulary. Best-effort: the
   // panel keeps working from its fixed lists if this fails.
   // Strings, so the facet request only repeats when the choice itself changes.
-  const narrowLevels = isNotes ? (facetSelection.level ?? []).join("\n") : "";
-  const narrowFaculties = isNotes ? (facetSelection.faculty ?? []).join("\n") : "";
+  const narrowLevels = (facetSelection.level ?? []).join("\n");
+  const narrowFaculties = (facetSelection.faculty ?? []).join("\n");
   useEffect(() => {
     const controller = new AbortController();
     studyResourcesApi
@@ -331,18 +310,6 @@ export default function StudyResourcesPage({
     return () => controller.abort();
   }, [lockedType, narrowLevels, narrowFaculties]);
 
-  const yearsSortedDesc = useMemo(
-    () =>
-      [...yearOptions].sort((a, b) => {
-        const na = Number(a);
-        const nb = Number(b);
-        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) {
-          return nb - na;
-        }
-        return b.localeCompare(a);
-      }),
-    [yearOptions],
-  );
 
   // One wallet read for the whole grid, and only once a student is signed in.
   //
@@ -411,10 +378,7 @@ export default function StudyResourcesPage({
     setSearchInput("");
     setSearchQuery("");
     setCourseFilter("");
-    setYearFilter("");
     setFacetSelection({});
-    setDateRange("");
-    setMinRating(0);
     setSort(sortOptions[0]?.value ?? "newest");
     setPage(1);
     // Reset means every filter, and this one lives in the URL like the rest.
@@ -499,7 +463,7 @@ export default function StudyResourcesPage({
   const emptyNoun = lockedCategory?.copy?.nounPlural ?? "resources";
   const emptyItem = lockedType === "video-lectures" ? "lecture" : (lockedCategory?.copy?.nounOne ?? "resource");
   const isFiltered = Boolean(
-    searchQuery || courseFilter || yearFilter || dateRange || minRating || countFacetSelection(facetSelection),
+    searchQuery || courseFilter || countFacetSelection(facetSelection),
   );
   const description =
     heading?.description ??
@@ -593,6 +557,19 @@ export default function StudyResourcesPage({
   // One removable chip per active filter, so the student sees what is narrowing
   // the list without opening the panel.
   const activeChips: { id: string; label: string; remove: () => void }[] = [
+    ...(searchQuery
+      ? [
+          {
+            id: "q",
+            label: `“${searchQuery}”`,
+            remove: () => {
+              setSearchInput("");
+              setSearchQuery("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
     ...(Object.keys(facetSelection) as FacetKey[]).flatMap((key) =>
       (facetSelection[key] ?? []).map((value) => ({
         id: `${key}:${value}`,
@@ -612,91 +589,19 @@ export default function StudyResourcesPage({
           },
         ]
       : []),
-    ...(yearFilter
-      ? [
-          {
-            id: "year",
-            label: yearFilter,
-            remove: () => {
-              setYearFilter("");
-              setPage(1);
-            },
-          },
-        ]
-      : []),
-    ...(minRating
-      ? [
-          {
-            id: "rating",
-            label: `${minRating.toFixed(1)}★ & up`,
-            remove: () => {
-              setMinRating(0);
-              setPage(1);
-            },
-          },
-        ]
-      : []),
-    ...(dateRange
-      ? [
-          {
-            id: "date",
-            label:
-              DATE_RANGES.find((r) => r.value === dateRange)?.label ??
-              dateRange,
-            remove: () => {
-              setDateRange("");
-              setPage(1);
-            },
-          },
-        ]
-      : []),
   ];
 
   const filterPanel = (onClose?: () => void) => (
     <StudyResourceFilterPanel
-      courseFilter={courseFilter}
-      onCourseChange={(value) => {
-        setCourseFilter(value);
-        setPage(1);
-      }}
-      yearFilter={yearFilter}
-      onYearChange={(value) => {
-        setYearFilter(value);
-        setPage(1);
-      }}
-      yearOptions={yearsSortedDesc}
       affordableOnly={affordableOnly}
       facetGroups={facetGroups}
       facetOptions={facetOptions}
       facetSelection={facetSelection}
       onFacetToggle={toggleFacet}
       onFacetClear={clearFacet}
-      notesLayout={isNotes}
-      date={dateRange}
-      onDateChange={
-        isNotes
-          ? undefined
-          : (value) => {
-              setDateRange(value);
-              setPage(1);
-            }
-      }
-      minRating={minRating}
-      onMinRatingChange={
-        isNotes
-          ? undefined
-          : (value) => {
-              setMinRating(value);
-              setPage(1);
-            }
-      }
       chips={activeChips}
       activeCount={
-        countFacetSelection(facetSelection) +
-        (dateRange ? 1 : 0) +
-        (minRating ? 1 : 0) +
-        (courseFilter ? 1 : 0) +
-        (yearFilter ? 1 : 0)
+        countFacetSelection(facetSelection) + (courseFilter ? 1 : 0)
       }
       onReset={() => {
         handleReset();
