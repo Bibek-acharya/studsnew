@@ -242,7 +242,7 @@ export default function MockTestRunner({
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#F6F7FB]">
+      <div className="flex min-h-[60vh] items-center justify-center bg-white">
         <Loader2 size={28} className="animate-spin text-[#2433F5]" />
         <span className="sr-only">Loading mock test</span>
       </div>
@@ -251,7 +251,7 @@ export default function MockTestRunner({
 
   if (loadError || !test) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#F6F7FB] px-4">
+      <div className="flex min-h-[60vh] items-center justify-center bg-white px-4">
         <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center">
           <h1 className="text-lg font-bold text-gray-900">
             This mock test is not available
@@ -292,7 +292,7 @@ export default function MockTestRunner({
       "Sign in to submit. You then get your score and an explanation for every question.",
     ];
     return (
-      <div className="min-h-[70vh] bg-[#F6F7FB] py-10 text-[#0B1035]">
+      <div className="min-h-[70vh] bg-white py-10 text-[#0B1035]">
         <div className="mx-auto flex w-full max-w-[760px] px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-16">
           <Link
             href="/study-resources/mock-test"
@@ -403,7 +403,7 @@ export default function MockTestRunner({
 
   return (
     <div
-      className={`min-h-[70vh] py-8 ${result ? "bg-white" : "bg-[#F6F7FB]"}`}
+      className="min-h-[70vh] bg-white py-8"
     >
       <div
         className={`mx-auto w-full px-4 sm:px-6 min-[1400px]:px-0 pb-16 ${

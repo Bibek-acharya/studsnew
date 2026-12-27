@@ -1,7 +1,7 @@
 /**
  * The route-level skeleton for the study-resource collections.
  *
- * Realigned to the page dialect the catalogue actually renders: `bg-gray-50`
+ * Realigned to the page dialect the catalogue actually renders: `bg-white`
  * ground, `rounded-md` tiles, `border-gray-200`, at the same
  * `grid-cols-1 sm:grid-cols-2 xl:grid-cols-3` the real grid uses. The previous
  * version carried a `bg-[#f6f8fc]` / `rounded-2xl` / `rounded-3xl` / slate
@@ -15,7 +15,7 @@
  */
 export default function StudyResourcesLoading() {
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-white py-8">
       <div className="mx-auto w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 pb-14">
         <div className="mb-7">
           <div className="mb-2 h-8 w-64 animate-pulse rounded-md bg-gray-200" />

@@ -178,7 +178,7 @@ export default function ResourcePreviewButton({
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 bg-gray-50">
+            <div className="min-h-0 flex-1 bg-white">
               {phase.state === "loading" && (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
                   <div

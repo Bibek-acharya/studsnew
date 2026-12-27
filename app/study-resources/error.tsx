@@ -6,7 +6,7 @@ import { RotateCcw } from "lucide-react";
 /**
  * The route-level error screen for the study-resource collections.
  *
- * Realigned to the page dialect the catalogue renders — `bg-gray-50` ground,
+ * Realigned to the page dialect the catalogue renders — `bg-white` ground,
  * `rounded-md` panel, `border-gray-200`, `brand-blue` action — so a failed route
  * looks like the page it was trying to become rather than like a different
  * product. The previous version carried the `bg-[#f6f8fc]` / `rounded-3xl` /
@@ -29,7 +29,7 @@ export default function StudyResourcesError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[70vh] items-center justify-center bg-gray-50 px-4 py-16">
+    <div className="flex min-h-[70vh] items-center justify-center bg-white px-4 py-16">
       <div className="w-full max-w-md rounded-md border border-gray-200 bg-white p-8 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-md bg-rose-50 text-rose-600">
           <RotateCcw className="h-7 w-7" aria-hidden="true" />
