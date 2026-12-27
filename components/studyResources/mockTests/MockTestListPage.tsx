@@ -86,7 +86,7 @@ function TestCard({
 }) {
   return (
     <article className="flex h-full min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
-      <div className="flex h-[88px] items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
+      <div className="flex h-[88px] items-center justify-center rounded-[10px] border border-[#E4E7F2] bg-white text-[#2433F5]">
         <ClipboardList className="h-9 w-9" aria-hidden="true" />
       </div>
 
@@ -406,7 +406,7 @@ export default function MockTestListPage({
   );
 
   return (
-    <div className="min-h-[70vh] bg-[#F6F7FB] text-[#0B1035]">
+    <div className="min-h-screen bg-[#F6F7FB] text-[#0B1035]">
       <section className="border-b border-[#E4E7F2] bg-white">
         <div className="mx-auto flex w-full max-w-350 px-4 sm:px-6 min-[1400px]:px-0 flex-col gap-5 pb-8 pt-7">
           <nav

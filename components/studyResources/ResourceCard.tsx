@@ -258,8 +258,8 @@ function CardBody({
     <>
       {kind !== "syllabus" && (
         <div
-          className="relative flex aspect-video w-full items-center justify-center rounded-[10px]"
-          style={{ background: visual.bg, color: visual.fg }}
+          className="relative flex aspect-video w-full items-center justify-center rounded-[10px] border border-[#E4E7F2] bg-white"
+          style={{ color: visual.fg }}
         >
           <Icon size={46} strokeWidth={1.5} aria-hidden="true" />
           {badge && (
@@ -527,14 +527,10 @@ function NotesResourceCard({
   return (
     <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] leading-[normal] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
       <div
-        className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[10px] text-white"
-        style={{
-          background:
-            "linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%),#0000FF",
-        }}
+        className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[10px] border border-[#E4E7F2] bg-white text-[#0000FF]"
       >
         {isVideo ? (
-          <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white text-[#0000FF] shadow-[0_8px_20px_rgba(11,16,53,0.25)]">
+          <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#0000FF] text-white shadow-[0_8px_20px_rgba(11,16,53,0.25)]">
             <svg
               width="22"
               height="22"
@@ -564,7 +560,7 @@ function NotesResourceCard({
             type="button"
             onClick={onOpenReviews}
             aria-label="Ratings and reviews"
-            className="absolute left-2.5 top-2.5 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/[.94] px-[11px] text-[12px] font-semibold shadow-[0_2px_6px_rgba(11,16,53,0.12)] hover:bg-[#EEF0F8]"
+            className="absolute left-2.5 top-2.5 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E7F2] bg-white px-[11px] text-[12px] font-semibold shadow-[0_2px_6px_rgba(11,16,53,0.12)] hover:bg-[#EEF0F8]"
           >
             <svg
               width="14"

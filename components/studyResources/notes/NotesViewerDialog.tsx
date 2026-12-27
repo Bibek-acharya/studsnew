@@ -7,17 +7,22 @@
  * rest stays behind the same download gate as before.
  */
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import {
   Bookmark,
+  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Coins,
   Flag,
+  Folder,
+  Landmark,
   Lock,
   Share2,
-  Star,
+  ThumbsDown,
+  ThumbsUp,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -164,6 +169,7 @@ export default function NotesViewerDialog({
     "flex h-10 items-center gap-2 rounded-[10px] border-0 bg-transparent px-3 text-sm font-semibold hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]";
   const iconBtn =
     "flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E7F2] bg-white text-lg text-[#0B1035] hover:bg-[#EEF0F8] disabled:opacity-40";
+  const meta = "inline-flex items-center gap-[7px]";
   const fileType = (resource.file_name?.split(".").pop() ?? "").toUpperCase();
 
   return (
@@ -193,19 +199,32 @@ export default function NotesViewerDialog({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-[26px] gap-y-2 px-5 pt-3 text-sm text-[#2E3450]">
-            {resource.subject && (
-              <span>Subject: <strong className="font-semibold text-[#2433F5]">{resource.subject}</strong></span>
+            {(resource.course || resource.subject) && (
+              <span className={meta}>
+                <Folder size={15} aria-hidden="true" />
+                {resource.course ? "Course" : "Subject"}: <strong className="font-semibold text-[#2433F5]">{resource.course || resource.subject}</strong>
+              </span>
             )}
             {resource.board && (
-              <span>Board / University: <strong className="font-semibold text-[#2433F5]">{resource.board}</strong></span>
+              <span className={meta}>
+                <Landmark size={15} aria-hidden="true" />
+                University: <strong className="font-semibold text-[#2433F5]">{resource.board}</strong>
+              </span>
             )}
-            {resource.level && <span>{resource.level}</span>}
             {(resource.academic_year || resource.year) && (
-              <span>{resource.academic_year || resource.year}</span>
+              <span className={meta}>
+                <Calendar size={15} aria-hidden="true" />
+                {resource.academic_year || resource.year}
+              </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5">
+            <span
+              className={`contents [&>button]:h-11 [&>button]:rounded-full [&>button]:px-5 [&>button]:text-sm ${
+                access === null ? "[&>button]:bg-[#2433F5] [&>button]:text-white" : ""
+              }`}
+            >
             <ResourceAccessDialog
               access={access ?? UNGATED_ACCESS}
               resource={resource}
@@ -217,19 +236,23 @@ export default function NotesViewerDialog({
               onUnlocked={onPrimaryAction}
               onPlainAction={onPrimaryAction}
             />
+            </span>
             <span className="min-w-2 flex-1" />
             <button type="button" aria-label="Helpful" onClick={onOpenReviews} className={`${ghost} text-[#16A34A]`}>
-              <Star size={17} aria-hidden="true" />
+              <ThumbsUp size={16} fill="currentColor" aria-hidden="true" />
               <span className="text-[#0B1035]">
-                {resource.rating ? resource.rating.toFixed(1) : "Rate"}
-                {resource.reviews ? ` (${resource.reviews})` : ""}
+                {resource.rating && resource.reviews ? `${Math.round((resource.rating / 5) * 100)}% (${resource.reviews})` : "Rate"}
               </span>
             </button>
+            <button type="button" aria-label="Not helpful" onClick={onOpenReviews} className={`${ghost} text-[#DC2626]`}>
+              <ThumbsDown size={16} fill="currentColor" aria-hidden="true" />
+            </button>
+            <span className="h-6 w-px bg-[#E4E7F2]" />
             {coins !== null && (
-              <span title="Your coin balance" className="inline-flex h-[34px] items-center gap-1.5 rounded-full bg-[#ECEEFF] px-3 text-sm font-bold text-[#0000FF]">
+              <Link href="/user/dashboard/coins" title="Open your coin centre" className="inline-flex h-[34px] items-center gap-1.5 rounded-full bg-[#ECEEFF] px-3 text-sm font-bold text-[#0000FF] no-underline">
                 <Coins size={15} aria-hidden="true" />
                 {coins}
-              </span>
+              </Link>
             )}
             <button type="button" aria-pressed={bookmarked} onClick={onToggleBookmark} className={ghost} style={{ color: bookmarked ? "#2433F5" : "#0B1035" }}>
               <Bookmark size={17} fill={bookmarked ? "currentColor" : "none"} aria-hidden="true" />

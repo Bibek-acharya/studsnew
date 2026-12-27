@@ -94,7 +94,7 @@ export default function StudyResourceFilterPanel({
     <div
       className={`relative w-full border border-[#E4E7F2] bg-white ${notesLayout ? "rounded-2xl p-[22px]" : "rounded-[14px] p-5"}`}
     >
-      <div className="mb-1 flex items-center justify-between gap-3 border-b border-[#E4E7F2] pb-4">
+      <div className="mb-1 flex items-center justify-between gap-3 pb-4">
         <div className="flex items-center gap-3">
           <SlidersHorizontal
             size={18}

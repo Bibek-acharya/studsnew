@@ -237,6 +237,8 @@ export default function FacetGroups({
           <FilterAccordion
             key={group.key}
             large={large}
+            // No line under the card heading on the notes layout.
+            divider={!(large && index === 0)}
             title={group.label}
             open={isOpen(group.key, fallback)}
             onToggle={() => toggle(group.key, fallback)}

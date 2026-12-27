@@ -1,3 +1,4 @@
+import StudyResourcesLoading from "@/app/study-resources/loading";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -95,7 +96,7 @@ export async function renderCategorySurface(
           />
           {/* useSearchParams reads the URL on the client; without a boundary
               the whole route bails out of static rendering. */}
-          <Suspense fallback={null}>
+          <Suspense fallback={<StudyResourcesLoading />}>
             <StudyResourcesPage
               lockedType={lockedType}
               initialPage={first ? { items, total: first.total } : undefined}
