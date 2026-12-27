@@ -1022,6 +1022,15 @@ export default function StudyResourcesPage({
             });
           }}
           onPrimaryAction={() => handleDownload(viewerTarget)}
+          onUnlocked={() =>
+            setResources((prev) =>
+              prev.map((r) =>
+                r.id === viewerTarget.id && r.access
+                  ? { ...r, access: { ...r.access, unlocked: true } }
+                  : r,
+              ),
+            )
+          }
           onUpload={
             uploadKind
               ? () => {

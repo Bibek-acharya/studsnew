@@ -11,6 +11,7 @@ export default function PdfPage({
   blob,
   page,
   zoom,
+  bottomSpace = 0,
   onLoaded,
   onError,
 }: {
@@ -18,6 +19,8 @@ export default function PdfPage({
   page: number;
   /** Percent of the fitted width. */
   zoom: number;
+  /** Room left under the page for the unlock panel. */
+  bottomSpace?: number;
   onLoaded: (pageCount: number) => void;
   onError: () => void;
 }) {
@@ -63,7 +66,8 @@ export default function PdfPage({
     void doc.getPage(Math.min(Math.max(1, page), doc.numPages)).then((pg) => {
       if (cancelled) return;
       const base = pg.getViewport({ scale: 1 });
-      const fit = (box.clientWidth - 32) / base.width;
+      // The design board's sheet is 620px wide, or whatever fits.
+      const fit = Math.min(box.clientWidth - 56, 620) / base.width;
       const scale = Math.max(0.1, fit * (zoom / 100));
       const ratio = window.devicePixelRatio || 1;
       const viewport = pg.getViewport({ scale: scale * ratio });
@@ -87,8 +91,9 @@ export default function PdfPage({
       <canvas
         ref={canvasRef}
         onContextMenu={(e) => e.preventDefault()}
-        className="mx-auto my-4 block bg-white shadow-[0_2px_12px_rgba(11,16,53,0.15)]"
+        className="mx-auto my-7 block rounded bg-white shadow-[0_4px_18px_rgba(11,16,53,0.12)]"
       />
+      <div style={{ height: bottomSpace }} aria-hidden="true" />
     </div>
   );
 }

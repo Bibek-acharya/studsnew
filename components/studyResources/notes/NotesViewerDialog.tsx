@@ -2,48 +2,60 @@
 
 /**
  * The notes viewer: opened from a notes card, it shows the public first-pages
- * sample (`/preview`), the coin-aware unlock/download action, ratings, save,
- * share and "Report Document". Only the first few pages are ever served; the
- * rest stays behind the same download gate as before.
+ * sample (`/preview`), the lock system (page rail, unlock panel, coins pop-up),
+ * ratings, save, share and "Report Document". Only the first few pages are ever
+ * served; the rest stays behind the same download gate as before.
  */
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Coins,
+  CircleDollarSign,
+  Download,
   Flag,
   Folder,
+  Info,
   Landmark,
   Lock,
-  Share2,
+  Share,
   ThumbsDown,
   ThumbsUp,
-  UploadCloud,
   X,
 } from "lucide-react";
-import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
 import type { ResolvedResourceAccess } from "@/components/coins/useCoinState";
-import { coinsApi } from "@/services/coinsApi";
+import {
+  coinsApi,
+  newIdempotencyKey,
+  type InsufficientCoinsData,
+} from "@/services/coinsApi";
 import {
   fetchStudyResourceFullDocument,
   fetchStudyResourcePreview,
   type StudyResource,
 } from "@/services/studyResourcesApi";
 import { isPreviewableResource } from "../ResourcePreviewButton";
-import { UNGATED_ACCESS } from "../ResourceCard";
 import { facultyVisual } from "../cardVisuals";
 const PdfPage = dynamic(() => import("./PdfPage"), { ssr: false });
 import ReportDialog from "./ReportDialog";
+import {
+  COIN_CENTRE_HREF,
+  CoinsModal,
+  LockedPage,
+  PageRail,
+  PreviewStrip,
+  UnlockPanel,
+  UnlockToast,
+} from "./LockViews";
 
 const ZMIN = 60;
 const ZMAX = 150;
 /** Mirrors PreviewSamplePages in studsback/internal/studyresources/preview.go. */
-const SAMPLE_PAGES = 1;
+const SAMPLE_PAGES = 3;
 
 type Preview =
   | { state: "loading" }
@@ -59,6 +71,7 @@ export default function NotesViewerDialog({
   onToggleBookmark,
   onPrimaryAction,
   onSignIn,
+  onUnlocked,
   onUpload,
   onOpenReviews,
   onClose,
@@ -71,6 +84,8 @@ export default function NotesViewerDialog({
   onToggleBookmark: () => void;
   onPrimaryAction: () => void;
   onSignIn: () => void;
+  /** Coins moved (or the file was already held): the list can drop its lock. */
+  onUnlocked?: () => void;
   /** Opens the upload form; absent where this collection takes no uploads. */
   onUpload?: () => void;
   onOpenReviews: () => void;
@@ -92,16 +107,84 @@ export default function NotesViewerDialog({
 
   const totalPages = resource.pages && resource.pages > 0 ? resource.pages : null;
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
-  const samplePages =
-    renderedPages ?? Math.min(SAMPLE_PAGES, Math.max(1, (totalPages ?? SAMPLE_PAGES) - 1));
   const [fullAccess, setFullAccess] = useState(false);
-  const gated = !fullAccess && access !== null && access.state !== "unlocked";
+  const [unlocked, setUnlocked] = useState(false);
+  const [shortfall, setShortfall] = useState<InsufficientCoinsData | null>(null);
+  const [toast, setToast] = useState<{ title: string; sub: string; failed?: boolean } | null>(null);
+  // One key per attempt, reused by a retry, so a dropped connection cannot
+  // charge twice.
+  const unlockKey = useRef("");
+  const unlocking = useRef(false);
+
+  const freePages = renderedPages ?? Math.min(SAMPLE_PAGES, Math.max(1, (totalPages ?? SAMPLE_PAGES + 1) - 1));
+  // A signed-out list carries no access block, but the rest of a longer file is
+  // still out of reach until they sign in.
+  const locked =
+    !unlocked &&
+    !fullAccess &&
+    (access ? access.state !== "unlocked" : !signedIn && (totalPages ?? 0) > freePages);
+  const pageCount = fullAccess ? freePages : locked ? Math.max(totalPages ?? 0, freePages) : freePages;
+  const pageLocked = locked && page > freePages;
+  const price = access?.price ?? null;
+  const starter = access?.state === "starter-eligible";
+  const cost = starter ? "free" : price === null ? "coins" : `${price} coins`;
+  const note = !signedIn
+    ? "Sign in to unlock"
+    : starter
+      ? `${access?.starterLeft} starter unlocks left`
+      : coins === null || price === null
+        ? ""
+        : coins >= price
+          ? `You have ${coins} coins`
+          : `You need ${price - coins} more coins`;
+
+  const unlock = async () => {
+    if (!signedIn) return onSignIn();
+    if (unlocking.current) return;
+    unlocking.current = true;
+    unlockKey.current ||= newIdempotencyKey();
+    const outcome = await coinsApi.unlock({
+      resourceType: "study_resource",
+      resourceId: resource.id,
+      idempotencyKey: unlockKey.current,
+    });
+    unlocking.current = false;
+    if (outcome.status === "unlocked") {
+      unlockKey.current = "";
+      setUnlocked(true);
+      setRenderedPages(null);
+      setPreview({ state: "loading" });
+      setCoins(outcome.balanceAfter);
+      setToast({
+        title: outcome.alreadyUnlocked
+          ? "Already unlocked"
+          : outcome.usedAllowance
+            ? "Unlocked with a starter unlock"
+            : `Unlocked with ${outcome.coinsPaid} coins`,
+        sub: totalPages
+          ? `All ${totalPages} pages are yours to read and download.`
+          : "The whole document is yours to read and download.",
+      });
+      onUnlocked?.();
+    } else if (outcome.status === "insufficient" || outcome.status === "allowance-expired") {
+      unlockKey.current = "";
+      setShortfall(outcome.data);
+    } else if (outcome.status === "unauthenticated") {
+      onSignIn();
+    } else {
+      setToast({
+        title: "That unlock did not complete",
+        sub: "Nothing was spent and your balance has not changed.",
+        failed: true,
+      });
+    }
+  };
 
   useEffect(() => {
     if (!previewable) return;
     const controller = new AbortController();
     // A signed-in student who holds the file gets the whole document; anyone
-    // else (or any failure) gets the one-page public sample.
+    // else (or any failure) gets the public sample.
     const loadFull = signedIn
       ? fetchStudyResourceFullDocument(resource.id, { signal: controller.signal })
       : Promise.resolve(null);
@@ -131,7 +214,7 @@ export default function NotesViewerDialog({
     return () => {
       controller.abort();
     };
-  }, [resource.id, previewable, signedIn, access?.state]);
+  }, [resource.id, previewable, signedIn, access?.state, unlocked]);
 
   useEffect(() => {
     if (!signedIn || access === null) return;
@@ -140,7 +223,9 @@ export default function NotesViewerDialog({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !report) onClose();
+      if (e.key !== "Escape" || report) return;
+      if (shortfall) setShortfall(null);
+      else onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -149,7 +234,7 @@ export default function NotesViewerDialog({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose, report]);
+  }, [onClose, report, shortfall]);
 
   const share = async () => {
     const url = `${window.location.origin}${window.location.pathname}`;
@@ -220,23 +305,17 @@ export default function NotesViewerDialog({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5">
-            <span
-              className={`contents [&>button]:h-11 [&>button]:rounded-full [&>button]:px-5 [&>button]:text-sm ${
-                access === null ? "[&>button]:bg-[#2433F5] [&>button]:text-white" : ""
-              }`}
-            >
-            <ResourceAccessDialog
-              access={access ?? UNGATED_ACCESS}
-              resource={resource}
-              resourceType="study_resource"
-              signInHref="/login"
-              enabled={access !== null}
-              busy={busy}
-              onSignIn={onSignIn}
-              onUnlocked={onPrimaryAction}
-              onPlainAction={onPrimaryAction}
-            />
-            </span>
+            {locked ? (
+              <button type="button" onClick={() => void unlock()} className="inline-flex h-11 items-center gap-2 rounded-full border-0 bg-[#0000FF] px-5 text-sm font-semibold text-white">
+                <Lock size={16} aria-hidden="true" />
+                Unlock · {cost}
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={onPrimaryAction} className="inline-flex h-11 items-center gap-2 rounded-full border-0 bg-[#2433F5] px-5 text-sm font-semibold text-white">
+                <Download size={16} aria-hidden="true" />
+                Download
+              </button>
+            )}
             <span className="min-w-2 flex-1" />
             <button type="button" aria-label="Helpful" onClick={onOpenReviews} className={`${ghost} text-[#16A34A]`}>
               <ThumbsUp size={16} fill="currentColor" aria-hidden="true" />
@@ -249,8 +328,8 @@ export default function NotesViewerDialog({
             </button>
             <span className="h-6 w-px bg-[#E4E7F2]" />
             {coins !== null && (
-              <Link href="/user/dashboard/coins" title="Open your coin centre" className="inline-flex h-[34px] items-center gap-1.5 rounded-full bg-[#ECEEFF] px-3 text-sm font-bold text-[#0000FF] no-underline">
-                <Coins size={15} aria-hidden="true" />
+              <Link href={COIN_CENTRE_HREF} title="Open your coin centre" className="inline-flex h-[34px] items-center gap-1.5 rounded-full bg-[#ECEEFF] px-3 text-sm font-bold text-[#0000FF] no-underline">
+                <CircleDollarSign size={15} aria-hidden="true" />
                 {coins}
               </Link>
             )}
@@ -259,7 +338,7 @@ export default function NotesViewerDialog({
               {bookmarked ? "Saved" : "Save"}
             </button>
             <button type="button" aria-label="Share" onClick={() => void share()} className={`${ghost} text-[#0B1035]`}>
-              <Share2 size={17} aria-hidden="true" />
+              <Share size={16} aria-hidden="true" />
               {copied && <span className="text-xs">Link copied</span>}
             </button>
             <button
@@ -267,10 +346,11 @@ export default function NotesViewerDialog({
               aria-expanded={info}
               aria-label="About this document"
               onClick={() => setInfo((v) => !v)}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-[#EEF0F6] px-2.5 text-[#0B1035]"
+              className={`${ghost} text-[#0B1035]`}
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5B6178] text-xs font-bold italic text-white">i</span>
-              <ChevronDown size={16} className={info ? "rotate-180" : ""} aria-hidden="true" />
+              <Info size={16} aria-hidden="true" />
+              Details
+              <ChevronDown size={15} className={`text-[#8A90A8] ${info ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
           </div>
 
@@ -297,16 +377,19 @@ export default function NotesViewerDialog({
           )}
         </div>
 
+        {locked && pageCount > freePages && (
+          <PreviewStrip freePages={freePages} total={pageCount} cost={cost} coins={coins} />
+        )}
+
         <div className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[#E4E7F2] bg-[#FAFBFE] px-5 py-2">
           <div className="flex items-center gap-1.5">
             <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className={iconBtn}>
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
             <span className="min-w-[150px] text-center text-sm text-[#0B1035]">
-              <strong>Page {page}</strong> of {samplePages}
-              {!fullAccess && (gated || totalPages) ? <span className="text-[#5B6178]"> · sample{totalPages ? ` of ${totalPages}` : ""}</span> : null}
+              <strong>Page {page}</strong> of {pageCount}
             </span>
-            <button type="button" aria-label="Next page" disabled={page >= samplePages} onClick={() => setPage((p) => p + 1)} className={iconBtn}>
+            <button type="button" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} className={iconBtn}>
               <ChevronRight size={18} aria-hidden="true" />
             </button>
           </div>
@@ -317,95 +400,44 @@ export default function NotesViewerDialog({
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-1 bg-[#EEF0F6]">
-          {preview.state === "ready" && (
-            <PdfPage
-              blob={preview.blob}
-              page={page}
-              zoom={zoom}
-              onLoaded={setRenderedPages}
-              onError={() =>
-                setPreview({ state: "none", message: "Could not display the preview." })
-              }
-            />
-          )}
-          {preview.state === "loading" && (
-            <div className="flex flex-1 items-center justify-center text-sm text-[#5B6178]">Loading preview…</div>
-          )}
-          {preview.state === "none" && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-6 text-center text-[#5B6178]">
-              <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-white">
-                <Lock size={30} aria-hidden="true" />
-              </span>
-              <p className="m-0 max-w-sm text-sm leading-normal">{preview.message}</p>
-            </div>
-          )}
-          {gated && preview.state === "ready" && (
-            <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-[#EEF0F6] via-[#EEF0F6]/90 to-transparent px-5 pb-5 pt-24">
-              <div className="flex w-full max-w-[676px] flex-col items-center gap-3.5 rounded-2xl bg-[#0000FF] px-6 py-6 text-center text-white shadow-[0_20px_50px_rgba(0,0,255,0.35)]">
-                <span className="flex items-center gap-2.5 text-2xl font-bold">
-                  <Lock size={22} aria-hidden="true" />
-                  This is a preview
+        <div className="relative flex min-h-0 flex-1 bg-[#E9EBF3]">
+          <PageRail total={pageCount} freePages={freePages} locked={locked} page={page} onSelect={setPage} />
+          <div className="flex min-w-0 flex-1">
+            {pageLocked && (
+              <LockedPage page={page} freePages={freePages} cost={cost} note={note} zoom={zoom} onUnlock={() => void unlock()} />
+            )}
+            {!pageLocked && preview.state === "ready" && (
+              <PdfPage
+                blob={preview.blob}
+                page={page}
+                zoom={zoom}
+                bottomSpace={locked ? 205 : 0}
+                onLoaded={setRenderedPages}
+                onError={() =>
+                  setPreview({ state: "none", message: "Could not display the preview." })
+                }
+              />
+            )}
+            {!pageLocked && preview.state === "loading" && (
+              <div className="flex flex-1 items-center justify-center text-sm text-[#5B6178]">Loading preview…</div>
+            )}
+            {!pageLocked && preview.state === "none" && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-6 pb-52 text-center text-[#5B6178]">
+                <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-white">
+                  <Lock size={30} aria-hidden="true" />
                 </span>
-                <p className="m-0 text-base">
-                  Unlock the whole document
-                  {totalPages ? (
-                    <>
-                      {" "}and read <strong>all {totalPages} pages</strong>
-                    </>
-                  ) : null}
-                  .
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  {onUpload && (
-                    <button
-                      type="button"
-                      onClick={onUpload}
-                      className="flex h-[66px] items-center gap-3 rounded-full border-0 bg-white px-7 text-left text-[#0000FF]"
-                    >
-                      <UploadCloud size={22} aria-hidden="true" />
-                      <span className="flex flex-col leading-tight">
-                        <span className="text-xl font-bold">Upload</span>
-                        <span className="text-[13px]">Share your documents to unlock</span>
-                      </span>
-                    </button>
-                  )}
-                  <a
-                    href="/coins"
-                    className="flex h-[66px] items-center gap-3 rounded-full border border-white/70 bg-transparent px-7 text-left text-white no-underline"
-                  >
-                    <Coins size={22} aria-hidden="true" />
-                    <span className="flex flex-col leading-tight">
-                      <span className="text-xl font-bold">Earn coins</span>
-                      <span className="text-[13px]">How to earn coins?</span>
-                    </span>
-                  </a>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-4">
-                  <div className="rounded-full bg-white p-1">
-                    <ResourceAccessDialog
-                      access={access ?? UNGATED_ACCESS}
-                      resource={resource}
-                      resourceType="study_resource"
-                      signInHref="/login"
-                      enabled={access !== null}
-                      busy={busy}
-                      onSignIn={onSignIn}
-                      onUnlocked={onPrimaryAction}
-                      onPlainAction={onPrimaryAction}
-                    />
-                  </div>
-                  {!signedIn ? (
-                    <span className="text-sm text-white/85">Sign in to unlock with your coins</span>
-                  ) : coins !== null ? (
-                    <span className="text-sm text-white/85">You have {coins} coins</span>
-                  ) : null}
-                </div>
+                <p className="m-0 max-w-sm text-sm leading-normal">{preview.message}</p>
               </div>
-            </div>
+            )}
+          </div>
+          {locked && (
+            <UnlockPanel total={totalPages} cost={cost} note={note} onUnlock={() => void unlock()} onUpload={onUpload} />
           )}
         </div>
       </div>
+
+      {shortfall && <CoinsModal data={shortfall} onClose={() => setShortfall(null)} />}
+      {toast && <UnlockToast {...toast} onClose={() => setToast(null)} />}
 
       {report && (
         <ReportDialog

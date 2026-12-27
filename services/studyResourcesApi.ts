@@ -363,7 +363,7 @@ export function getStudyResourcePreviewUrl(id: number | string): string {
 /**
  * The WHOLE document, for a student who already holds it. Returns null for any
  * refusal (not signed in, not unlocked, not a PDF, network) so the caller falls
- * back to the one-page sample; it never charges.
+ * back to the public sample; it never charges.
  */
 export async function fetchStudyResourceFullDocument(
   id: number | string,
