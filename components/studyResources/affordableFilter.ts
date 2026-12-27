@@ -38,7 +38,6 @@
  * and pagination instead of replacing them.
  */
 import type { ResolvedResourceAccess } from "@/components/coins/useCoinState";
-import type { StudyResource } from "@/services/studyResourcesApi";
 
 /** The query parameter `EarnRoutes` links to, and its only "on" value. */
 export const AFFORDABLE_PARAM = "affordable";
@@ -71,22 +70,4 @@ export function matchesAffordableFilter(
   access: ResolvedResourceAccess | null,
 ): boolean {
   return !isKnownUnaffordable(access);
-}
-
-/**
- * Whether the gate is off for the page currently on screen.
- *
- * The gated list endpoint sends an `access` block per resource, so a loaded page
- * whose items carry none is a page from an ungated catalogue. That is the only
- * signal available without a new request, and it is the same signal
- * `useCoinState` keys off when it returns null.
- *
- * Only a loaded page with items can answer: an empty, loading or failed response
- * says nothing, and the caller keeps the control rather than hiding a working
- * filter on a guess.
- */
-export function isGateOffForItems(
-  items: ReadonlyArray<Pick<StudyResource, "access">>,
-): boolean {
-  return items.length > 0 && !items.some((item) => item?.access != null);
 }

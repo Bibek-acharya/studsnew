@@ -7,7 +7,6 @@ import StudyResourcesPage from "@/components/studyResources/StudyResourcesPage";
 import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import {
   isAffordableParamOn,
-  isGateOffForItems,
   matchesAffordableFilter,
 } from "@/components/studyResources/affordableFilter";
 import type { ResolveResourceAccessInput } from "@/components/coins/useCoinState";
@@ -170,22 +169,6 @@ function cardTitles(container: HTMLElement): string[] {
 
 function tallyText(container: HTMLElement): string {
   return container.querySelector("[aria-live='polite']")?.textContent ?? "";
-}
-
-function checkbox(container: HTMLElement): HTMLInputElement | null {
-  // The panel also carries the catalogue facet checkboxes, so pick this one by
-  // its label rather than by being first.
-  const label = Array.from(container.querySelectorAll("aside label")).find(
-    (node) => node.textContent?.includes("Can unlock now"),
-  );
-  return label?.querySelector('input[type="checkbox"]') ?? null;
-}
-
-async function pressCheckbox(container: HTMLElement): Promise<void> {
-  const input = checkbox(container)!;
-  await act(async () => {
-    input.click();
-  });
 }
 
 function buttonWithText(container: HTMLElement, text: string) {
@@ -352,13 +335,6 @@ describe("the gate being off cannot empty the catalogue", () => {
     expect(tallyText(filtered)).toContain("3 notes");
   });
 
-  test("the gate-off signal is only claimed for a loaded page with items", () => {
-    expect(isGateOffForItems(ungated())).toBe(true);
-    // An empty, loading or failed page says nothing, so the control stays.
-    expect(isGateOffForItems([])).toBe(false);
-    expect(isGateOffForItems([item(1, "One", gated(40))])).toBe(false);
-  });
-
   test("an ungated catalogue never reaches the filtered no-results state", async () => {
     mockItems = ungated();
     mockTotal = 3;
@@ -446,170 +422,12 @@ describe("?affordable=1 on a gated catalogue", () => {
 
 // ── the toggle ─────────────────────────────────────────────────────────────────
 
-describe("the Can unlock now toggle", () => {
-  const gatedCatalogue = () => [
-    item(1, "Forty tokens", gated(40)),
-    item(2, "Five hundred tokens", gated(500)),
-  ];
-
-  test("is offered when the gate is on and the cards carry access", async () => {
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-    const container = await render();
-
-    const input = checkbox(container);
-    expect(input).not.toBeNull();
-    expect(container.querySelector("aside")?.textContent).toContain(
-      "Can unlock now",
-    );
-    expect(input?.className).toContain("custom-checkbox");
-  });
-
-  test("hides itself while the gate is off, the way the panel hides a dead control", async () => {
-    // There is no resource-type selector in this panel either, for the same
-    // reason: a control that provably narrows nothing is not a control.
-    mockItems = [item(1, "One"), item(2, "Two")];
-    mockTotal = 2;
+describe("the filter has no control of its own", () => {
+  test("no checkbox is offered, whether the link's filter is on or off", async () => {
     const container = await render("affordable=1");
-
-    expect(checkbox(container)).toBeNull();
-    expect(container.querySelector("aside")?.textContent).not.toContain(
-      "Can unlock now",
-    );
-  });
-
-  test("is not offered before the first response, so it cannot appear and vanish", async () => {
-    // `isGateOffForItems([])` answers false on purpose — an empty page says
-    // nothing about the gate — which is right for a collection a course or year
-    // filter emptied and wrong for the seconds before any answer exists. Drawn
-    // on that second, the control appeared on the first paint of every ungated
-    // catalogue and took itself back when the items landed.
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    containers.push(container);
-    const root = createRoot(container);
-    roots.push(root);
-    mockQuery = "affordable=1";
-
-    let release: ((value: unknown) => void) | undefined;
-    listStudyResources.mockImplementationOnce(
-      () => new Promise((resolve) => (release = resolve)),
-    );
-
-    await act(async () => {
-      root.render(<StudyResourcesPage lockedType={"study-notes" as never} />);
-    });
-    // In flight: no response, so no answer, so no control.
-    expect(checkbox(container)).toBeNull();
-
-    // Gated items land and it arrives with them.
-    mockItems = [item(1, "Forty tokens", gated(40))];
-    mockTotal = 1;
-    await act(async () => {
-      release?.({
-        data: { study_resources: mockItems, total: 1, years: ["2081"] },
-      });
-      await Promise.resolve();
-    });
-    await flush();
-    expect(checkbox(container)).not.toBeNull();
-  });
-
-  test("a signed-out viewer keeps the toggle, and is told why nothing left the page", async () => {
-    // Hiding a filter because of who you are is the walled-in feeling this
-    // feature exists to remove. So the control stays, and the one sentence that
-    // keeps a checked box from reading as a promise the page is not keeping is
-    // drawn under it.
-    mockUser = null;
-    mockBalance = null;
-    mockItems = [item(1, "One", gated(40)), item(2, "Two", gated(40))];
-    mockTotal = 2;
-    const container = await render("affordable=1");
-
-    const input = checkbox(container);
-    expect(input).not.toBeNull();
-    expect(input?.checked).toBe(true);
-    expect(container.querySelector("aside")?.textContent).toContain(
-      "Sign in and this checks your balance",
-    );
-    // No wallet, no known shortfall, so nothing is excluded.
-    expect(cardTitles(container)).toEqual(["One", "Two"]);
-  });
-
-  test("a signed-in viewer is not told about signing in", async () => {
-    mockItems = [item(1, "One", gated(40)), item(2, "Two", gated(40))];
-    mockTotal = 2;
-    const container = await render("affordable=1");
-
-    expect(checkbox(container)).not.toBeNull();
-    expect(container.querySelector("aside")?.textContent).not.toContain(
-      "Sign in and this checks your balance",
-    );
-  });
-
-  test("pressing it writes ?affordable=1", async () => {
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-    const container = await render();
-
-    await pressCheckbox(container);
-    expect(mockReplace).toHaveBeenLastCalledWith(
-      "/study-resources/study-notes?affordable=1",
-    );
-  });
-
-  test("pressing it again clears the parameter rather than setting it to zero", async () => {
-    // Clearable from the page, and the parameter is REMOVED rather than set to
-    // some off-value, so the URL returns to the one the student arrived on.
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-    const container = await render("affordable=1");
-    expect(checkbox(container)?.checked).toBe(true);
-
-    await pressCheckbox(container);
-    expect(mockReplace).toHaveBeenLastCalledWith("/study-resources/study-notes");
-  });
-
-  test("the URL is the state: a link in survives a reload, a link out does not", async () => {
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-
-    const linked = await render("affordable=1");
-    expect(checkbox(linked)?.checked).toBe(true);
-    expect(cardTitles(linked)).toEqual(["Forty tokens"]);
-
-    // A reload: unmount, then mount again from the bare URL.
-    teardown();
-    const bare = await render();
-    expect(checkbox(bare)?.checked).toBe(false);
-    expect(cardTitles(bare)).toEqual(["Forty tokens", "Five hundred tokens"]);
-  });
-
-  test("Reset drops the parameter along with the course and year filters", async () => {
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-    const container = await render("affordable=1");
-
-    await act(async () => {
-      buttonWithText(container, "Reset").dispatchEvent(
-        new MouseEvent("click", { bubbles: true }),
-      );
-    });
-    expect(mockReplace).toHaveBeenLastCalledWith("/study-resources/study-notes");
-  });
-
-  test("turning the filter on does not re-request the page", async () => {
-    mockItems = gatedCatalogue();
-    mockTotal = 2;
-    const container = await render();
-    listStudyResources.mockClear();
-
-    await pressCheckbox(container);
-    expect(listStudyResources).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Can unlock now");
   });
 });
-
-// ── composition with the existing filters ──────────────────────────────────────
 
 describe("?affordable=1 combines with the existing filters", () => {
   test("search still refines the request while the filter is on", async () => {

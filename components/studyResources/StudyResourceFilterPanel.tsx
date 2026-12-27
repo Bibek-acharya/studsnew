@@ -26,38 +26,8 @@ interface StudyResourceFilterPanelProps {
   onYearChange: (value: string) => void;
   yearOptions: string[];
   onReset: () => void;
-  /**
-   * The "Can unlock now" filter, which is `?affordable=1`.
-   *
-   * `checked` is read from the URL and the press is reported upward; the panel
-   * holds no state of its own, so a reload, a shared link and this checkbox
-   * cannot disagree. Omit both and the control is not drawn at all.
-   */
+  /** `?affordable=1` is on: nothing here toggles it, but Reset must clear it. */
   affordableOnly?: boolean;
-  onAffordableChange?: (next: boolean) => void;
-  /**
-   * Hidden while the coin gate is off, which is how this panel already treats a
-   * control that cannot narrow anything: there is no resource-type selector
-   * here either, for the same reason. A checkbox that provably removes nothing
-   * is not a control, it is a promise the page cannot keep.
-   *
-   * The page also withholds it until the request has come back at all, so it is
-   * never offered on a guess and then taken back.
-   */
-  affordableAvailable?: boolean;
-  /**
-   * Whether the viewer is signed in, and the only thing the caption below the
-   * checkbox is about. Omit it and no caption is drawn, so a surface that does
-   * not know the answer says nothing rather than guessing.
-   *
-   * A signed-out visitor keeps the control: hiding a filter because of who you
-   * are is the walled-in feeling this whole feature exists to take away, and the
-   * page is honest about it — with no wallet to read, nothing is *known* to be
-   * out of reach, so nothing is removed. That is the same rule the filter uses
-   * everywhere else, and the caption is what stops the checked box from reading
-   * as a promise the page is not keeping.
-   */
-  signedIn?: boolean;
   /** Passed inside the mobile drawer only, to render the close button. */
   onClose?: () => void;
   /**
@@ -93,8 +63,7 @@ interface StudyResourceFilterPanelProps {
  * There is no resource-type control: a category page is already pinned to one
  * type by its route, and the unfiltered catalog is a single mixed listing, so
  * a type selector would either be inert or meaningless. Course and year narrow
- * a collection, and so does "Can unlock now" — which is drawn only while the
- * coin gate is on, for the same reason the type selector is absent.
+ * a collection.
  */
 export default function StudyResourceFilterPanel({
   courseFilter,
@@ -104,9 +73,6 @@ export default function StudyResourceFilterPanel({
   yearOptions,
   onReset,
   affordableOnly = false,
-  onAffordableChange,
-  affordableAvailable = false,
-  signedIn,
   onClose,
   facetGroups,
   facetOptions = {},
@@ -123,8 +89,6 @@ export default function StudyResourceFilterPanel({
 }: StudyResourceFilterPanelProps) {
   const [chipsOpen, setChipsOpen] = useState(false);
   // Both, or neither: a checkbox with no handler would be a control that lies.
-  const showAffordable =
-    affordableAvailable && typeof onAffordableChange === "function";
 
   return (
     <div
@@ -281,45 +245,6 @@ export default function StudyResourceFilterPanel({
           />
         )}
 
-      {/*
-        The third filter, in the panel's own `pb-4` closing rhythm so the card
-        reads as one list rather than a form with something bolted on the end.
-        The label wraps the input, which gives the checkbox its accessible name
-        without an `id` — and the panel renders twice on a page (sidebar and
-        drawer), so a fixed id would be duplicated in the document.
-
-        The box is the house `.custom-checkbox`, the same one the Find College
-        filter card this panel copies uses: slate hairline, blue when checked.
-        No new colour, and nothing else in the panel shifts.
-      */}
-      {showAffordable && (
-        <div className="border-t border-[#E4E7F2] py-4">
-          <label className="group flex w-full cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              checked={affordableOnly}
-              onChange={(event) => onAffordableChange?.(event.target.checked)}
-              className="custom-checkbox"
-            />
-            <span className="text-[14.5px] text-[#475569] transition-colors group-hover:text-gray-900">
-              Can unlock now
-            </span>
-          </label>
-          {/*
-            The caption, in the panel's own body grey, and only for a viewer who
-            is not signed in — the one case where the box above is checked and
-            provably removing nothing. It states the reason rather than
-            apologising for it: the page has no balance to compare against yet,
-            and unknown is not a refusal. The line costs no control and no
-            colour that is not already in this card.
-          */}
-          {signedIn === false && (
-            <p className="mt-2 pl-7 text-[12.5px] leading-relaxed text-gray-500">
-              Sign in and this checks your balance.
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }

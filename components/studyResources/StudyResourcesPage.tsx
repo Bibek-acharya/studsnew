@@ -27,11 +27,9 @@ import { useResourceBookmarks } from "@/components/studyResources/useResourceBoo
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
 import NotesViewerDialog from "@/components/studyResources/notes/NotesViewerDialog";
 import UploadDialog from "@/components/studyResources/upload/UploadDialog";
-import PendingUploadCard from "@/components/studyResources/upload/PendingUploadCard";
 import {
   UPLOAD_KINDS,
   isUploadKind,
-  sameType,
 } from "@/components/studyResources/upload/uploadConfig";
 import { resolveResourceAccess } from "@/components/coins/useCoinState";
 import { coinsApi, type CoinBalance } from "@/services/coinsApi";
@@ -54,7 +52,6 @@ import {
   AFFORDABLE_PARAM,
   AFFORDABLE_PARAM_ON,
   isAffordableParamOn,
-  isGateOffForItems,
   matchesAffordableFilter,
 } from "./affordableFilter";
 
@@ -183,12 +180,7 @@ export default function StudyResourcesPage({
   const [minRating, setMinRating] = useState(0);
   const [reviewTarget, setReviewTarget] = useState<StudyResource | null>(null);
   const [viewerTarget, setViewerTarget] = useState<StudyResource | null>(null);
-  // The student's own uploads to this collection that are not live yet, shown
-  // only to them. `upload` is the dialog: null closed, or new / editing a row.
-  const [myUploads, setMyUploads] = useState<StudyResource[]>([]);
-  const [upload, setUpload] = useState<{
-    editing: StudyResource | null;
-  } | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const uploadKind = isUploadKind(lockedType) ? lockedType : null;
   const facetGroups = useMemo(() => facetGroupsFor(lockedType), [lockedType]);
   const sortOptions = useMemo(() => sortOptionsFor(lockedType), [lockedType]);
@@ -344,25 +336,6 @@ export default function StudyResourcesPage({
       }),
     [yearOptions],
   );
-
-  // The signed-in student's pending and rejected uploads for this collection.
-  useEffect(() => {
-    if (!user || !uploadKind) return;
-    const controller = new AbortController();
-    studyResourcesApi
-      .listMyUploads({ signal: controller.signal })
-      .then((rows) =>
-        setMyUploads(
-          rows.filter(
-            (r) =>
-              sameType(r.resource_type, uploadKind) &&
-              r.approval_status !== "approved",
-          ),
-        ),
-      )
-      .catch(() => {});
-    return () => controller.abort();
-  }, [user, uploadKind]);
 
   // One wallet read for the whole grid, and only once a student is signed in.
   //
@@ -561,28 +534,6 @@ export default function StudyResourcesPage({
       )
     : resources;
 
-  /**
-   * With the gate off the list endpoint sends no `access` block on any item,
-   * which is the same signal `useCoinState` returns null for. The toggle hides
-   * itself then, the way this panel has no resource-type selector: a control
-   * that provably removes nothing is not a control.
-   *
-   * It is also not drawn BEFORE the request has come back. `isGateOffForItems`
-   * answers `false` for a page with no items, because an empty or failed
-   * response says nothing about the gate — which is right, and is why the
-   * toggle is kept for an empty collection where a course or year filter may
-   * have emptied it. It is wrong for the seconds BEFORE any response exists:
-   * rendering the control then and withdrawing it the moment an ungated
-   * collection arrived is a control offered and taken back, on every cold load
-   * of the catalogue, which is the shape the product is in today. So the panel
-   * waits for the first answer, and a loading page is not that answer.
-   *
-   * The cost is one pop-in on a gated collection. The alternative was a
-   * pop-out on an ungated one, which is the default state today and the worse of
-   * the two: a control that appears and then takes itself back is read as a
-   * fault, while one that arrives with the data reads as arriving.
-   */
-  const affordableAvailable = !loading && !isGateOffForItems(resources);
 
   // An empty page reports nothing rather than a backwards range like "1-0".
   const showingFrom =
@@ -703,9 +654,6 @@ export default function StudyResourcesPage({
       }}
       yearOptions={yearsSortedDesc}
       affordableOnly={affordableOnly}
-      affordableAvailable={affordableAvailable}
-      onAffordableChange={writeAffordableParam}
-      signedIn={Boolean(user)}
       facetGroups={facetGroups}
       facetOptions={facetOptions}
       facetSelection={facetSelection}
@@ -780,7 +728,7 @@ export default function StudyResourcesPage({
                 <button
                   type="button"
                   onClick={() =>
-                    user ? setUpload({ editing: null }) : router.push("/login")
+                    user ? setUploadOpen(true) : router.push("/login")
                   }
                   className="mt-2 inline-flex h-11 items-center gap-2 self-start rounded-[10px] border border-[#C9CEFF] bg-white px-4 text-sm font-semibold text-[#2433F5] hover:bg-[#ECEEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
                 >
@@ -952,23 +900,6 @@ export default function StudyResourcesPage({
                 </button>
               </div>
             </div>
-
-            {user && myUploads.length > 0 && (
-              <section aria-label="Your uploads" className="mb-6">
-                <h2 className="m-0 mb-3 text-sm font-bold text-[#0B1035]">
-                  Your uploads
-                </h2>
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-                  {myUploads.map((mine) => (
-                    <PendingUploadCard
-                      key={mine.id}
-                      resource={mine}
-                      onEdit={() => setUpload({ editing: mine })}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
 
             <section>
               {error ? (
@@ -1145,17 +1076,13 @@ export default function StudyResourcesPage({
         those it declared `aria-modal` and then trapped keyboard users on the
         page behind it (06 §11.1).
       */}
-      {upload && uploadKind && (
+      {uploadOpen && uploadKind && (
         <UploadDialog
           kind={uploadKind}
-          editing={upload.editing}
-          onClose={() => setUpload(null)}
-          onSaved={(saved) =>
-            setMyUploads((prev) => [
-              saved,
-              ...prev.filter((r) => r.id !== saved.id),
-            ])
-          }
+          editing={null}
+          onClose={() => setUploadOpen(false)}
+          // The dialog confirms; the upload's status lives in the dashboard.
+          onSaved={() => {}}
         />
       )}
 
@@ -1205,7 +1132,7 @@ export default function StudyResourcesPage({
             uploadKind
               ? () => {
                   setViewerTarget(null);
-                  if (user) setUpload({ editing: null });
+                  if (user) setUploadOpen(true);
                   else router.push("/login");
                 }
               : undefined
