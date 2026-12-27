@@ -1,4 +1,3 @@
-const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { persistAuthSession, clearAuthSession } = require("./authSession");
@@ -18,7 +17,9 @@ test("persistAuthSession stores the user, token, and combined auth payload", () 
   };
 
   const user = { id: 7, email: "hello@example.com", role: "student" };
-  persistAuthSession(mockStorage, user, "token-123");
+  globalThis.window = { localStorage: mockStorage };
+  persistAuthSession(user, "token-123");
+  delete globalThis.window;
 
   assert.equal(mockStorage.getItem("studsphere_user"), JSON.stringify(user));
   assert.equal(mockStorage.getItem("token"), "token-123");

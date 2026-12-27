@@ -1,185 +1,72 @@
-import { scholarshipProviderApi, getCalendarEvents, createCalendarEvent, updateCalendarEvent, deleteCalendarEvent } from '../scholarshipProviderApi';
-import apiService from '../apiService';
-jest.mock('../apiService');
+import {
+  scholarshipProviderApi,
+  getCalendarEvents,
+  createCalendarEvent,
+  updateCalendarEvent,
+  deleteCalendarEvent,
+} from "../scholarshipProviderApi";
+import { apiRequest } from "../api";
 
-describe('scholarshipProviderApi.createScholarship', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+jest.mock("../api", () => ({ apiRequest: jest.fn() }));
 
-  it('maps _new suffix fields to backend fields without suffix', async () => {
-    const mockData: any = {
-      scholarship_types_new: [{ type: 'Merit' }],
-      selection_rubric_new: [{ criteria: 'GPA' }],
-      faqs_new: [{ question: 'Test?' }],
-      gallery_images_new: [{ url: 'test.jpg' }],
-      exam_centers_new: [{ province: 'Province 1' }],
-    };
+const request = apiRequest as jest.Mock;
+const BASE = "/api/v1/scholarship-providers";
 
-    (apiService.post as jest.Mock).mockResolvedValue({ data: {} });
-    await scholarshipProviderApi.createScholarship(mockData);
+beforeEach(() => request.mockReset().mockResolvedValue({ data: { id: 1 } }));
 
-    expect(apiService.post).toHaveBeenCalledWith(
-      '/scholarship-providers/scholarships',
-      expect.objectContaining({
-        scholarship_types: mockData.scholarship_types_new,
-        selection_rubric: mockData.selection_rubric_new,
-        faqs: mockData.faqs_new,
-        gallery_images: mockData.gallery_images_new,
-        exam_centers: mockData.exam_centers_new,
-      })
-    );
-    const calledWith = (apiService.post as jest.Mock).mock.calls[0][1];
-    expect(calledWith).not.toHaveProperty('scholarship_types_new');
-    expect(calledWith).not.toHaveProperty('selection_rubric_new');
-  });
+// The *_new fields are columns of their own on the backend, so they are sent
+// under their own names.
+const payload = {
+  title: "Test Scholarship",
+  scholarship_types_new: [{ type: "Merit" }],
+  faqs_new: [{ question: "Test?" }],
+} as never;
 
-  it('handles missing _new fields without crashing', async () => {
-    const mockData: any = {
-      title: 'Test Scholarship',
-      value: '1000',
-    };
-
-    (apiService.post as jest.Mock).mockResolvedValue({ data: {} });
-    await expect(scholarshipProviderApi.createScholarship(mockData)).resolves.not.toThrow();
-
-    expect(apiService.post).toHaveBeenCalledWith(
-      '/scholarship-providers/scholarships',
-      expect.objectContaining(mockData)
-    );
-  });
-
-  it('maps falsy _new values (empty arrays)', async () => {
-    const mockData: any = {
-      scholarship_types_new: [],
-      selection_rubric_new: [],
-      faqs_new: [],
-      gallery_images_new: [],
-      exam_centers_new: [],
-    };
-
-    (apiService.post as jest.Mock).mockResolvedValue({ data: {} });
-    await scholarshipProviderApi.createScholarship(mockData);
-
-    const calledWith = (apiService.post as jest.Mock).mock.calls[0][1];
-    expect(calledWith.scholarship_types).toEqual([]);
-    expect(calledWith.selection_rubric).toEqual([]);
-    expect(calledWith).not.toHaveProperty('scholarship_types_new');
-  });
-
-  it('handles conflicts between _new and legacy fields (_new wins)', async () => {
-    const mockData: any = {
-      scholarship_types_new: [{ type: 'New' }],
-      scholarship_types: [{ type: 'Legacy' }],
-    };
-
-    (apiService.post as jest.Mock).mockResolvedValue({ data: {} });
-    await scholarshipProviderApi.createScholarship(mockData);
-
-    const calledWith = (apiService.post as jest.Mock).mock.calls[0][1];
-    expect(calledWith.scholarship_types).toEqual([{ type: 'New' }]);
-    expect(calledWith).not.toHaveProperty('scholarship_types_new');
+test("createScholarship posts the payload unchanged", async () => {
+  await scholarshipProviderApi.createScholarship(payload);
+  expect(request).toHaveBeenCalledWith(`${BASE}/scholarships`, {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 });
 
-describe('scholarshipProviderApi.updateScholarship', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('maps _new suffix fields and calls put with correct URL and data', async () => {
-    const id = 123;
-    const mockData: any = {
-      scholarship_types_new: [{ type: 'Merit' }],
-      selection_rubric_new: [{ criteria: 'GPA' }],
-      faqs_new: [{ question: 'Test?' }],
-      gallery_images_new: [{ url: 'test.jpg' }],
-      exam_centers_new: [{ province: 'Province 1' }],
-    };
-
-    (apiService.put as jest.Mock).mockResolvedValue({ data: {} });
-    await scholarshipProviderApi.updateScholarship(id, mockData);
-
-    expect(apiService.put).toHaveBeenCalledWith(
-      `/scholarship-providers/scholarships/${id}`,
-      expect.objectContaining({
-        scholarship_types: mockData.scholarship_types_new,
-        selection_rubric: mockData.selection_rubric_new,
-        faqs: mockData.faqs_new,
-        gallery_images: mockData.gallery_images_new,
-        exam_centers: mockData.exam_centers_new,
-      })
-    );
-    const calledWith = (apiService.put as jest.Mock).mock.calls[0][1];
-    expect(calledWith).not.toHaveProperty('scholarship_types_new');
-    expect(calledWith).not.toHaveProperty('selection_rubric_new');
-  });
-
-  it('handles missing _new fields without crashing', async () => {
-    const id = 123;
-    const mockData: any = {
-      title: 'Updated Scholarship',
-    };
-
-    (apiService.put as jest.Mock).mockResolvedValue({ data: {} });
-    await expect(scholarshipProviderApi.updateScholarship(id, mockData)).resolves.not.toThrow();
+test("updateScholarship puts the payload and unwraps data", async () => {
+  await expect(
+    scholarshipProviderApi.updateScholarship(123, payload),
+  ).resolves.toEqual({ id: 1 });
+  expect(request).toHaveBeenCalledWith(`${BASE}/scholarships/123`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
   });
 });
 
-describe('getCalendarEvents', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+test("getCalendarEvents returns the events", async () => {
+  await expect(getCalendarEvents()).resolves.toEqual({ id: 1 });
+  expect(request).toHaveBeenCalledWith(`${BASE}/calendar-events`);
+});
 
-  it('calls correct endpoint and returns events', async () => {
-    const mockEvents = [{ id: 1, title: 'Test Event' }];
-    (apiService.get as jest.Mock).mockResolvedValue({ data: { data: mockEvents } });
-    const result = await getCalendarEvents();
-    expect(apiService.get).toHaveBeenCalledWith('/scholarship-providers/calendar-events');
-    expect(result).toEqual(mockEvents);
+test("createCalendarEvent posts and returns the event", async () => {
+  await expect(createCalendarEvent({ title: "New" })).resolves.toEqual({ id: 1 });
+  expect(request).toHaveBeenCalledWith(`${BASE}/calendar-events`, {
+    method: "POST",
+    body: JSON.stringify({ title: "New" }),
   });
 });
 
-describe('createCalendarEvent', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('calls correct endpoint with data', async () => {
-    const mockData = { title: 'New Event', start_date: '2025-01-01' };
-    const mockEvent = { id: 1, ...mockData };
-    (apiService.post as jest.Mock).mockResolvedValue({ data: mockEvent });
-    const result = await createCalendarEvent(mockData);
-    expect(apiService.post).toHaveBeenCalledWith('/scholarship-providers/calendar-events', mockData);
-    expect(result).toEqual(mockEvent);
-  });
+test("updateCalendarEvent puts to the event", async () => {
+  await updateCalendarEvent(1, { title: "Updated" });
+  expect(request).toHaveBeenCalledWith(
+    `${BASE}/calendar-events/1`,
+    expect.objectContaining({
+      method: "PUT",
+      body: JSON.stringify({ title: "Updated" }),
+    }),
+  );
 });
 
-describe('updateCalendarEvent', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('calls correct endpoint with id and data', async () => {
-    const id = 1;
-    const mockData = { title: 'Updated Event' };
-    const mockEvent = { id, ...mockData };
-    (apiService.put as jest.Mock).mockResolvedValue({ data: mockEvent });
-    const result = await updateCalendarEvent(id, mockData);
-    expect(apiService.put).toHaveBeenCalledWith(`/scholarship-providers/calendar-events/${id}`, mockData);
-    expect(result).toEqual(mockEvent);
-  });
-});
-
-describe('deleteCalendarEvent', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('calls correct endpoint with id', async () => {
-    const id = 1;
-    (apiService.delete as jest.Mock).mockResolvedValue({ data: {} });
-    await deleteCalendarEvent(id);
-    expect(apiService.delete).toHaveBeenCalledWith(`/scholarship-providers/calendar-events/${id}`);
+test("deleteCalendarEvent deletes the event", async () => {
+  await deleteCalendarEvent(1);
+  expect(request).toHaveBeenCalledWith(`${BASE}/calendar-events/1`, {
+    method: "DELETE",
   });
 });
