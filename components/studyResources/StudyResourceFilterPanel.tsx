@@ -76,6 +76,11 @@ interface StudyResourceFilterPanelProps {
   onMinRatingChange?: (value: number) => void;
   /** How many filters are active, for the badge beside the title. */
   activeCount?: number;
+  /**
+   * The Study Notes board's card: facet groups only (no course or year), larger
+   * headings, and Reset offered only once something is applied.
+   */
+  notesLayout?: boolean;
   /** Removable applied filters, shown in the header popover when present. */
   chips?: { id: string; label: string; remove: () => void }[];
 }
@@ -114,6 +119,7 @@ export default function StudyResourceFilterPanel({
   onMinRatingChange,
   activeCount = 0,
   chips = [],
+  notesLayout = false,
 }: StudyResourceFilterPanelProps) {
   const [chipsOpen, setChipsOpen] = useState(false);
   // Both, or neither: a checkbox with no handler would be a control that lies.
@@ -121,7 +127,9 @@ export default function StudyResourceFilterPanel({
     affordableAvailable && typeof onAffordableChange === "function";
 
   return (
-    <div className="relative w-full rounded-[14px] border border-[#E4E7F2] bg-white p-5">
+    <div
+      className={`relative w-full border border-[#E4E7F2] bg-white ${notesLayout ? "rounded-2xl p-[22px]" : "rounded-[14px] p-5"}`}
+    >
       <div className="mb-1 flex items-center justify-between gap-3 border-b border-[#E4E7F2] pb-4">
         <div className="flex items-center gap-3">
           <SlidersHorizontal
@@ -129,7 +137,11 @@ export default function StudyResourceFilterPanel({
             className="text-[#0B1035]"
             aria-hidden="true"
           />
-          <h2 className="m-0 text-base font-bold text-[#0B1035]">Filters</h2>
+          <h2
+            className={`m-0 font-bold text-[#0B1035] ${notesLayout ? "text-2xl tracking-[-0.01em]" : "text-base"}`}
+          >
+            Filters
+          </h2>
           {activeCount > 0 && (
             <span
               className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2433F5] px-1.5 text-xs font-bold text-white"
@@ -161,7 +173,7 @@ export default function StudyResourceFilterPanel({
                 aria-controls="applied-filters"
                 className="inline-flex min-h-9 items-center gap-1.5 border-0 bg-transparent px-0.5 text-[15px] font-semibold text-[#2433F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
               >
-                {chips.length} applied
+                {notesLayout ? `Applied (${chips.length})` : `${chips.length} applied`}
                 <ChevronDown size={16} className={chipsOpen ? "rotate-180" : ""} aria-hidden="true" />
               </button>
               {chipsOpen && (
@@ -199,7 +211,7 @@ export default function StudyResourceFilterPanel({
                 </div>
               )}
             </div>
-          ) : (
+          ) : notesLayout && !affordableOnly ? null : (
             <button
               type="button"
               onClick={onReset}
@@ -211,41 +223,45 @@ export default function StudyResourceFilterPanel({
         </div>
       </div>
 
-      <FilterSection
-        title="Course"
-        count={courseFilter ? 1 : 0}
-        onClear={() => onCourseChange("")}
-        divider={false}
-      >
-        <CourseCombobox
-          value={courseFilter}
-          onChange={onCourseChange}
-          allowEmpty
-          emptyLabel="All courses"
-          placeholder="All courses"
-          inputClassName={FILTER_INPUT_CLASS}
-        />
-      </FilterSection>
+      {!notesLayout && (
+        <>
+          <FilterSection
+            title="Course"
+            count={courseFilter ? 1 : 0}
+            onClear={() => onCourseChange("")}
+            divider={false}
+          >
+            <CourseCombobox
+              value={courseFilter}
+              onChange={onCourseChange}
+              allowEmpty
+              emptyLabel="All courses"
+              placeholder="All courses"
+              inputClassName={FILTER_INPUT_CLASS}
+            />
+          </FilterSection>
 
-      <FilterSection
-        title="Year"
-        count={yearFilter ? 1 : 0}
-        onClear={() => onYearChange("")}
-      >
-        <select
-          value={yearFilter}
-          onChange={(e) => onYearChange(e.target.value)}
-          aria-label="Filter by year"
-          className={FILTER_INPUT_CLASS}
-        >
-          <option value="">All years</option>
-          {yearOptions.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-      </FilterSection>
+          <FilterSection
+            title="Year"
+            count={yearFilter ? 1 : 0}
+            onClear={() => onYearChange("")}
+          >
+            <select
+              value={yearFilter}
+              onChange={(e) => onYearChange(e.target.value)}
+              aria-label="Filter by year"
+              className={FILTER_INPUT_CLASS}
+            >
+              <option value="">All years</option>
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </FilterSection>
+        </>
+      )}
 
       {facetGroups &&
         facetGroups.length > 0 &&
@@ -253,6 +269,7 @@ export default function StudyResourceFilterPanel({
         onFacetClear && (
           <FacetGroups
             groups={facetGroups}
+            large={notesLayout}
             options={facetOptions}
             selection={facetSelection}
             onToggle={onFacetToggle}

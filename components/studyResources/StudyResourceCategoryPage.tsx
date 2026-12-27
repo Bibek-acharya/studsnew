@@ -13,7 +13,9 @@ import StudyResourcesPage from "./StudyResourcesPage";
 import MockTestListPage from "./mockTests/MockTestListPage";
 import {
   getStudyResourceCategory,
+  pageSizeFor,
   resolveLockedApiType,
+  type ApiStudyResourceType,
   type StudyResourceCategory,
   type StudyResourceCategoryRender,
   type StudyResourceCategorySlug,
@@ -53,13 +55,11 @@ export function createStudyResourceCategoryMetadata(
   };
 }
 
-const FIRST_PAGE_SIZE = 20;
-
 /** The first page of a document collection, or undefined if the API is down. */
-async function getFirstPage(apiType: string) {
+async function getFirstPage(apiType: ApiStudyResourceType) {
   try {
     const response = await studyResourcesApi.listStudyResources(
-      { type: apiType, page: 1, limit: FIRST_PAGE_SIZE },
+      { type: apiType, page: 1, limit: pageSizeFor(apiType) },
       { revalidate: 300 },
     );
     return normalizeStudyResourceList(response);

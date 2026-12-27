@@ -47,6 +47,7 @@ import { facetGroupsFor, sortOptionsFor } from "./facetConfig";
 import {
   buildStudyResourceFilters,
   getStudyResourceCategoryByApiType,
+  pageSizeFor,
   type ApiStudyResourceType,
 } from "./studyResourceCategories";
 import {
@@ -65,8 +66,6 @@ const VideoViewerDialog = dynamic(
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
-/** Results per page, unchanged from the previous toolbar-based catalog. */
-const PAGE_SIZE = 20;
 
 /**
  * The type-less grid's own heading, kept as the fallback for the render that
@@ -136,6 +135,11 @@ export default function StudyResourcesPage({
     ? getStudyResourceCategoryByApiType(lockedType)
     : undefined;
 
+  const isNotes = lockedType === "study-notes";
+  const pageSize = pageSizeFor(lockedType);
+  // Every collection page: design-board cards that open the in-page viewer.
+  const opensViewer = Boolean(lockedType);
+
   const [resources, setResources] = useState<StudyResource[]>(
     initialPage?.items ?? [],
   );
@@ -161,7 +165,7 @@ export default function StudyResourcesPage({
   const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(
-    Math.max(1, Math.ceil((initialPage?.total ?? 0) / PAGE_SIZE)),
+    Math.max(1, Math.ceil((initialPage?.total ?? 0) / pageSize)),
   );
 
   // The catalogue facets: what is ticked, the date range, the sort, and the
@@ -254,6 +258,7 @@ export default function StudyResourcesPage({
             minRating: minRating || undefined,
             sort: sort === "newest" ? undefined : sort,
             page,
+            limit: pageSize,
           }),
           { signal: controller.signal, signedIn: Boolean(user) },
         );
@@ -267,7 +272,7 @@ export default function StudyResourcesPage({
         setResources(items);
         const responseTotal = res?.total ?? items.length;
         setTotal(responseTotal);
-        setTotalPages(Math.max(1, Math.ceil(responseTotal / PAGE_SIZE)));
+        setTotalPages(Math.max(1, Math.ceil(responseTotal / pageSize)));
         // Aggregate the envelope's distinct years with the years on this page's items,
         // so a facet survives a filter that hides the item carrying it.
         const years = new Set<string>();
@@ -311,6 +316,7 @@ export default function StudyResourcesPage({
     sort,
     page,
     lockedType,
+    pageSize,
     user,
   ]);
 
@@ -580,11 +586,11 @@ export default function StudyResourcesPage({
 
   // An empty page reports nothing rather than a backwards range like "1-0".
   const showingFrom =
-    visibleResources.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+    visibleResources.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const showingTo =
     visibleResources.length === 0
       ? 0
-      : Math.min((page - 1) * PAGE_SIZE + visibleResources.length, total);
+      : Math.min((page - 1) * pageSize + visibleResources.length, total);
 
   /**
    * What the tally can honestly claim.
@@ -705,16 +711,25 @@ export default function StudyResourcesPage({
       facetSelection={facetSelection}
       onFacetToggle={toggleFacet}
       onFacetClear={clearFacet}
+      notesLayout={isNotes}
       date={dateRange}
-      onDateChange={(value) => {
-        setDateRange(value);
-        setPage(1);
-      }}
+      onDateChange={
+        isNotes
+          ? undefined
+          : (value) => {
+              setDateRange(value);
+              setPage(1);
+            }
+      }
       minRating={minRating}
-      onMinRatingChange={(value) => {
-        setMinRating(value);
-        setPage(1);
-      }}
+      onMinRatingChange={
+        isNotes
+          ? undefined
+          : (value) => {
+              setMinRating(value);
+              setPage(1);
+            }
+      }
       chips={activeChips}
       activeCount={
         countFacetSelection(facetSelection) +
@@ -775,7 +790,14 @@ export default function StudyResourcesPage({
               )}
             </div>
 
-            <div className="relative flex w-full max-w-140 flex-[1_1_440px] items-center gap-2 rounded-xl border border-[#CDD2E4] bg-white py-1.5 pl-4 pr-1.5 focus-within:border-[#2433F5]">
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSearchQuery(searchInput.trim());
+                setPage(1);
+              }}
+              className="relative flex w-full max-w-140 flex-[1_1_440px] items-center gap-2 rounded-xl border border-[#CDD2E4] bg-white py-1.5 pl-4 pr-1.5 focus-within:border-[#2433F5]">
               <Search
                 size={18}
                 className="shrink-0 text-[#5B6178]"
@@ -799,7 +821,15 @@ export default function StudyResourcesPage({
                   aria-hidden="true"
                 />
               )}
-            </div>
+              {isNotes && (
+                <button
+                  type="submit"
+                  className="h-11 shrink-0 rounded-lg border-0 bg-[#2433F5] px-5 text-sm font-semibold text-white hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+                >
+                  Search
+                </button>
+              )}
+            </form>
           </div>
         </div>
       </section>
@@ -975,7 +1005,13 @@ export default function StudyResourcesPage({
                   ))}
                 </div>
               ) : resources.length === 0 ? (
-                <div className="flex flex-col items-center justify-center px-4 py-20">
+                <div
+                  className={`flex flex-col items-center justify-center px-4 ${
+                    isNotes
+                      ? "rounded-2xl border border-dashed border-[#CDD2E4] bg-white py-12 text-center"
+                      : "py-20"
+                  }`}
+                >
                   <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gray-50">
                     <FolderOpen className="h-10 w-10 text-gray-300" />
                   </div>
@@ -989,6 +1025,15 @@ export default function StudyResourcesPage({
                       ? "Try removing a filter or searching for a different subject."
                       : "Try changing your search or filters."}
                   </p>
+                  {isNotes && (
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="mt-4 h-11 rounded-[10px] border-0 bg-[#2433F5] px-5 text-[15px] font-semibold text-white hover:bg-[#1726C4]"
+                    >
+                      Clear all filters
+                    </button>
+                  )}
                 </div>
               ) : filteredOutEverything ? (
                 /*
@@ -1029,7 +1074,13 @@ export default function StudyResourcesPage({
                   {/* The grid itself. Unchanged: `grid-cols-1 sm:grid-cols-2
                       xl:grid-cols-3` at the same gap. The coin badge lives in
                       the card's own header row, so no column width moves. */}
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                  <div
+                    className={
+                      opensViewer
+                        ? "grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4"
+                        : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3"
+                    }
+                  >
                     {visibleResources.map((resource) => {
                       const isVideo = isVideoStudyResourceType(
                         resource.resource_type,
@@ -1047,11 +1098,7 @@ export default function StudyResourcesPage({
                           }
                           onOpenReviews={() => setReviewTarget(resource)}
                           onOpen={
-                            lockedType === "study-notes" ||
-                            lockedType === "past-questions" ||
-                            lockedType === "model-questions" ||
-                            lockedType === "syllabus" ||
-                            lockedType === "video-lectures"
+                            opensViewer
                               ? () => setViewerTarget(resource)
                               : undefined
                           }

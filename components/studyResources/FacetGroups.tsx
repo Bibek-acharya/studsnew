@@ -23,6 +23,8 @@ interface FacetGroupsProps {
   /** Minimum average rating; 0 means any. Omit the handler to hide it. */
   minRating?: number;
   onMinRatingChange?: (value: number) => void;
+  /** The design board's larger section headings. */
+  large?: boolean;
 }
 
 interface ShownOption {
@@ -66,7 +68,8 @@ function shownOptions(
       count: o.count,
     }));
   }
-  picked.forEach((value) => {
+  // A fixed list still has to offer whatever else the catalogue really holds.
+  [...(fetched ?? []).map((o) => o.value), ...picked].forEach((value) => {
     if (!base.some((o) => o.value.toLowerCase() === value.toLowerCase())) {
       base.push({
         value,
@@ -148,7 +151,11 @@ function GroupBody({
             type="search"
             value={subjectQuery}
             onChange={(e) => setSubjectQuery(e.target.value)}
-            placeholder="Find a subject"
+            placeholder={
+              group.key === "subject"
+                ? "Find a subject"
+                : `Search ${group.label.toLowerCase().replace(" / ", " or ")}`
+            }
             className="h-10 w-full rounded-lg border border-[#CDD2E4] bg-white pl-9 pr-3 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
           />
         </div>
@@ -163,7 +170,7 @@ function GroupBody({
         {visible.length === 0 && (
           <p className="m-0 py-2 text-[13px] text-[#5B6178]">
             {group.ui === "search" && subjectQuery.trim()
-              ? "No subject matches."
+              ? "No matches."
               : "Nothing tagged yet."}
           </p>
         )}
@@ -210,6 +217,7 @@ export default function FacetGroups({
   onDateChange,
   minRating = 0,
   onMinRatingChange,
+  large,
 }: FacetGroupsProps) {
   const uid = useId();
   // Which sections the student has opened or closed. A section they never
@@ -228,6 +236,7 @@ export default function FacetGroups({
         return (
           <FilterAccordion
             key={group.key}
+            large={large}
             title={group.label}
             open={isOpen(group.key, fallback)}
             onToggle={() => toggle(group.key, fallback)}

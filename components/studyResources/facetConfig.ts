@@ -8,6 +8,7 @@ import {
   type FacetKey,
 } from "@/services/catalogFacets";
 import type { ApiStudyResourceType } from "./studyResourceCategories";
+import { BOARDS } from "./upload/uploadConfig";
 
 /**
  * Which facet groups each collection offers, and how each is drawn.
@@ -48,7 +49,10 @@ export function facetGroupsFor(
   switch (type) {
     case "study-notes":
       return [
-        ...COMMON,
+        { ...LEVEL, ui: "search" },
+        FACULTY,
+        SUBJECT,
+        { ...BOARD, ui: "search", fixed: BOARDS },
         { key: "ftype", label: "File type", ui: "check", fixed: FILE_TYPES },
       ];
     case "past-questions":

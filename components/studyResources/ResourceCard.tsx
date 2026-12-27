@@ -38,7 +38,6 @@ import {
   Eye,
   FileText,
   PlayCircle,
-  ThumbsUp,
 } from "lucide-react";
 import CoinBadge from "@/components/coins/CoinBadge";
 import ResourceAccessDialog from "@/components/coins/ResourceAccessDialog";
@@ -451,9 +450,57 @@ function CardBody({
   );
 }
 
+/** A stroked icon drawn from the design board's own path data. */
+function LineIcon({
+  d,
+  size,
+  fill = "none",
+  className,
+}: {
+  d: string;
+  size: number;
+  fill?: string;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={fill}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** 1,200 → "1.2K", as the video board writes view counts. */
+const compactCount = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** The cover icon of each collection's design board. */
+const COVER_ICONS: Partial<Record<Kind, string>> & { notes: string } = {
+  notes: "M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h7M8 11h7M8 15h4",
+  past: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h3M12 9.5h.01",
+  model:
+    "M4 6h3v3H4zM4 15h3v3H4zM10 7.5h10M10 16.5h10M4.5 10.5l1.2 1.2L8.5 9",
+  syllabus:
+    "M9 3h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 11h6M9 15h4",
+};
+
 /**
- * The Study Notes card: the whole tile opens the viewer, the rating pill opens
- * the reviews, and the primary action (unlock / download) lives in the viewer.
+ * The collection pages' card (notes, past papers, model questions, syllabus and
+ * video lectures), measured off the design boards: the whole tile opens the
+ * viewer, the rating pill opens the reviews, and the primary action (unlock /
+ * download) lives in the viewer. `leading-[normal]` because the boards set none.
  */
 function NotesResourceCard({
   resource,
@@ -463,7 +510,6 @@ function NotesResourceCard({
   onToggleBookmark,
 }: ResourceCardProps & { onOpen: () => void }) {
   const visual = facultyVisual(resource.faculty);
-  const Icon = visual.icon;
   const uploader = resource.uploader || "StudSphere";
   const count = resource.reviews ?? 0;
   const rated = count > 0 && (resource.rating ?? 0) > 0;
@@ -474,27 +520,33 @@ function NotesResourceCard({
     : formatFileSize(resource.file_size);
   const kind = kindOf(resource.resource_type);
   const isPast = kind === "past";
-  const isModel = kind === "model";
-  const isSyllabus = kind === "syllabus";
   const isVideo = isVideoStudyResourceType(resource.resource_type);
+  // The model-question and syllabus boards end the card at its title.
+  const hasFooter = isVideo || (kind !== "model" && kind !== "syllabus");
   const level = resource.level || resource.subject || "Notes";
   return (
-    <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
+    <article className="flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] leading-[normal] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
       <div
         className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[10px] text-white"
         style={{
-          background: `linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%),${visual.fg}`,
+          background:
+            "linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%),#0000FF",
         }}
       >
         {isVideo ? (
-          <span
-            className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white shadow-[0_8px_20px_rgba(11,16,53,0.25)]"
-            style={{ color: visual.fg }}
-          >
-            <PlayCircle size={28} aria-hidden="true" />
+          <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white text-[#0000FF] shadow-[0_8px_20px_rgba(11,16,53,0.25)]">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M8 5.5v13l11-6.5z" />
+            </svg>
           </span>
         ) : (
-          <Icon size={46} strokeWidth={1.5} aria-hidden="true" />
+          <LineIcon d={COVER_ICONS[kind] ?? COVER_ICONS.notes} size={46} className="opacity-[.92]" />
         )}
         <button
           type="button"
@@ -503,7 +555,7 @@ function NotesResourceCard({
           className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
         />
         {isVideo && (
-          <span className="absolute bottom-2.5 right-2.5 rounded-md bg-[#0B1035]/85 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
+          <span className="absolute bottom-2.5 right-2.5 rounded-md bg-[#0B1035]/85 px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">
             {formatDuration(resource.duration_seconds)}
           </span>
         )}
@@ -512,14 +564,17 @@ function NotesResourceCard({
             type="button"
             onClick={onOpenReviews}
             aria-label="Ratings and reviews"
-            className="absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full border-0 bg-white/95 px-[11px] text-xs font-semibold shadow-[0_2px_6px_rgba(11,16,53,0.12)] hover:bg-white"
+            className="absolute left-2.5 top-2.5 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/[.94] px-[11px] text-[12px] font-semibold shadow-[0_2px_6px_rgba(11,16,53,0.12)] hover:bg-[#EEF0F8]"
           >
-            <ThumbsUp
-              size={14}
-              aria-hidden="true"
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
               fill={rated ? "#16A34A" : "#B6BBCC"}
-              stroke="none"
-            />
+              aria-hidden="true"
+            >
+              <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" />
+            </svg>
             <span className={rated ? "text-[#0B1035]" : "text-[#8A90A6]"}>
               {rated
                 ? `${Math.round(((resource.rating ?? 0) / 5) * 100)}%`
@@ -535,12 +590,12 @@ function NotesResourceCard({
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <span
-            className="truncate text-xs font-bold uppercase tracking-[0.06em]"
+            className="truncate text-[12px] font-bold uppercase tracking-[0.06em]"
             style={{ color: visual.fg }}
           >
             {level}
           </span>
-          <span className="text-xs text-[#5B6178]">{resource.faculty}</span>
+          <span className="text-[12px] text-[#5B6178]">{resource.faculty}</span>
         </div>
         {onToggleBookmark && (
           <button
@@ -548,12 +603,12 @@ function NotesResourceCard({
             onClick={onToggleBookmark}
             aria-pressed={Boolean(bookmarked)}
             aria-label="Save"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent hover:bg-[#EEF0F8]"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent hover:bg-[#EEF0F8]"
             style={{ color: bookmarked ? "#2433F5" : "#5B6178" }}
           >
-            <Bookmark
+            <LineIcon
+              d="M6 3h12v18l-6-4-6 4z"
               size={18}
-              aria-hidden="true"
               fill={bookmarked ? "currentColor" : "none"}
             />
           </button>
@@ -569,44 +624,38 @@ function NotesResourceCard({
             e.preventDefault();
             onOpen?.();
           }}
-          className="line-clamp-2 min-h-[43px] w-full cursor-pointer text-left text-base font-semibold leading-[1.35] text-[#0B1035]"
+          className="flex min-h-[43px] w-full cursor-pointer items-center text-left text-[16px] font-semibold leading-[1.35] text-[#0B1035]"
         >
-          {resource.title}
+          <span className="line-clamp-2">{resource.title}</span>
         </a>
       </h3>
 
       {isVideo && (
         <span className="text-[13px] text-[#5B6178]">
-          {formatCount(resource.views ?? 0)} views{date ? ` · ${date}` : ""}
+          {compactCount.format(resource.views ?? 0)} views{date ? ` · ${date}` : ""}
         </span>
       )}
-      {!isSyllabus && !isVideo && (
+      {hasFooter && !isVideo && (
         <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
-          {isModel ? (
-            <>
-              <MetaItem icon={FileText}>{size}</MetaItem>
-              {resource.exam_minutes ? (
-                <MetaItem icon={Clock}>{resource.exam_minutes} min</MetaItem>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {date && (
-                <MetaItem icon={Calendar}>
-                  {isPast ? `Uploaded ${date}` : date}
-                </MetaItem>
-              )}
-              <MetaItem icon={FileText}>
-                {[size, isPast ? resource.language : fileType]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </MetaItem>
-            </>
+          {date && (
+            <span className="inline-flex items-center gap-1.5">
+              <LineIcon d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" size={14} />
+              {isPast ? `Uploaded ${date}` : date}
+            </span>
           )}
+          <span className="inline-flex items-center gap-1.5">
+            <LineIcon
+              d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"
+              size={14}
+            />
+            {[size, isPast ? resource.language : fileType]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       )}
 
-      {!isSyllabus && (
+      {hasFooter && (
         <>
           <div className="h-px bg-[#E4E7F2]" />
           <div className="flex items-center gap-2.5">

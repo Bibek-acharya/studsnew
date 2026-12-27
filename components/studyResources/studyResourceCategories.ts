@@ -254,6 +254,11 @@ export function resolveStudyResourceType(
   return isApiStudyResourceType(selectedType) ? selectedType : undefined;
 }
 
+/** Results per page: the Study Notes board shows 12, the other collections 20. */
+export function pageSizeFor(type: ApiStudyResourceType | undefined): number {
+  return type === "study-notes" ? 12 : 20;
+}
+
 export interface StudyResourceQueryInput {
   lockedType?: ApiStudyResourceType;
   selectedType?: string;

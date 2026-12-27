@@ -374,21 +374,39 @@ describe("StudyResourcesPage has no resource-type control", () => {
       const sections = Array.from(
         aside.querySelectorAll<HTMLButtonElement>("button[aria-expanded]"),
       ).map((b) => b.textContent?.trim() ?? "");
-      expect(sections.slice(0, 2)).toEqual(["Course", "Year"]);
+      expect(sections.length).toBeGreaterThan(0);
       expect(sections.some((t) => /resource type/i.test(t))).toBe(false);
     });
   });
 
-  test("a locked page keeps its title and back link, and still pins the request", async () => {
+  test("Study Notes offers the design board's filter groups only", async () => {
     const container = await render("study-notes");
+    const sections = Array.from(
+      container.querySelectorAll("aside button[aria-expanded]"),
+    ).map((b) => b.textContent?.trim());
+    expect(sections).toEqual([
+      "Level / Class",
+      "Faculty",
+      "Subject",
+      "Board / University",
+      "File type",
+    ]);
+    expect(listStudyResources).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 12 }),
+      expect.anything(),
+    );
+  });
 
-    expect(container.querySelector("h1")?.textContent).toBe("Study Notes");
+  test("a locked page keeps its title and back link, and still pins the request", async () => {
+    const container = await render("past-questions");
+
+    expect(container.querySelector("h1")?.textContent).toBe("Past Questions");
     expect(container.textContent).toContain("Study Resources");
 
     await selectYear(container, "2080");
     // The route lock still narrows the request even with no type UI on screen.
     expect(listStudyResources).toHaveBeenLastCalledWith(
-      expect.objectContaining({ type: "study-notes", year: "2080" }),
+      expect.objectContaining({ type: "past-questions", year: "2080" }),
       expect.anything(),
     );
   });

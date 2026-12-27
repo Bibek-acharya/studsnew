@@ -142,7 +142,7 @@ async function flush(): Promise<void> {
   });
 }
 
-async function render(query = ""): Promise<HTMLElement> {
+async function render(query = "", type = "study-notes"): Promise<HTMLElement> {
   mockQuery = query;
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -150,7 +150,7 @@ async function render(query = ""): Promise<HTMLElement> {
   const root = createRoot(container);
   roots.push(root);
   await act(async () => {
-    root.render(<StudyResourcesPage lockedType={"study-notes" as never} />);
+    root.render(<StudyResourcesPage lockedType={type as never} />);
   });
   await flush();
   return container;
@@ -644,7 +644,7 @@ describe("?affordable=1 combines with the existing filters", () => {
   test("course and year still reach the request while the filter is on", async () => {
     mockItems = [item(1, "Forty tokens", gated(40)), item(2, "Five hundred tokens", gated(500))];
     mockTotal = 2;
-    const container = await render("affordable=1");
+    const container = await render("affordable=1", "past-questions");
 
     const year = container.querySelector<HTMLSelectElement>(
       'select[aria-label="Filter by year"]',

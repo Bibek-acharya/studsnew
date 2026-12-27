@@ -14,6 +14,7 @@ interface FilterAccordionProps {
   /** Draw the hairline above the section; the first one in a card skips it. */
   divider?: boolean;
   children: React.ReactNode;
+  large?: boolean;
 }
 
 /**
@@ -31,6 +32,7 @@ export default function FilterAccordion({
   onClear,
   divider = true,
   children,
+  large = false,
 }: FilterAccordionProps) {
   const uid = useId();
   const panelId = `${uid}-panel`;
@@ -42,9 +44,11 @@ export default function FilterAccordion({
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="group flex min-h-12 min-w-0 flex-1 items-center gap-2 border-0 bg-transparent py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+          className={`group flex ${large ? "min-h-[58px]" : "min-h-12"} min-w-0 flex-1 items-center gap-2 border-0 bg-transparent py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]`}
         >
-          <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#0B1035] group-hover:text-[#2433F5]">
+          <span
+            className={`${large ? "text-[17px] font-semibold" : "text-[13px] font-bold uppercase tracking-[0.06em]"} text-[#0B1035] group-hover:text-[#2433F5]`}
+          >
             {title}
           </span>
           {count > 0 && (
