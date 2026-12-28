@@ -192,6 +192,17 @@ describe("video-aware upload contract", () => {
     expect(form.has("description")).toBe(false);
   });
 
+  test("a document can be saved as a draft", () => {
+    const form = buildStudyResourceUploadFormData({
+      file: makeFile("notes.pdf"),
+      title: "BCA Notes",
+      type: "study-notes",
+      isPublished: false,
+    });
+
+    expect(form.get("is_published")).toBe("false");
+  });
+
   test("a zero or unparseable duration is not sent", () => {
     const form = buildStudyResourceUploadFormData({
       file: makeFile("lecture.mp4"),

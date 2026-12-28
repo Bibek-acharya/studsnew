@@ -179,7 +179,7 @@ export interface StudyResourceUploadInput {
   facets?: StudyResourceFacetInput;
   /** Video lectures only. */
   durationSeconds?: number | null;
-  /** Video lectures only; omitted for documents (implicitly published). */
+  /** false saves a draft; omitted means published. */
   isPublished?: boolean;
 }
 
@@ -247,9 +247,9 @@ export function buildStudyResourceUploadFormData(
     if (Number.isFinite(seconds) && seconds > 0) {
       form.append("duration_seconds", String(Math.round(seconds)));
     }
-    if (typeof input.isPublished === "boolean") {
-      form.append("is_published", String(input.isPublished));
-    }
+  }
+  if (typeof input.isPublished === "boolean") {
+    form.append("is_published", String(input.isPublished));
   }
   return form;
 }
@@ -809,14 +809,16 @@ export const studyResourcesApi = {
     });
   },
 
-  /** One server-side page of the admin list, optionally narrowed to one type. */
+  /** One server-side page of the admin list, optionally narrowed by type and status. */
   async adminListStudyResourcesPage(
     page: number,
     limit: number,
     type?: string,
+    status?: string,
   ): Promise<{ items: StudyResource[]; total: number }> {
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (type) qs.set("type", type);
+    if (status) qs.set("status", status);
     const res = await apiRequest<{
       data?: { study_resources?: StudyResource[]; total?: number };
     }>(`/api/v1/admin/study-resources?${qs}`, {

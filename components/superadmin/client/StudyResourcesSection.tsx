@@ -77,6 +77,14 @@ function authErrorOf(error: unknown): boolean {
   );
 }
 
+/** A student upload that is published only through the Review Queue. */
+function inModeration(resource: StudyResource): boolean {
+  return (
+    resource.approval_status === "pending_review" ||
+    resource.approval_status === "rejected"
+  );
+}
+
 const TITLE_MAX = 90;
 const DESCRIPTION_MAX = 200;
 
@@ -263,6 +271,7 @@ export default function StudyResourcesSection() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [total, setTotal] = useState(0);
   const perPage = 20;
 
@@ -279,6 +288,7 @@ export default function StudyResourcesSection() {
         currentPage,
         perPage,
         typeFilter,
+        statusFilter,
       );
       setResources(items);
       setTotal(total);
@@ -288,7 +298,7 @@ export default function StudyResourcesSection() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, typeFilter]);
+  }, [currentPage, typeFilter, statusFilter]);
 
   useEffect(() => {
     const loadResources = async () => {
@@ -336,9 +346,6 @@ export default function StudyResourcesSection() {
           ? prev.description
           : prev.description.slice(0, DESCRIPTION_MAX),
       duration: isVideoStudyResourceType(resourceType) ? prev.duration : "",
-      is_published: isVideoStudyResourceType(resourceType)
-        ? prev.is_published
-        : true,
     }));
   };
 
@@ -383,10 +390,15 @@ export default function StudyResourcesSection() {
           examMinutes: Number(createForm.facets.exam_minutes) || null,
         },
         durationSeconds,
-        isPublished: createIsVideo ? createForm.is_published : undefined,
+        isPublished: createForm.is_published,
       });
       await studyResourcesApi.createStudyResource(formData);
-      showActionMsg("success", "Resource uploaded successfully");
+      showActionMsg(
+        "success",
+        createForm.is_published
+          ? "Resource uploaded successfully"
+          : "Resource saved as draft",
+      );
       setFile(null);
       setCreateForm(EMPTY_CREATE_FORM);
       setCreateTried(false);
@@ -519,10 +531,9 @@ export default function StudyResourcesSection() {
     if (editIsVideo) {
       const current = editTarget.duration_seconds ?? null;
       if (durationSeconds !== current) payload.duration_seconds = durationSeconds;
-      const wasPublished = editTarget.is_published !== false;
-      if (editForm.is_published !== wasPublished) {
-        payload.is_published = editForm.is_published;
-      }
+    }
+    if (editForm.is_published !== (editTarget.is_published !== false)) {
+      payload.is_published = editForm.is_published;
     }
 
     setSavingEdit(true);
@@ -629,8 +640,8 @@ export default function StudyResourcesSection() {
   const paginated = resources;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-gray-50/50 p-4 md:p-8 font-sans">
-      <div className="mx-auto max-w-[90rem] space-y-6">
+    <div>
+      <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold text-gray-800">Study Resources</h2>
@@ -763,36 +774,34 @@ export default function StudyResourcesSection() {
                   errors={createTried ? createErrors : {}}
                 />
                 {createIsVideo && (
-                  <>
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-600">
-                        Duration * (filled from the file, or m:ss)
-                      </label>
-                      <input
-                        type="text"
-                        value={createForm.duration}
-                        onChange={(e) =>
-                          handleCreateField("duration", e.target.value)
-                        }
-                        className={inputClass}
-                        placeholder="e.g. 1:30 or 90"
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
-                        <input
-                          type="checkbox"
-                          checked={createForm.is_published}
-                          onChange={(e) =>
-                            handleCreateField("is_published", e.target.checked)
-                          }
-                          className="h-4 w-4 rounded border-gray-300 accent-[#0000FF]"
-                        />
-                        Publish immediately (visible in the public collection)
-                      </label>
-                    </div>
-                  </>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-gray-600">
+                      Duration * (filled from the file, or m:ss)
+                    </label>
+                    <input
+                      type="text"
+                      value={createForm.duration}
+                      onChange={(e) =>
+                        handleCreateField("duration", e.target.value)
+                      }
+                      className={inputClass}
+                      placeholder="e.g. 1:30 or 90"
+                    />
+                  </div>
                 )}
+                <div className="sm:col-span-2">
+                  <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={createForm.is_published}
+                      onChange={(e) =>
+                        handleCreateField("is_published", e.target.checked)
+                      }
+                      className="h-4 w-4 rounded border-gray-300 accent-[#0000FF]"
+                    />
+                    Publish immediately (untick to save as draft)
+                  </label>
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">
@@ -821,7 +830,11 @@ export default function StudyResourcesSection() {
                   className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {submitting && <Loader2 size={14} className="animate-spin" />}
-                  {submitting ? "Uploading..." : "Upload Resource"}
+                  {submitting
+                    ? "Uploading..."
+                    : createForm.is_published
+                      ? "Upload Resource"
+                      : "Save as Draft"}
                 </button>
               </div>
             </form>
@@ -840,7 +853,7 @@ export default function StudyResourcesSection() {
                 Authentication required. Please log in again.
               </p>
             </div>
-          ) : resources.length === 0 && !typeFilter ? (
+          ) : resources.length === 0 && !typeFilter && !statusFilter ? (
             <div className="flex flex-col items-center justify-center gap-3 py-20 text-gray-400">
               <BookOpen size={48} className="stroke-1" />
               <p className="text-sm font-medium">No study resources found</p>
@@ -857,7 +870,7 @@ export default function StudyResourcesSection() {
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3">
                 <label
                   htmlFor="resource-type-filter"
                   className="text-sm font-medium text-gray-600"
@@ -880,10 +893,29 @@ export default function StudyResourcesSection() {
                     </option>
                   ))}
                 </select>
+                <label
+                  htmlFor="resource-status-filter"
+                  className="text-sm font-medium text-gray-600"
+                >
+                  Status
+                </label>
+                <select
+                  id="resource-status-filter"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700"
+                >
+                  <option value="">All statuses</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
               </div>
               {paginated.length === 0 && (
                 <p className="py-10 text-center text-sm text-gray-400">
-                  No resources of this type.
+                  No resources match these filters.
                 </p>
               )}
               <div className="overflow-x-auto">
@@ -964,8 +996,7 @@ export default function StudyResourcesSection() {
                         <td className="px-4 py-3 text-center">
                           {/* A student upload awaiting moderation is not a draft: it is
                               approved or rejected from the Review Queue. */}
-                          {resource.approval_status === "pending_review" ||
-                          resource.approval_status === "rejected" ? (
+                          {inModeration(resource) ? (
                             <span
                               className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
                                 resource.approval_status === "rejected"
@@ -1207,38 +1238,38 @@ export default function StudyResourcesSection() {
                   )}
                 </div>
                 {editIsVideo && (
-                  <>
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-600">
-                        Duration (seconds or m:ss)
-                      </label>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-gray-600">
+                      Duration (seconds or m:ss)
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.duration}
+                      onChange={(e) =>
+                        handleEditField("duration", e.target.value)
+                      }
+                      className={inputClass}
+                      placeholder="e.g. 1:30 or 90"
+                    />
+                    <p className="mt-1 text-[11px] text-gray-400">
+                      Currently {formatDuration(editTarget.duration_seconds)}
+                    </p>
+                  </div>
+                )}
+                {!inModeration(editTarget) && (
+                  <div className="sm:col-span-2">
+                    <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
                       <input
-                        type="text"
-                        value={editForm.duration}
+                        type="checkbox"
+                        checked={editForm.is_published}
                         onChange={(e) =>
-                          handleEditField("duration", e.target.value)
+                          handleEditField("is_published", e.target.checked)
                         }
-                        className={inputClass}
-                        placeholder="e.g. 1:30 or 90"
+                        className="h-4 w-4 rounded border-gray-300 accent-[#0000FF]"
                       />
-                      <p className="mt-1 text-[11px] text-gray-400">
-                        Currently {formatDuration(editTarget.duration_seconds)}
-                      </p>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
-                        <input
-                          type="checkbox"
-                          checked={editForm.is_published}
-                          onChange={(e) =>
-                            handleEditField("is_published", e.target.checked)
-                          }
-                          className="h-4 w-4 rounded border-gray-300 accent-[#0000FF]"
-                        />
-                        Published (visible in the public video collection)
-                      </label>
-                    </div>
-                  </>
+                      Published (untick to make it a draft)
+                    </label>
+                  </div>
                 )}
                 <ExamYearField
                   type={editForm.resource_type}
