@@ -20,6 +20,7 @@ export default function LayoutPaddingWrapper({
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/forgot-password" ||
+    pathname === "/onboarding" ||
     pathname === "/sphere-ai";
 
   return (

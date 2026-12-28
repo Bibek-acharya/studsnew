@@ -6,7 +6,7 @@ const SUPERADMIN_TOKEN_KEY = "superadmin_token";
 const SUPERADMIN_AUTH_KEY = "superadmin_auth";
 const SCHOLARSHIP_PROVIDER_USER_KEY = "scholarshipProviderUser";
 const SCHOLARSHIP_PROVIDER_TOKEN_KEY = "scholarshipProviderToken";
-const ONBOARDING_COMPLETED_KEY = "onboarding_completed";
+const ONBOARDING_DRAFT_KEY = "onboarding_draft";
 
 function clearCookie(name) {
   if (typeof window === "undefined") {
@@ -36,7 +36,7 @@ function clearAuthSession(storage) {
   storage.removeItem(SUPERADMIN_AUTH_KEY);
   storage.removeItem(SCHOLARSHIP_PROVIDER_USER_KEY);
   storage.removeItem(SCHOLARSHIP_PROVIDER_TOKEN_KEY);
-  storage.removeItem(ONBOARDING_COMPLETED_KEY);
+  storage.removeItem(ONBOARDING_DRAFT_KEY);
 }
 
 function clearAllAuthSessions() {
@@ -60,7 +60,7 @@ module.exports = {
   SUPERADMIN_AUTH_KEY,
   SCHOLARSHIP_PROVIDER_USER_KEY,
   SCHOLARSHIP_PROVIDER_TOKEN_KEY,
-  ONBOARDING_COMPLETED_KEY,
+  ONBOARDING_DRAFT_KEY,
   persistAuthSession,
   clearAuthSession,
   clearAllAuthSessions,

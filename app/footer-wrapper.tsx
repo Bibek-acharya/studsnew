@@ -17,6 +17,7 @@ export default function FooterWrapper() {
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/forgot-password" ||
+    pathname === "/onboarding" ||
     pathname === "/sphere-ai" ||
     pathname === "/map";
 

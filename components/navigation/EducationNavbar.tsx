@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
@@ -239,17 +240,11 @@ const EducationNavbar: React.FC<EducationNavbarProps> = ({
     return `${first}${last}`.toUpperCase();
   }, [user]);
 
-  const statusLabels: Record<string, string> = {
-    see_graduate: "SEE Graduate",
-    plus_two_running: "+2 Running",
-    plus_two_graduate: "+2 Graduate",
-  };
-
   const profileLabel = useMemo(() => {
     if (!user) return "Student";
     if (user.role === "admin") return "Admin";
-    if (user.current_status && statusLabels[user.current_status]) {
-      return statusLabels[user.current_status];
+    if (user.current_status && STUDENT_STATUS_LABELS[user.current_status]) {
+      return STUDENT_STATUS_LABELS[user.current_status];
     }
     return "Student";
   }, [user]);

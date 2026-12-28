@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useState, useMemo, useEffect } from "react";
 import {
@@ -1494,7 +1495,7 @@ export default function ProfileSection() {
                               ].includes(key),
                           )
                           .map(([key, value]) => {
-                            const displayVal = String(value)
+                            const displayVal = (STUDENT_STATUS_LABELS[String(value)] ?? [value].flat().join(", "))
                               .split("_")
                               .map(
                                 (w) => w.charAt(0).toUpperCase() + w.slice(1),

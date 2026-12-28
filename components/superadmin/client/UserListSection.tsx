@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import { Users, Search, Eye, Ban, Undo2, X } from "lucide-react";
@@ -66,6 +67,24 @@ function fmtPreferences(prefs: any): Record<string, string> {
     target_exams: "Target Exams",
     preferred_location: "Preferred Location",
     interest: "Career Interest",
+    study_stage: "Study Stage",
+    stream: "Stream",
+    technical_field: "Technical Field",
+    technical_level: "Technical Level",
+    current_course: "Current Course",
+    university: "University",
+    current_activity: "Current Activity",
+    last_level: "Last Level Completed",
+    child_level: "Child's Level",
+    wants_to_join: "Wants to Join",
+    study_place: "Study Place",
+    interested_courses: "Interested Courses",
+    main_plan: "Main Plan",
+    goals: "Goals",
+    interested_countries: "Interested Countries",
+    priorities: "Priorities",
+    notification_topics: "Notification Topics",
+    heard_from: "Heard From",
   };
 
   for (const [key, val] of Object.entries(p)) {
@@ -73,9 +92,7 @@ function fmtPreferences(prefs: any): Record<string, string> {
       let display = String(val ?? "-");
       if (key === "current_status") {
         const statusLabels: Record<string, string> = {
-          see_graduate: "SEE Graduate",
-          plus_two_running: "+2 Running",
-          plus_two_graduate: "+2 Graduate",
+          ...STUDENT_STATUS_LABELS,
           plus2_running: "+2 Running",
           plus2_graduate: "+2 Graduate",
           bachelor_running: "Bachelor Running",

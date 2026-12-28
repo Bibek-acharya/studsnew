@@ -19,6 +19,7 @@ export default function NavbarWrapper() {
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/forgot-password" ||
+    pathname === "/onboarding" ||
     pathname === "/sphere-ai" ||
     pathname === "/map";
 

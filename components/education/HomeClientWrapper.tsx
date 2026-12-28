@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/services/AuthContext";
 import { apiService } from "@/services/api";
-import OnboardingModal from "@/components/auth/OnboardingModal";
+import { readDraft } from "@/components/onboarding/draft";
 import ProjectShikshaPopup from "@/components/project-shiksha/ShikshaPopup";
-
-const ONBOARDING_KEY = "onboarding_completed";
 
 interface HomeClientWrapperProps {
   children: React.ReactNode;
@@ -14,15 +13,10 @@ interface HomeClientWrapperProps {
 
 export default function HomeClientWrapper({ children }: HomeClientWrapperProps) {
   const { isAuthenticated, loading, setUser, user } = useAuth();
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [checkedBackend, setCheckedBackend] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
-    if (loading) return;
-    if (!isAuthenticated) {
-      setCheckedBackend(true);
-      return;
-    }
+    if (loading || !isAuthenticated) return;
 
     const checkOnboardingStatus = async () => {
       try {
@@ -35,40 +29,22 @@ export default function HomeClientWrapper({ children }: HomeClientWrapperProps) 
           setUser({ ...user, current_status: currentStatus as string });
         }
 
-        if (!onboardingCompleted) {
-          setShowOnboarding(true);
+        // A draft means they already opened the page and chose to finish later.
+        if (profileData?.role === "student" && !onboardingCompleted && !readDraft()) {
+          router.push("/onboarding");
         }
       } catch (err) {
         console.error("Failed to fetch profile:", err);
-        const onboardingSession = sessionStorage.getItem(ONBOARDING_KEY);
-        if (!onboardingSession) {
-          setShowOnboarding(true);
-        }
-      } finally {
-        setCheckedBackend(true);
       }
     };
 
     checkOnboardingStatus();
   }, [isAuthenticated, loading]);
 
-  const handleOnboardingClose = () => {
-    sessionStorage.setItem(ONBOARDING_KEY, "true");
-    setShowOnboarding(false);
-  };
-
-  if (!checkedBackend && loading) {
-    return <>{children}</>;
-  }
-
   return (
     <>
       {children}
       <ProjectShikshaPopup />
-      <OnboardingModal
-        isOpen={showOnboarding}
-        onClose={handleOnboardingClose}
-      />
     </>
   );
 }
