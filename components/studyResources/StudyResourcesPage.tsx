@@ -131,7 +131,6 @@ export default function StudyResourcesPage({
     ? getStudyResourceCategoryByApiType(lockedType)
     : undefined;
 
-  const isNotes = lockedType === "study-notes";
   const pageSize = pageSizeFor(lockedType);
   // Every collection page: design-board cards that open the in-page viewer.
   const opensViewer = Boolean(lockedType);
@@ -686,14 +685,12 @@ export default function StudyResourcesPage({
                   aria-hidden="true"
                 />
               )}
-              {isNotes && (
-                <button
-                  type="submit"
-                  className="h-11 shrink-0 rounded-lg border-0 bg-[#2433F5] px-5 text-sm font-semibold text-white hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
-                >
-                  Search
-                </button>
-              )}
+              <button
+                type="submit"
+                className="h-11 shrink-0 rounded-lg border-0 bg-[#2433F5] px-5 text-sm font-semibold text-white hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+              >
+                Search
+              </button>
             </form>
           </div>
         </div>

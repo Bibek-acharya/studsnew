@@ -457,16 +457,9 @@ describe("StudyResourcesPage autonomous search", () => {
     jest.useFakeTimers();
   });
 
-  test("typing refines the results on a debounce, with no Search button", async () => {
+  test("typing refines the results on a debounce", async () => {
     const container = await render();
     const searchSelector = 'input[aria-label="Search study resources"]';
-
-    // Nothing to press: the previous submit control is gone.
-    expect(
-      Array.from(container.querySelectorAll("button")).some(
-        (b) => b.textContent?.trim() === "Search",
-      ),
-    ).toBe(false);
 
     listStudyResources.mockClear();
     await type(container, searchSelector, "calculus");
@@ -475,6 +468,22 @@ describe("StudyResourcesPage autonomous search", () => {
     jest.advanceTimersByTime(DEBOUNCE_MS - 50);
     expect(listStudyResources).not.toHaveBeenCalled();
 
+    await settle();
+    expect(listStudyResources).toHaveBeenCalledTimes(1);
+    expect(listStudyResources).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "calculus" }),
+      expect.anything(),
+    );
+  });
+
+  test("the Search button searches at once, without waiting for the debounce", async () => {
+    const container = await render();
+    const button = container.querySelector<HTMLButtonElement>('form[role="search"] button[type="submit"]');
+    expect(button?.textContent).toBe("Search");
+
+    listStudyResources.mockClear();
+    await type(container, 'input[aria-label="Search study resources"]', "calculus");
+    await act(async () => button?.click());
     await settle();
     expect(listStudyResources).toHaveBeenCalledTimes(1);
     expect(listStudyResources).toHaveBeenLastCalledWith(
