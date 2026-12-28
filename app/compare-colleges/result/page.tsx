@@ -1,54 +1,31 @@
-"use client";
-
-import React, { Suspense, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { apiService } from "@/services/api";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import CollegeComparisonResultPage from "@/components/compare-colleges/CollegeComparisonResultPage";
+import { loadComparison } from "@/components/compare-colleges/compareData";
+import { ErrorState } from "@/components/ui/ErrorState";
 
-function ComparisonResultContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+export default async function CompareCollegesResultRoute({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { college1, college2, college3 } = await searchParams;
+  const ids = [...new Set([college1, college2, college3].map(Number))].filter((id) => Number.isInteger(id) && id !== 0);
+  if (ids.length < 2) redirect("/compare-colleges");
 
-  const college1Id = useMemo(
-    () => Number(searchParams.get("college1")) || null,
-    [searchParams],
-  );
-  const college2Id = useMemo(
-    () => Number(searchParams.get("college2")) || null,
-    [searchParams],
-  );
-
-  useEffect(() => {
-    if (college1Id === null || college2Id === null) {
-      router.replace("/compare-colleges");
-    }
-  }, [college1Id, college2Id, router]);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["college-comparison", college1Id, college2Id],
-    queryFn: () => apiService.compareColleges(college1Id!, college2Id!),
-    enabled: college1Id !== null && college2Id !== null,
+  const colleges = await loadComparison(ids).catch((error) => {
+    console.error("Failed to load comparison:", error);
+    return null;
   });
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <CollegeComparisonResultPage
-        onNavigate={(view) => {
-          if (view === "search") router.push("/compare-colleges");
-        }}
-        college1={data?.data?.college1}
-        college2={data?.data?.college2}
-        loading={isLoading}
-      />
-    </div>
-  );
-}
-
-export default function CompareCollegesResultRoute() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
-      <ComparisonResultContent />
-    </Suspense>
-  );
+  if (!colleges) {
+    return (
+      <div className="pb-20 text-center">
+        <ErrorState error="We could not load this comparison. One of the colleges may have been removed." />
+        <Link href="/compare-colleges" className="font-semibold text-brand-blue hover:underline">
+          Choose colleges again
+        </Link>
+      </div>
+    );
+  }
+  return <CollegeComparisonResultPage colleges={colleges} />;
 }
