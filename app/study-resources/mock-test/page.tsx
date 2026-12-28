@@ -14,7 +14,8 @@ export const revalidate = 300;
 async function getFirstPageOfTests() {
   try {
     return await mockTestsApi.listMockTests(
-      { page: 1, limit: FIRST_PAGE_SIZE },
+      // The same order the page opens with, so the first refetch does not reshuffle.
+      { page: 1, limit: FIRST_PAGE_SIZE, sort: "popular" },
       { revalidate: 300 },
     );
   } catch {

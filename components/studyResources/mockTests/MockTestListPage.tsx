@@ -9,13 +9,15 @@ import React, {
 } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  BarChart3,
-  ClipboardList,
+  Award,
   Clock3,
+  FileText,
   Loader2,
+  Play,
   Search,
   SlidersHorizontal,
+  Star,
+  Target,
   Timer,
 } from "lucide-react";
 import { stripHtml } from "@/services/api";
@@ -27,7 +29,12 @@ import {
 } from "@/services/mockTestsApi";
 import EmptyState from "@/components/studyResources/EmptyState";
 import ReviewDialog from "@/components/studyResources/reviews/ReviewDialog";
-import { StarRow } from "@/components/studyResources/reviews/Stars";
+import NotesPager from "@/components/studyResources/notes/NotesPager";
+import RatingPill from "@/components/studyResources/reviews/RatingPill";
+import {
+  DIFFICULTY_COLOURS,
+  facultyVisual,
+} from "@/components/studyResources/cardVisuals";
 import { useAuth } from "@/services/AuthContext";
 import StudyResourceFilterPanel from "@/components/studyResources/StudyResourceFilterPanel";
 import { MOCK_TEST_FACET_GROUPS } from "@/components/studyResources/facetConfig";
@@ -37,7 +44,6 @@ import type {
   FacetSelection,
 } from "@/services/catalogFacets";
 import { countFacetSelection, hasFacetSelection } from "@/services/catalogFacets";
-import { requireStudyResourceCategory } from "../studyResourceCategories";
 
 const PAGE_SIZE = 12;
 
@@ -46,7 +52,6 @@ const SORT_OPTIONS: { value: MockTestSort; label: string }[] = [
   { value: "newest", label: "Newest" },
   { value: "shortest", label: "Shortest first" },
 ];
-const category = requireStudyResourceCategory("mock-test");
 
 /** The three promises under the header, straight from the prototype. */
 const HIGHLIGHTS = [
@@ -56,12 +61,12 @@ const HIGHLIGHTS = [
     text: "Timed tests with a real exam feel",
   },
   {
-    icon: ClipboardList,
+    icon: Award,
     title: "Check your score",
     text: "See your result right after you finish",
   },
   {
-    icon: BarChart3,
+    icon: Target,
     title: "Know what to improve",
     text: "Find the topics that need more practice",
   },
@@ -79,15 +84,23 @@ function TestCard({
   test: PublicMockTest;
   onOpenReviews: () => void;
 }) {
+  const href = `/study-resources/mock-test/${test.id}`;
+  const difficulty = test.difficulty ? DIFFICULTY_COLOURS[test.difficulty] : undefined;
   return (
     <article className="flex h-full min-w-0 flex-col gap-3.5 rounded-[14px] border border-[#E4E7F2] bg-white p-[18px] transition-[box-shadow,border-color] duration-150 hover:border-[#C9CEFF] hover:shadow-[0_6px_20px_rgba(11,16,53,0.07)]">
-      <div className="flex h-[88px] items-center justify-center rounded-[10px] bg-[#ECEEFF] text-[#2433F5]">
-        <ClipboardList className="h-9 w-9" aria-hidden="true" />
+      <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(135deg,rgba(255,255,255,.16)_0%,rgba(255,255,255,0)_55%)] bg-[#0000FF] text-white">
+        <Timer size={46} className="opacity-[.92]" aria-hidden="true" />
+        {/* The title below is the same link, so this one stays out of the tab order. */}
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
+        <RatingPill rating={test.rating} reviews={test.reviews} onClick={onOpenReviews} />
       </div>
 
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-xs font-bold uppercase tracking-[0.06em] text-[#2433F5]">
+          <span
+            className="truncate text-xs font-bold uppercase tracking-[0.06em]"
+            style={{ color: facultyVisual(test.faculty).fg }}
+          >
             {test.level || test.course || "General"}
           </span>
           <span className="truncate text-xs text-[#5B6178]">
@@ -95,65 +108,47 @@ function TestCard({
           </span>
         </div>
         {test.difficulty && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F6F7FB] px-2.5 py-1 text-xs font-semibold text-[#2E3450]">
+          <span
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F6F7FB] px-2.5 py-1 text-xs font-semibold text-[#2E3450]"
+            style={difficulty && { background: difficulty.bg, color: difficulty.fg }}
+          >
+            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
             {test.difficulty}
           </span>
         )}
       </div>
 
-      <h3 className="m-0 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
-        <Link
-          href={`/study-resources/mock-test/${test.id}`}
-          className="text-inherit no-underline hover:text-[#2433F5]"
-        >
+      <h3 className="m-0 line-clamp-2 min-h-[43px] text-base font-semibold leading-[1.35] text-[#0B1035]">
+        <Link href={href} className="text-inherit no-underline hover:text-[#2433F5]">
           {test.title}
         </Link>
       </h3>
 
-      <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-[#5B6178]">
         <span className="inline-flex items-center gap-1.5">
-          <ClipboardList size={13} aria-hidden="true" />
+          <FileText size={14} aria-hidden="true" />
           {test.question_count} questions
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Clock3 size={13} aria-hidden="true" />
+          <Clock3 size={14} aria-hidden="true" />
           {test.duration_minutes && test.duration_minutes > 0
             ? `${test.duration_minutes} min`
             : "Untimed"}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <BarChart3 size={13} aria-hidden="true" />
+          <Star size={14} aria-hidden="true" />
           {test.total_marks} marks
         </span>
       </div>
 
       <Link
-        href={`/study-resources/mock-test/${test.id}`}
-        className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#1726C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
+        href={href}
+        aria-label={`Start test: ${test.title}`}
+        className="mt-auto inline-flex h-[46px] items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] px-4 text-[15px] font-semibold text-white no-underline transition-colors hover:bg-[#1726C4] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]"
       >
+        <Play size={16} aria-hidden="true" />
         Start test
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
-      <button
-        type="button"
-        onClick={onOpenReviews}
-        aria-label={
-          test.reviews > 0
-            ? `Rated ${test.rating.toFixed(1)} out of 5 from ${test.reviews} ratings. Open ratings and reviews`
-            : "Rate this test"
-        }
-        className="inline-flex min-h-8 items-center gap-1 self-center border-0 bg-transparent px-0 text-xs font-semibold text-[#0B1035] hover:text-[#2433F5] focus-visible:outline-2 focus-visible:outline-[#2433F5]"
-      >
-        {test.reviews > 0 ? (
-          <>
-            <StarRow value={1} size={13} />
-            {test.rating.toFixed(1)}
-            <span className="font-normal text-[#5B6178]">({test.reviews})</span>
-          </>
-        ) : (
-          <span className="text-[#2433F5]">Rate this</span>
-        )}
-      </button>
     </article>
   );
 }
@@ -172,7 +167,7 @@ export default function MockTestListPage({
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
-  const [sort, setSort] = useState<MockTestSort>("newest");
+  const [sort, setSort] = useState<MockTestSort>("popular");
   const [page, setPage] = useState(1);
   const [facetSelection, setFacetSelection] = useState<FacetSelection>({});
   const [reviewTarget, setReviewTarget] = useState<PublicMockTest | null>(null);
@@ -279,7 +274,7 @@ export default function MockTestListPage({
     setSearchQuery("");
     setCourseFilter("");
     setFacetSelection({});
-    setSort("newest");
+    setSort("popular");
     setPage(1);
   };
   const submitSearch = () => {
@@ -344,15 +339,15 @@ export default function MockTestListPage({
             <span aria-hidden="true">/</span>
             <span>Study Resources</span>
             <span aria-hidden="true">/</span>
-            <span className="font-medium text-[#0B1035]">{category.label}</span>
+            <span className="font-medium text-[#0B1035]">Mock Tests</span>
           </nav>
 
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1.5">
-              <h1 className="m-0 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-gray-900 sm:text-4xl">
-                {category.label}
+              <h1 className="m-0 text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-[#0B1035] sm:text-4xl">
+                Mock Tests
               </h1>
-              <p className="m-0 max-w-2xl text-base leading-normal text-[#5B6178]">
+              <p className="m-0 max-w-2xl text-[15px] leading-normal text-[#5B6178] sm:text-base">
                 Simulate exam conditions, check your score, and know what to
                 improve next.
               </p>
@@ -450,7 +445,7 @@ export default function MockTestListPage({
         <section aria-label="Mock test list" className="min-w-0 flex-1">
           {!loading && !error && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="m-0 w-full text-[15px] text-[#5B6178] lg:w-auto" aria-live="polite">
+              <p className="order-last m-0 w-full text-[15px] text-[#5B6178] lg:order-first lg:w-auto" aria-live="polite">
                 <strong className="text-[#0B1035]">
                   {total} {total === 1 ? "mock test" : "mock tests"}
                 </strong>{" "}
@@ -463,16 +458,21 @@ export default function MockTestListPage({
               >
                 <SlidersHorizontal size={16} aria-hidden="true" />
                 Filters
+                {chips.length > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2433F5] px-1.5 text-xs text-white">
+                    {chips.length}
+                  </span>
+                )}
               </button>
               <label className="flex flex-1 items-center gap-2 text-sm text-[#5B6178] lg:flex-none">
-                Sort by
+                <span className="sr-only lg:not-sr-only">Sort by</span>
                 <select
                   value={sort}
                   onChange={(e) => {
                     setSort(e.target.value as MockTestSort);
                     setPage(1);
                   }}
-                  className="h-10 rounded-lg border border-[#CDD2E4] bg-white px-2.5 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
+                  className="h-11 min-w-0 flex-1 rounded-[10px] border border-[#CDD2E4] bg-white px-2.5 text-sm text-[#0B1035] outline-none focus:border-[#2433F5]"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -487,13 +487,13 @@ export default function MockTestListPage({
           {featured && !loading && !error && (
             <section
               aria-label="Featured test"
-              className="mb-5 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-2xl bg-[#2433F5] px-7 py-6 text-white"
+              className="mb-5 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-2xl bg-[#2433F5] px-5 py-[22px] text-white sm:px-7 sm:py-6"
             >
               <div className="flex min-w-[260px] flex-[1_1_360px] flex-col gap-2">
                 <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">
                   FEATURED TEST
                 </span>
-                <h2 className="m-0 text-2xl font-bold leading-[1.2]">
+                <h2 className="m-0 text-[22px] font-bold leading-[1.2] text-white sm:text-[26px]">
                   {featured.title}
                 </h2>
                 <p className="m-0 line-clamp-2 text-sm leading-normal text-[#E3E6FF]">
@@ -525,10 +525,9 @@ export default function MockTestListPage({
               </dl>
               <Link
                 href={`/study-resources/mock-test/${featured.id}`}
-                className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-white px-5 text-[15px] font-bold text-[#2433F5] no-underline transition-colors hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-12 items-center rounded-[10px] bg-white px-[22px] text-[15px] font-bold text-[#2433F5] no-underline transition-colors hover:bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Start test
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </section>
           )}
@@ -547,14 +546,14 @@ export default function MockTestListPage({
               <EmptyState
                 kind="mock-tests"
                 title="No mock tests match these filters"
-                body="Remove one filter above, or clear them all to see every mock test."
+                body="Try removing a filter or searching for a different subject."
                 action={{ label: "Clear all filters", icon: "clear", onClick: resetFilters }}
               />
             ) : (
               <EmptyState kind="mock-tests" title="No mock tests yet" body="New mock tests will appear here." />
             )
           ) : (
-            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] gap-4 p-0">
               {tests.map((test) => (
                 <li key={test.id} className="min-w-0">
                   <TestCard
@@ -566,31 +565,15 @@ export default function MockTestListPage({
             </ul>
           )}
 
-          {totalPages > 1 && !loading && !error && (
-            <nav
-              className="mt-6 flex items-center justify-center gap-3"
-              aria-label="Mock test pages"
-            >
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 text-sm font-semibold text-[#0B1035] transition-colors hover:bg-[#EEF0F8] disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="text-sm text-[#5B6178]">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="min-h-11 rounded-[10px] border border-[#CDD2E4] bg-white px-4 text-sm font-semibold text-[#0B1035] transition-colors hover:bg-[#EEF0F8] disabled:opacity-40"
-              >
-                Next
-              </button>
-            </nav>
+          {!loading && !error && (
+            <NotesPager
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={(next) => {
+                setPage(next);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
           )}
         </section>
       </div>
