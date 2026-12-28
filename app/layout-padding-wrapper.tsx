@@ -1,5 +1,6 @@
 "use client";
 
+import { isMockTestExamPath } from "@/lib/mockTestAttempt";
 import { usePathname } from "next/navigation";
 
 export default function LayoutPaddingWrapper({
@@ -21,6 +22,7 @@ export default function LayoutPaddingWrapper({
     pathname === "/register" ||
     pathname === "/forgot-password" ||
     pathname === "/onboarding" ||
+    isMockTestExamPath(pathname) ||
     pathname === "/sphere-ai";
 
   return (

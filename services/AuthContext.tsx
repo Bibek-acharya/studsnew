@@ -9,6 +9,7 @@ import React, {
   useMemo,
 } from "react";
 import { apiService, AuthResponse } from "./api";
+import { clearAllAttempts } from "@/lib/mockTestAttempt";
 import { clearAllAuthSessions, persistAuthSession } from "./authSession";
 
 interface User {
@@ -277,6 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (typeof window !== "undefined") {
       clearAllAuthSessions();
+      clearAllAttempts();
     }
     setUserState(null);
     window.location.href = "/";

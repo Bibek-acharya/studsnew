@@ -56,6 +56,8 @@ export interface PublicMockTest {
 }
 
 export interface PublicMockTestDetail extends PublicMockTest {
+  /** Mean score of every attempt; absent until someone has taken the test. */
+  average_percent?: number;
   questions: MockTestQuestion[];
 }
 
@@ -115,6 +117,9 @@ export interface MockTestAttemptResult {
   total_questions?: number;
   /** The backend scores out of 100 as `score_percent`. */
   score_percent: number;
+  /** This attempt's place among the students who took the test today. */
+  rank_today?: number;
+  ranked_today?: number;
   results: MockTestQuestionResult[];
 }
 
@@ -170,6 +175,10 @@ export function normalizeMockTestAttemptResult(
     score_percent: scorePercent,
     results,
   };
+  if (Number(payload.rank_today) > 0) {
+    result.rank_today = Number(payload.rank_today);
+    result.ranked_today = Number(payload.ranked_today);
+  }
   if (payload.test_id !== undefined && payload.test_id !== null) {
     result.test_id = Number(payload.test_id);
   }
@@ -312,6 +321,7 @@ export function toPublicMockTestDetail(raw: unknown): PublicMockTestDetail {
   const questions = Array.isArray(detail.questions) ? detail.questions : [];
   return {
     ...toPublicMockTest(detail),
+    ...(Number(detail.attempts) > 0 && { average_percent: Number(detail.average_percent ?? 0) }),
     questions: questions.map(toPublicMockTestQuestion),
   };
 }
@@ -476,14 +486,22 @@ export const mockTestsApi = {
     return toPublicMockTestDetail(unwrapData(response));
   },
 
-  /** Scores an attempt. Requires a logged-in user; the server grades it. */
+  /**
+   * Scores an attempt. Requires a logged-in user; the server grades it. An
+   * expired session is left to the runner, which keeps the answers and offers
+   * a login; the global handler would send the student to the landing page.
+   */
   async submitMockTest(
     id: number | string,
     answers: MockTestAnswer[],
   ): Promise<MockTestAttemptResult> {
     const response = await apiRequest<unknown>(
       `/api/v1/mock-tests/${id}/submit`,
-      { method: "POST", body: JSON.stringify({ answers }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+        suppressAuthExpired: true,
+      },
     );
     return normalizeMockTestAttemptResult(unwrapData(response), answers.length);
   },

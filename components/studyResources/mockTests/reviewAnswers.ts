@@ -3,6 +3,8 @@ import type {
   MockTestQuestionResult,
 } from "@/services/mockTestsApi";
 
+export const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
+
 /** One answer line on the result page. */
 export interface ReviewAnswer {
   /** Stable React key: the student's pick, or the key's own row. */
@@ -13,7 +15,7 @@ export interface ReviewAnswer {
 }
 
 /**
- * Option text for an id on this paper, or null when the id is absent or no
+ * Lettered option text ("B. Newton") for an id on this paper, or null when the id is absent or no
  * longer part of the paper. Null rather than a placeholder, so a stale id is
  * skipped instead of printed as a bare number.
  */
@@ -22,9 +24,9 @@ function optionText(
   optionId?: number,
 ): string | null {
   if (!optionId) return null;
-  const option = question.options.find((item) => item.id === optionId);
-  const text = option?.option_text?.trim();
-  return text ? text : null;
+  const index = question.options.findIndex((item) => item.id === optionId);
+  const text = question.options[index]?.option_text?.trim();
+  return text ? `${OPTION_LABELS[index] ?? index + 1}. ${text}` : null;
 }
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { isMockTestExamPath } from "@/lib/mockTestAttempt";
 import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
 
@@ -18,6 +19,7 @@ export default function FooterWrapper() {
     pathname === "/register" ||
     pathname === "/forgot-password" ||
     pathname === "/onboarding" ||
+    isMockTestExamPath(pathname) ||
     pathname === "/sphere-ai" ||
     pathname === "/map";
 

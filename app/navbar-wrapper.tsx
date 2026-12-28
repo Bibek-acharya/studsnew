@@ -1,5 +1,6 @@
 "use client";
 
+import { isMockTestExamPath } from "@/lib/mockTestAttempt";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 import EducationNavbar from "@/components/navigation/EducationNavbar";
@@ -20,6 +21,7 @@ export default function NavbarWrapper() {
     pathname === "/register" ||
     pathname === "/forgot-password" ||
     pathname === "/onboarding" ||
+    isMockTestExamPath(pathname) ||
     pathname === "/sphere-ai" ||
     pathname === "/map";
 

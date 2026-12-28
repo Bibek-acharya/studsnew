@@ -31,7 +31,7 @@ test("a correct answer renders as a single row", () => {
     {
       key: "selected",
       label: "Your answer (correct)",
-      optionText: "4",
+      optionText: "B. 4",
       tone: "correct",
     },
   ]);
@@ -46,8 +46,8 @@ test("a wrong answer renders the picked option and the right one", () => {
       correct_option_id: 102,
     }),
   ).toEqual([
-    { key: "selected", label: "Your answer", optionText: "3", tone: "incorrect" },
-    { key: "correct", label: "Correct answer", optionText: "4", tone: "correct" },
+    { key: "selected", label: "Your answer", optionText: "A. 3", tone: "incorrect" },
+    { key: "correct", label: "Correct answer", optionText: "B. 4", tone: "correct" },
   ]);
 });
 
@@ -66,6 +66,6 @@ test("an option id that is not on the paper is skipped, not printed as a number"
       correct_option_id: 102,
     }),
   ).toEqual([
-    { key: "correct", label: "Correct answer", optionText: "4", tone: "correct" },
+    { key: "correct", label: "Correct answer", optionText: "B. 4", tone: "correct" },
   ]);
 });

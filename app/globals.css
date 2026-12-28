@@ -512,4 +512,8 @@ body {
   body {
     padding-bottom: 4rem;
   }
+  /* Full-screen pages that hide the bottom navigation. */
+  body:has(.no-bottom-nav) {
+    padding-bottom: 0;
+  }
 }

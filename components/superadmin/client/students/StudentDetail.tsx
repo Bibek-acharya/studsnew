@@ -1,5 +1,6 @@
 "use client";
 
+import { printNode } from "@/lib/printNode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { studentAdminApi, type Student, type StudentDetail as Detail } from "@/services/studentAdminApi";
@@ -35,18 +36,6 @@ function Facts({ title, rows }: { title: string; rows: [string, React.ReactNode]
   );
 }
 
-/** Opens a clean page holding only the profile, ready to print or save as PDF. */
-function printProfile(node: HTMLElement) {
-  const win = window.open("", "_blank");
-  if (!win) return;
-  document.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => win.document.head.appendChild(el.cloneNode(true)));
-  const copy = node.cloneNode(true) as HTMLElement;
-  copy.hidden = false;
-  win.document.body.appendChild(copy);
-  win.document.body.className = "p-6";
-  setTimeout(() => win.print(), 500);
-}
-
 export default function StudentDetail({ id, version, onBack, onAction, run, onView }: Props) {
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState("");
@@ -80,7 +69,7 @@ export default function StudentDetail({ id, version, onBack, onAction, run, onVi
           <p className="text-sm text-[#5B6178]">{[s.email, s.phone, [s.district, s.province].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={() => sheet.current && printProfile(sheet.current)}>Download profile</button>
+          <button type="button" className={btn} onClick={() => sheet.current && printNode(sheet.current)}>Download profile</button>
           <button type="button" className={btn} onClick={act("notification")}>Notify</button>
           <button type="button" className={primary} onClick={act("email")}>Email</button>
           <button type="button" className={btn} onClick={act("warn")}>Warn</button>

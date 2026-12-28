@@ -1,91 +1,131 @@
 "use client";
 
-import React from "react";
+import type { ReactNode } from "react";
+import { Check, Eraser, Flag } from "lucide-react";
 import type { MockTestQuestion } from "@/services/mockTestsApi";
+import { SECONDARY } from "./examStyles";
+import { OPTION_LABELS } from "./reviewAnswers";
 
-const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"] as const;
+const PILL = "inline-flex h-[26px] items-center rounded-full px-[11px] text-xs font-bold whitespace-nowrap";
 
 interface MockTestQuestionCardProps {
   question: MockTestQuestion;
   index: number;
+  total: number;
   selectedOptionId: number | null;
+  flagged: boolean;
+  /** Time is up: answers can be read but not changed. */
+  locked: boolean;
   onSelect: (optionId: number) => void;
-  /** Marks each question carries; shown beside the number. */
-  marks?: number;
+  onClear: () => void;
+  onToggleFlag: () => void;
+  /** Previous and next. */
+  footer: ReactNode;
 }
 
 export default function MockTestQuestionCard({
   question,
   index,
+  total,
   selectedOptionId,
+  flagged,
+  locked,
   onSelect,
-  marks = 1,
+  onClear,
+  onToggleFlag,
+  footer,
 }: MockTestQuestionCardProps) {
-  const name = `question-${question.id}`;
+  const headingId = `question-${question.id}`;
 
   return (
-    <fieldset className="rounded-[18px] border border-[#E4E7F2] bg-white p-5 shadow-[0_18px_45px_-38px_rgba(15,23,42,0.55)] sm:p-6">
-      <legend className="sr-only">
-        Question {index + 1} of the questions in this test
-      </legend>
-
-      <div className="flex flex-wrap items-center gap-2.5">
-        <p className="m-0 text-sm font-semibold text-[#5B6178]">
-          Question {index + 1}
-        </p>
+    <section aria-labelledby={headingId} className="flex flex-col rounded-2xl border border-[#E8EAF4] bg-white">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#EFF1F7] px-4 py-3.5 sm:px-6 sm:py-5">
+        <span className="text-[12.5px] font-extrabold tracking-[0.07em] text-brand-blue">
+          QUESTION {index + 1} OF {total}
+        </span>
         {question.topic && (
-          <span className="rounded-full bg-[#ECEEFF] px-2.5 py-1 text-xs font-semibold text-[#2433F5]">
-            {question.topic}
-          </span>
+          <>
+            <span aria-hidden="true" className="size-1 rounded-full bg-[#C3C8DA]" />
+            <span className="text-[13px] text-[#5B6178]">{question.topic}</span>
+          </>
         )}
-        <span className="ml-auto text-[13px] text-[#5B6178]">
-          {marks} {marks === 1 ? "mark" : "marks"}
+        <span className="ml-auto flex flex-wrap gap-2">
+          {flagged && <span className={`${PILL} bg-[#FEF3C7] text-[#B45309]`}>Marked for review</span>}
+          <span className={`${PILL} bg-[#E7F6EC] text-[#15803D]`}>1 mark</span>
         </span>
       </div>
-      <p className="mt-2 text-lg font-bold leading-relaxed tracking-[-0.02em] text-gray-900">
-        {question.question_text}
-      </p>
 
-      <div className="mt-5 space-y-2.5">
-        {question.options.map((option, optionIndex) => {
-          const checked = selectedOptionId === option.id;
-          const inputId = `${name}-option-${option.id}`;
-          return (
-            <label
-              key={option.id}
-              htmlFor={inputId}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ${
-                checked
-                  ? "border-[#2433F5] bg-[#ECEEFF] ring-1 ring-[#2433F5]/20"
-                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-[#EEF0F8]"
-              }`}
-            >
-              <input
-                id={inputId}
-                type="radio"
-                name={name}
-                value={option.id}
-                checked={checked}
-                onChange={() => onSelect(option.id)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#0000FF]"
-              />
-              <span
-                aria-hidden="true"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+      <div className="flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+        <h2 id={headingId} className="m-0 whitespace-pre-line text-[17.5px] font-bold leading-normal sm:text-[21px]">
+          {question.question_text}
+        </h2>
+
+        <fieldset aria-labelledby={headingId} disabled={locked} className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
+          {question.options.map((option, optionIndex) => {
+            const checked = selectedOptionId === option.id;
+            return (
+              <label
+                key={option.id}
+                className={`flex min-h-[52px] items-center gap-3.5 rounded-xl border-[1.5px] px-3.5 py-[11px] transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-blue sm:min-h-[58px] sm:px-[18px] sm:py-3 ${
+                  locked ? "cursor-not-allowed" : "cursor-pointer"
+                } ${
                   checked
-                    ? "bg-[#2433F5] text-white"
-                    : "bg-gray-100 text-gray-500"
+                    ? "border-brand-blue bg-[#F5F6FF]"
+                    : `border-[#E4E7F2] bg-white ${locked ? "" : "hover:border-[#B9C0EC] hover:bg-[#FBFBFF]"}`
                 }`}
               >
-                {OPTION_LABELS[optionIndex] ?? optionIndex + 1}
-              </span>
-              <span className="text-sm leading-6 text-gray-700">
-                {option.option_text}
-              </span>
-            </label>
-          );
-        })}
+                <input
+                  type="radio"
+                  name={headingId}
+                  value={option.id}
+                  checked={checked}
+                  onChange={() => onSelect(option.id)}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${
+                    checked ? "bg-brand-blue text-white" : "bg-[#F1F2F8] text-[#5B6178]"
+                  }`}
+                >
+                  {OPTION_LABELS[optionIndex] ?? optionIndex + 1}
+                </span>
+                <span className="min-w-0 flex-1 break-words text-[15px] leading-normal sm:text-base">{option.option_text}</span>
+                {checked && <Check className="size-[18px] shrink-0 text-brand-blue" strokeWidth={2.6} aria-hidden="true" />}
+              </label>
+            );
+          })}
+        </fieldset>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-[#EFF1F7] pt-4">
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={locked || selectedOptionId === null}
+            className={`h-10 rounded-[10px] px-[15px] text-[13.5px] ${SECONDARY}`}
+          >
+            <Eraser className="size-[15px]" aria-hidden="true" />
+            Clear response
+          </button>
+          <button
+            type="button"
+            onClick={onToggleFlag}
+            aria-pressed={flagged}
+            className={`h-10 rounded-[10px] px-[15px] text-[13.5px] ${
+              flagged
+                ? "inline-flex cursor-pointer items-center justify-center gap-2 border border-[#F3D08A] bg-[#FEF3C7] font-semibold text-[#B45309]"
+                : SECONDARY
+            }`}
+          >
+            <Flag className="size-[15px]" aria-hidden="true" />
+            {flagged ? "Marked for review" : "Mark for review"}
+          </button>
+        </div>
       </div>
-    </fieldset>
+
+      <div className="flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-[#EFF1F7] bg-[#FBFBFE] px-4 py-[13px] sm:px-6 sm:py-4">
+        {footer}
+      </div>
+    </section>
   );
 }

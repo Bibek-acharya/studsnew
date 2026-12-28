@@ -109,6 +109,8 @@ describe("mockTestsApi public endpoints", () => {
             { question_id: 12, option_id: 104 },
           ],
         }),
+        // An expired session must not wipe the exam and leave the page.
+        suppressAuthExpired: true,
       },
     );
     expect(result.score).toBe(2);
