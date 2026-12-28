@@ -3,9 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { toast } from "sonner";
-import {
-  answer, budgetText, canSkip, isComplete, MAX_BUDGET, rupees, stepsFor, type Answers, type Question,
-} from "./steps";
+import { budgetText, canSkip, isComplete, MAX_BUDGET, rupees, type Question, type Step } from "./steps";
 
 const MIN_BUDGET = 40;
 const LABEL = "text-[15px] leading-[22px] text-[#5b6472]";
@@ -33,9 +31,12 @@ export function FocusHeader({ action, onAction, onHome }: { action: string; onAc
 
 const COLUMNS = { 1: "grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" };
 
-function Options({ question, answers, onChange }: { question: Question; answers: Answers; onChange: (value: string | string[]) => void }) {
+function Options({ question, chosen, onChange }: {
+  question: Pick<Question, "options" | "max" | "short" | "columns">;
+  chosen: string | string[];
+  onChange: (value: string | string[]) => void;
+}) {
   const { options = [], max, short } = question;
-  const chosen = answers[question.id];
   const many = Array.isArray(chosen);
   const pick = (value: string) => {
     if (!many) onChange(value);
@@ -127,18 +128,20 @@ function Budget({ label, value, onChange }: { label: string; value: number; onCh
   );
 }
 
-export default function Wizard({
-  answers, index, editing, onChange, onStep, onDone,
+export default function Wizard<A extends { gpa: string }>({
+  steps, answers, index, finish, editing, onAnswer, onStep, onDone,
 }: {
-  answers: Answers;
+  steps: Step<A>[];
+  answers: A;
   index: number;
+  /** The text of the last button. */
+  finish: string;
   /** Changing one answer from the results, not walking through them all. */
   editing: boolean;
-  onChange: (answers: Answers) => void;
+  onAnswer: <K extends keyof A>(id: K, value: A[K]) => void;
   onStep: (index: number) => void;
   onDone: () => void;
 }) {
-  const steps = stepsFor(answers);
   const step = steps[index];
   const last = index === steps.length - 1;
   const ready = isComplete(step, answers);
@@ -157,7 +160,7 @@ export default function Wizard({
     const open = steps.findIndex((s) => !isComplete(s, answers));
     return open < 0 ? onDone() : onStep(open);
   };
-  const labelFor = ({ id, label }: Question) =>
+  const labelFor = ({ id, label }: Question<A>) =>
     only && id !== "like" && !Array.isArray(answers[id]) ? "Select one" : label;
 
   return (
@@ -180,13 +183,13 @@ export default function Wizard({
               {step.questions.map((question) => {
                 const { id, kind } = question;
                 const label = labelFor(question);
-                const set = (value: string | string[] | number) => onChange(answer(answers, id, value as Answers[typeof id]));
+                const set = (value: string | string[] | number) => onAnswer(id, value as A[typeof id]);
                 if (kind === "gpa") return <Gpa key={id} label={label} value={answers.gpa} onChange={set} />;
                 return (
                   <div key={id} role="group" aria-label={label} className="flex flex-col gap-2">
                     <h2 className={LABEL}>{label}</h2>
-                    {kind === "options" && <Options question={question} answers={answers} onChange={set} />}
-                    {kind === "budget" && <Budget label={label} value={answers.budget} onChange={set} />}
+                    {kind === "options" && <Options question={question} chosen={answers[id] as string | string[]} onChange={set} />}
+                    {kind === "budget" && <Budget label={label} value={Number(answers[id])} onChange={set} />}
                     {kind === "select" && (
                       <select
                         aria-label={label}
@@ -214,7 +217,7 @@ export default function Wizard({
                       : "border-brand-blue bg-brand-blue text-white hover:bg-brand-hover"
                 }`}
               >
-                {editing ? "Update results" : last ? "Find my colleges" : canSkip(step, answers) ? "Skip" : "Continue"}
+                {editing ? "Update results" : last ? finish : canSkip(step, answers) ? "Skip" : "Continue"}
               </button>
               {index > 0 && !editing && (
                 <button type="button" onClick={() => onStep(index - 1)} className="flex min-h-12 items-center gap-1.5 rounded-md pl-2.5 pr-3.5 text-base font-medium text-[#4b5563] hover:bg-[#f3f4f6]">

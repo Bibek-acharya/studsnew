@@ -1,20 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Bookmark, Search, Share2, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import type { CollegeRecommendation } from "@/services/api";
 import CollegeCard from "./CollegeCard";
+import { GRID, GUTTER, ListTools, ListView, OUTLINED, SELECT, SelectBar, type View } from "./Screens";
 import { budgetText, fieldName, MAX_BUDGET, placeName, whyClosed, type Answers } from "./steps";
 import { CTA, Picture } from "./Wizard";
 
-export type View = "all" | "recommended" | "shortlist";
-
-const GUTTER = "mx-auto w-full max-w-350 px-3 xs:px-4 sm:px-6 lg:px-8";
-const GRID = "mt-7 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3";
-/** Sits above the phone's tab bar, which is 64px high. */
-const BAR = "sticky bottom-16 z-20 border-t border-[#dfe2e7] bg-white md:bottom-0";
-const OUTLINED = "inline-flex items-center gap-2.5 rounded-[10px] border border-[#c3c7d0] bg-white font-semibold text-[#1f2937] hover:bg-[#f9fafb]";
 
 /** Ready for WhatsApp, which most families use. */
 const shareLink = (colleges: CollegeRecommendation[]) =>
@@ -98,21 +91,12 @@ export default function Results({
           )}
         </section>
         {results.length > 0 && (
-          <div className={BAR}>
-            <div className={`${GUTTER} flex min-h-20 items-center justify-between gap-3 py-3`}>
-              <label className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3.5 gap-y-0.5 text-base font-bold text-[#111827]">
-                Select all
-                <input
-                  type="checkbox"
-                  checked={allOn}
-                  onChange={() => onSelect(allOn ? [] : results.map((college) => college.id))}
-                  className="h-[22px] w-[22px] cursor-pointer accent-brand-blue"
-                />
-                <span aria-live="polite" className="text-[15px] font-medium text-[#4b5563]">({picked.length}/{results.length} selected)</span>
-              </label>
-              <button type="button" onClick={() => onView("shortlist")} className={`${CTA} h-13 shrink-0 px-[18px] sm:px-7`}>View shortlist</button>
-            </div>
-          </div>
+          <SelectBar
+            selected={picked.length}
+            total={results.length}
+            onAll={() => onSelect(allOn ? [] : results.map((college) => college.id))}
+            onShortlist={() => onView("shortlist")}
+          />
         )}
       </div>
     );
@@ -127,93 +111,32 @@ export default function Results({
       // A college that lists no fee goes last.
       return sort === "fee" ? (a.yearly_fee || Infinity) - (b.yearly_fee || Infinity) || 0 : b.match_score - a.match_score;
     });
-  const canCompare = picked.length === 2 || picked.length === 3;
 
   return (
-    <div className="flex min-h-[calc(100vh-149px)] flex-col bg-white">
-      <div className="border-b border-[#dfe2e7]">
-        <div className={`${GUTTER} flex items-end justify-between gap-x-6`}>
-          <div className="no-scrollbar flex min-w-0 gap-6 overflow-x-auto sm:gap-10">
-            {([["recommended", <>Recommended<span className="hidden sm:inline"> Colleges</span></>], ["shortlist", `Your Shortlist (${picked.length})`]] as const).map(([key, text]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={view === key}
-                onClick={() => onView(key)}
-                className={`h-16 shrink-0 whitespace-nowrap border-b-[3px] pt-[3px] text-[15px] font-bold sm:text-[17px] ${view === key ? "border-brand-blue text-brand-blue" : "border-transparent text-[#4b5563] hover:text-[#111827]"}`}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-          <button type="button" aria-label="Refine your answers" onClick={onRefine} className="-mr-3 mb-2.5 inline-flex h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-3 text-[15px] font-semibold text-[#1f2937] hover:bg-[#f3f4f6]">
-            <SlidersHorizontal aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={1.8} />
-            <span className="hidden lg:inline">Refine your answers</span>
-          </button>
-        </div>
-      </div>
-      <section className={`${GUTTER} flex-1 pb-12 pt-5 sm:pt-7`}>
-        <h1 className="sr-only">{view === "shortlist" ? "Your shortlist" : "Recommended colleges"}</h1>
-        {list.length ? (
-          <>
-            <div className="flex flex-col gap-4 sm:flex-row">
-              <label className="flex h-[54px] min-w-0 flex-1 shrink-0 items-center gap-3 rounded-[10px] border border-[#c3c7d0] px-[18px] focus-within:border-brand-blue sm:shrink">
-                <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#6b7280]" strokeWidth={1.8} />
-                <input
-                  type="search"
-                  aria-label="Search for colleges"
-                  placeholder="Search for colleges"
-                  value={find}
-                  onChange={(event) => setFind(event.target.value)}
-                  className="h-[50px] min-w-0 flex-1 bg-transparent text-base text-[#111827] outline-none"
-                />
-              </label>
-              <select
-                aria-label="Sort colleges"
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-                className="h-[54px] w-full rounded-[10px] border border-[#c3c7d0] bg-white px-[18px] text-base font-semibold text-[#111827] sm:w-65"
-              >
-                <option value="match">Sort by: Match %</option>
-                <option value="fee">Sort by: Lowest fee</option>
-                <option value="name">Sort by: Name</option>
-              </select>
-            </div>
-            {shown.length ? (
-              <div className={GRID}>{cards(shown)}</div>
-            ) : (
-              <p role="status" className="mt-7 text-base leading-[25px] text-[#4b5563]">
-                No college matches “{find.trim()}”. Check the spelling, or search by district.
-              </p>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-2.5 py-14 text-center">
-            <Bookmark aria-hidden="true" className="h-11 w-11 text-brand-blue" strokeWidth={1.6} />
-            <h2 className="mt-1.5 text-[22px] font-bold leading-[30px] text-[#111827]">Your shortlist is empty</h2>
-            <p className="max-w-[44ch] text-base leading-[25px] text-[#4b5563]">Press the bookmark on a college to save it here.</p>
-            <button type="button" onClick={() => onView("recommended")} className={`${CTA} mt-3 h-[50px] px-7`}>See recommended colleges</button>
-          </div>
-        )}
-      </section>
-      {view === "shortlist" && picked.length > 0 && (
-        <div className={BAR}>
-          <div className={`${GUTTER} flex min-h-20 items-center justify-between gap-3 py-3`}>
-            <p aria-live="polite" className="text-[15px] font-bold leading-[23px] text-[#111827] sm:text-base">
-              {picked.length === 1 ? "Add 1 more college to compare" : canCompare ? `${picked.length} colleges in your shortlist` : "Keep 2 or 3 to compare"}
-            </p>
-            <div className="flex shrink-0 gap-3">
-              <Link href={shareLink(picked)} target="_blank" rel="noopener" aria-label="Share with family" className={`${OUTLINED} h-13 px-[18px] text-base`}>
-                <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                <span className="hidden lg:inline">Share with family</span>
-              </Link>
-              <button type="button" disabled={!canCompare} onClick={onCompare} className={`${CTA} h-13 px-[18px] sm:px-7`}>
-                Compare<span className="hidden sm:inline"> side by side</span>
-              </button>
-            </div>
-          </div>
-        </div>
+    <ListView
+      noun="college"
+      view={view}
+      empty={!list.length}
+      picked={picked.length}
+      share={shareLink(picked)}
+      onView={onView}
+      onRefine={onRefine}
+      onCompare={onCompare}
+    >
+      <ListTools noun="college" find={find} onFind={setFind}>
+        <select aria-label="Sort colleges" value={sort} onChange={(event) => setSort(event.target.value)} className={`${SELECT} sm:w-65`}>
+          <option value="match">Sort by: Match %</option>
+          <option value="fee">Sort by: Lowest fee</option>
+          <option value="name">Sort by: Name</option>
+        </select>
+      </ListTools>
+      {shown.length ? (
+        <div className={GRID}>{cards(shown)}</div>
+      ) : (
+        <p role="status" className="mt-7 text-base leading-[25px] text-[#4b5563]">
+          No college matches “{find.trim()}”. Check the spelling, or search by district.
+        </p>
       )}
-    </div>
+    </ListView>
   );
 }

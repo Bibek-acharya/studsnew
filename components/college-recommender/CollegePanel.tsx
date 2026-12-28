@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Bookmark, Star, TriangleAlert } from "lucide-react";
@@ -10,14 +10,14 @@ import { levelOf, loadComparison, type CompareCollege } from "@/components/compa
 import { buildSections, type Section } from "@/components/compare-colleges/compareTables";
 import DialogShell from "@/components/user/dashboard/help/DialogShell";
 import type { CollegeRecommendation } from "@/services/api";
-import { CollegeName, FitBadge, logoOf, ScoreBars } from "./CollegeCard";
+import { CollegeName, FitBadge, logoOf, ScoreBars, scoresOf } from "./CollegeCard";
 
 const TABS = ["Overview", "Courses", "Admission", "Facilities", "Reviews"] as const;
 type Tab = (typeof TABS)[number];
-const LINE = "border-t border-[#e9ebef] px-[18px]";
-const ACTION = "flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] px-2 py-1.5 text-center text-sm leading-5 sm:text-[15px]";
+export const LINE = "border-t border-[#e9ebef] px-[18px]";
+export const ACTION = "flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] px-2 py-1.5 text-center text-sm leading-5 sm:text-[15px]";
 
-function Box({ head, sub, children }: { head: string; sub?: string; children: ReactNode }) {
+export function Box({ head, sub, children }: { head: string; sub?: string; children: ReactNode }) {
   return (
     <section className="shrink-0 overflow-hidden rounded-xl border border-[#dfe2e7]">
       <h3 className="bg-[#f3f4f6] px-[18px] py-[11px] text-[15px] font-bold leading-[22px] text-[#111827]">
@@ -78,12 +78,16 @@ function Courses({ result, college }: { result: CollegeRecommendation; college: 
   });
 }
 
-function Fit({ result }: { result: CollegeRecommendation }) {
+export function Fit({ score, scores, reasons }: {
+  score: number;
+  scores: ComponentProps<typeof ScoreBars>["scores"];
+  reasons: CollegeRecommendation["reasons"];
+}) {
   return (
-    <Box head="How it fits you" sub={`${result.match_score}% overall match`}>
-      <div className={`${LINE} py-4`}><ScoreBars breakdown={result.breakdown} /></div>
+    <Box head="How it fits you" sub={`${score}% overall match`}>
+      <div className={`${LINE} py-4`}><ScoreBars scores={scores} /></div>
       <ul className={`${LINE} flex flex-col gap-2.5 py-3.5`}>
-        {result.reasons.map(({ ok, text }) => (
+        {reasons.map(({ ok, text }) => (
           <li key={text} className="flex gap-2.5 text-[15px] leading-[22px] text-[#1f2937]">
             {ok
               ? <Award aria-hidden="true" className="mt-px h-5 w-4 shrink-0 text-brand-blue" />
@@ -93,6 +97,33 @@ function Fit({ result }: { result: CollegeRecommendation }) {
         ))}
       </ul>
     </Box>
+  );
+}
+
+export function Tabs<T extends string>({ names, tab, onTab }: { names: readonly T[]; tab: T; onTab: (tab: T) => void }) {
+  return (
+    <div className="no-scrollbar sticky -top-5 z-10 -mx-5 -mt-5 flex shrink-0 gap-3.5 overflow-x-auto border-b border-[#dfe2e7] bg-white px-5 sm:-mx-6 sm:gap-7 sm:px-6">
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={tab === name}
+          onClick={() => onTab(name)}
+          className={`h-12 shrink-0 border-b-[3px] pt-[3px] text-sm font-semibold sm:text-[15px] ${tab === name ? "border-brand-blue text-brand-blue" : "border-transparent text-[#4b5563] hover:text-[#111827]"}`}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SaveButton({ saved, onSave }: { saved: boolean; onSave: () => void }) {
+  return (
+    <button type="button" aria-pressed={saved} onClick={onSave} className={`${ACTION} border border-[#c3c7d0] font-semibold text-[#1f2937] hover:bg-[#f9fafb]`}>
+      <Bookmark aria-hidden="true" className={`h-5 w-5 shrink-0 ${saved ? "fill-brand-blue text-brand-blue" : ""}`} />
+      {saved ? "In your shortlist" : "Add to shortlist"}
+    </button>
   );
 }
 
@@ -158,10 +189,7 @@ export default function CollegePanel({
       }
       footer={
         <>
-          <button type="button" aria-pressed={saved} onClick={onSave} className={`${ACTION} border border-[#c3c7d0] font-semibold text-[#1f2937] hover:bg-[#f9fafb]`}>
-            <Bookmark aria-hidden="true" className={`h-5 w-5 shrink-0 ${saved ? "fill-brand-blue text-brand-blue" : ""}`} />
-            {saved ? "In your shortlist" : "Add to shortlist"}
-          </button>
+          <SaveButton saved={saved} onSave={onSave} />
           {/* Messages go to the college's own account, so a college without one gets its page instead. */}
           {result.institution_id ? (
             <button type="button" disabled={!college} onClick={() => college && onAsk(college)} className={`${ACTION} bg-brand-blue font-bold text-white hover:bg-brand-hover disabled:opacity-60`}>
@@ -175,20 +203,8 @@ export default function CollegePanel({
         </>
       }
     >
-      <div className="no-scrollbar sticky -top-5 z-10 -mx-5 -mt-5 flex shrink-0 gap-3.5 overflow-x-auto border-b border-[#dfe2e7] bg-white px-5 sm:-mx-6 sm:gap-7 sm:px-6">
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
-            className={`h-12 shrink-0 border-b-[3px] pt-[3px] text-sm font-semibold sm:text-[15px] ${tab === name ? "border-brand-blue text-brand-blue" : "border-transparent text-[#4b5563] hover:text-[#111827]"}`}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      {tab === "Overview" && <Fit result={result} />}
+      <Tabs names={TABS} tab={tab} onTab={setTab} />
+      {tab === "Overview" && <Fit score={result.match_score} scores={scoresOf(result)} reasons={result.reasons} />}
       {body()}
     </DialogShell>
   );

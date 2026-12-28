@@ -206,7 +206,9 @@ export type {
   UniversityFilterCountsResponse,
   CollegeFilterCountsResponse,
   CollegeRecommendation,
+  ScholarshipRecommendation,
   CollegeRecommenderRequest,
+  ScholarshipRecommendRequest,
   CollegePagination,
   CollegesResponse,
   ForumUser,
@@ -282,6 +284,7 @@ export { careersApi } from "./careers.api";
 export { studyResourcesApi } from "./studyResourcesApi";
 
 // ─── Backward-compatible apiService object ───────────────────────────────────
+import type { ScholarshipRecommendation, ScholarshipRecommendRequest } from "./api.types";
 import { authApi } from "./auth.api";
 import { collegeApi } from "./college.api";
 import { universityApi } from "./university.api";
@@ -785,53 +788,9 @@ export const scholarshipApi = {
     });
   },
 
-  async recommendScholarships(data: {
-    educationLevel: string;
-    studyMode: string;
-    academicScoreType: string;
-    academicScore: string;
-    fieldOfStudy: string;
-    willingEssay: string;
-    willingInterview: string;
-    willingGpa: string;
-    province: string;
-    district: string;
-    studyLocation: string;
-    category: string;
-    gender: string;
-    income: string;
-    talents: string[];
-    achievements: string[];
-    involvement: string[];
-  }): Promise<{
-    success: boolean;
-    data: {
-      scholarships: Array<{
-        id: number;
-        title: string;
-        providerType: string;
-        coverage: string;
-        deadline: string;
-        description: string;
-        tagColorClass: string;
-        score?: number;
-        breakdown?: {
-          educationLevel: number;
-          fieldOfStudy: number;
-          location: number;
-          financialFit: number;
-          studyLocation: number;
-          categoryGender: number;
-          gpaMatch: number;
-          willingness: number;
-          talents: number;
-          achievements: number;
-          profileCompatibility?: number;
-        };
-      }>;
-    };
-    message: string;
-  }> {
+  async recommendScholarships(
+    data: ScholarshipRecommendRequest,
+  ): Promise<{ data: { scholarships: ScholarshipRecommendation[] } }> {
     return apiRequest("/api/v1/education/scholarships/recommend", {
       method: "POST",
       body: JSON.stringify(data),

@@ -18,10 +18,15 @@ test("target level and field win over past study; grade and address carry over",
     { gender: "Female", address: '{"province":"Bagmati","district":"Kathmandu"}' },
   );
   expect(req).toMatchObject({
-    educationLevel: "undergraduate",
-    fieldOfStudy: "cs",
-    academicScore: "3.4",
+    level: "Bachelor",
+    field: "it",
+    gpa: 3.4,
     province: "Bagmati",
-    gender: "female",
+    groups: ["women"],
   });
+});
+
+test("a percentage is not sent as a GPA", () => {
+  const entry = { level: "Bachelor", stream: "Science", grade: "72", gradingSystem: "percentage", institutionName: "" };
+  expect(recommendRequest(context({}, [entry]))).toMatchObject({ level: "Bachelor", field: "sci", gpa: 0 });
 });

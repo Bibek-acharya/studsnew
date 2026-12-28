@@ -1,5 +1,6 @@
-import { answer, canSkip, closedField, fromProfile, isComplete, parseProgress, START, stepsFor, toRequest, whyClosed, type Answers } from "../steps";
+import { answer, canSkip, closedField, fromProfile, isComplete, readProgress, START, stepsFor, toRequest, whyClosed, type Answers } from "../steps";
 
+const parseProgress = (raw: string | null) => readProgress(raw, START, stepsFor);
 const plusTwo: Answers = {
   ...START, level: "+2", before: "yes", goal: "eng", field: "sci", gpa: "3.2", aid: "no", province: "Bagmati", stay: "home",
   shift: "any", type: "any", care: ["teach"],

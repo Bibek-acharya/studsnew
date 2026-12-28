@@ -14,7 +14,6 @@ export default function FooterWrapper() {
     pathname.startsWith("/institution-zone") ||
     pathname.startsWith("/user/dashboard") ||
     pathname.startsWith("/superadmin") ||
-    pathname.startsWith("/scholarship-recommender") ||
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/forgot-password" ||

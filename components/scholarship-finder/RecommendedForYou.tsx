@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, GraduationCap } from "lucide-react";
 import { useAuth } from "@/services/AuthContext";
-import { apiService, scholarshipApi } from "@/services/api";
+import { apiService, scholarshipApi, type ScholarshipRecommendation } from "@/services/api";
 import { profileApi } from "@/services/profile.api";
 import { recommendRequest } from "@/lib/scholarshipMatch";
-import { isAdmissionClosed } from "@/lib/universityDisplay";
 
 export default function RecommendedForYou() {
   const { isAuthenticated } = useAuth();
   // null: the profile is too thin to match on.
-  const [items, setItems] = useState<any[] | null | undefined>(undefined);
+  const [items, setItems] = useState<ScholarshipRecommendation[] | null | undefined>(undefined);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -29,12 +28,10 @@ export default function RecommendedForYou() {
           return;
         }
         const res = await scholarshipApi.recommendScholarships(request);
-        const open: any[] = (res.data?.scholarships || []).filter((s: any) => !isAdmissionClosed(s.deadline));
-        const sameLevel = open.filter((s) => s.breakdown?.educationLevel > 0);
         const wanted = String(context.data.preferences?.preferences?.scholarship_type || "").split(" ")[0].toLowerCase();
-        const boost = (s: any) =>
-          s.score + (wanted && `${s.fundingType} ${s.scholarshipType}`.toLowerCase().includes(wanted) ? 10 : 0);
-        if (!stale) setItems((sameLevel.length ? sameLevel : open).sort((a, b) => boost(b) - boost(a)).slice(0, 6));
+        const boost = (s: ScholarshipRecommendation) =>
+          s.score + (wanted && `${s.funding_type} ${s.scholarship_type}`.toLowerCase().includes(wanted) ? 10 : 0);
+        if (!stale) setItems(res.data.scholarships.filter((s) => s.fits).sort((a, b) => boost(b) - boost(a)).slice(0, 6));
       } catch {
         // Recommendations are extra; the full list below still works.
         if (!stale) setItems([]);
@@ -69,10 +66,10 @@ export default function RecommendedForYou() {
               className="flex flex-col gap-2 rounded-md border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
             >
               <h3 className="line-clamp-2 text-[15px] font-bold text-slate-900">{s.title}</h3>
-              {s.degreeLevel && (
+              {s.degree_level && (
                 <span className="flex items-center gap-1.5 text-[12px] text-gray-600">
                   <GraduationCap className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                  <span className="truncate">{s.degreeLevel}</span>
+                  <span className="truncate">{s.degree_level}</span>
                 </span>
               )}
               {s.deadline && (

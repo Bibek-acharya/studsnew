@@ -555,6 +555,62 @@ export interface CollegeFilterCountsResponse {
   };
 }
 
+/** The student's answers. Mirrors ScholarshipRecommendRequest in the backend. */
+export interface ScholarshipRecommendRequest {
+  level: string;
+  study: string;
+  countries: string[];
+  stage: string;
+  school: string;
+  work: string;
+  field: string;
+  gpa: number;
+  province: string;
+  age: string;
+  income: string;
+  groups: string[];
+  passport: string;
+  english: string;
+  gap: string;
+  will: string[];
+  done: string[];
+}
+
+export interface ScholarshipRecommendation {
+  id: number;
+  slug: string;
+  title: string;
+  provider: string;
+  place: string;
+  abroad: boolean;
+  /** What the student gets. */
+  award: string;
+  deadline: string;
+  /** Null without a deadline. */
+  days_left: number | null;
+  degree_level: string;
+  funding_type: string;
+  scholarship_type: string;
+  courses: string[];
+  /** Any course counts. */
+  open_to_all: boolean;
+  seats: number;
+  about: string;
+  rules: string[];
+  needs: ("entrance" | "interview" | "essay" | "english")[];
+  documents: string[];
+  steps: { title?: string; description?: string }[];
+  dates: { title?: string; event?: string; date?: string; description?: string }[];
+  apply_link: string;
+  /** No rule shuts the student out. */
+  fits: boolean;
+  score: number;
+  /** Broken rules first. */
+  reasons: { ok: boolean; text: string }[];
+  /** Scores out of 100. */
+  breakdown: { course: number; marks: number; studies: number; about: number; ready: number; time: number };
+}
+
 /** The student's answers. Mirrors CollegeRecommenderRequest in the backend. */
 export interface CollegeRecommenderRequest {
   level: string;

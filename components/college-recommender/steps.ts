@@ -50,8 +50,8 @@ export interface Option {
   note?: string;
 }
 
-export interface Question {
-  id: keyof Answers;
+export interface Question<A = Answers> {
+  id: keyof A & string;
   kind: "options" | "gpa" | "budget" | "select";
   label: string;
   options?: Option[];
@@ -63,13 +63,13 @@ export interface Question {
   optional?: boolean;
 }
 
-export interface Step {
+export interface Step<A = Answers> {
   name: string;
   lead: string;
   title: string;
   picture: string;
   summary: string;
-  questions: Question[];
+  questions: Question<A>[];
 }
 
 export const MAX_BUDGET = 300;
@@ -345,11 +345,11 @@ export function stepsFor(a: Answers): Step[] {
 }
 
 export const isGpa = (gpa: string) => Number(gpa) > 0 && Number(gpa) <= 4;
-const isBlank = (a: Answers, { id }: Question) => a[id].toString() === "";
+const isBlank = <A>(a: A, { id }: Question<A>) => String(a[id]) === "";
 
-export const isComplete = (step: Step, a: Answers) =>
+export const isComplete = <A extends { gpa: string }>(step: Step<A>, a: A) =>
   step.questions.every((q) => q.optional || (q.kind === "gpa" ? isGpa(a.gpa) : !isBlank(a, q)));
-export const canSkip = (step: Step, a: Answers) => step.questions.every((q) => q.optional && isBlank(a, q));
+export const canSkip = <A>(step: Step<A>, a: A) => step.questions.every((q) => q.optional && isBlank(a, q));
 
 export const toRequest = (a: Answers): CollegeRecommenderRequest => ({
   ...a, level: a.level || "Bachelor", gpa: Number(a.gpa), budget: a.budget * 1000,
@@ -357,8 +357,8 @@ export const toRequest = (a: Answers): CollegeRecommenderRequest => ({
 
 // ---- Saved progress ----
 
-export interface Progress {
-  answers: Answers;
+export interface Progress<A = Answers> {
+  answers: A;
   step: number;
   /** The student has seen results for these answers. */
   done: boolean;
@@ -368,12 +368,14 @@ export interface Progress {
 export const STORAGE_KEY = "college-recommender";
 
 /** Reads saved progress. Anything unreadable or out of date starts over. */
-export function parseProgress(raw: string | null): Progress | null {
+export function readProgress<A extends { gpa: string; level: string }>(
+  raw: string | null, start: A, stepsFor: (answers: A) => Step<A>[],
+): Progress<A> | null {
   try {
-    const saved = JSON.parse(raw ?? "") as Progress;
-    const answers = { ...START, ...saved.answers };
-    const known = (Object.keys(START) as (keyof Answers)[]).every(
-      (key) => typeof answers[key] === typeof START[key] && Array.isArray(answers[key]) === Array.isArray(START[key]),
+    const saved = JSON.parse(raw ?? "") as Progress<A>;
+    const answers = { ...start, ...saved.answers };
+    const known = (Object.keys(start) as (keyof A)[]).every(
+      (key) => typeof answers[key] === typeof start[key] && Array.isArray(answers[key]) === Array.isArray(start[key]),
     );
     if (!known || !["", "+2", "Bachelor", "Master"].includes(answers.level)) return null;
     const steps = stepsFor(answers);
@@ -399,7 +401,9 @@ export interface EducationEntry {
 }
 
 /** What a student's profile already answers. The highest finished level decides the next one. */
-export function fromProfile(entries: EducationEntry[], fields: unknown): Partial<Answers> {
+export function fromProfile(
+  entries: EducationEntry[], fields: unknown, options: Record<"+2" | "Bachelor" | "Master", Option[]> = FIELDS,
+): Partial<Pick<Answers, "level" | "gpa" | "field">> {
   const next = (level = ""): Answers["level"] => {
     if (/bachelor/i.test(level)) return "Master";
     if (/\+2|12|plus two|higher secondary|a[\s-]?level/i.test(level)) return "Bachelor";
@@ -410,7 +414,7 @@ export function fromProfile(entries: EducationEntry[], fields: unknown): Partial
   const level = next(latest?.level);
   if (!level) return {};
   const wanted = Array.isArray(fields) && typeof fields[0] === "string" ? fields[0] : "";
-  const field = FIELDS[level].find(({ label }) => wanted && label.toLowerCase().startsWith(wanted.toLowerCase()));
+  const field = options[level].find(({ label }) => wanted && label.toLowerCase().startsWith(wanted.toLowerCase()));
   const gpa = latest?.grade?.trim() ?? "";
   return { level, ...(isGpa(gpa) ? { gpa } : {}), ...(field ? { field: field.value } : {}) };
 }
