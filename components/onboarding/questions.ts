@@ -1,5 +1,5 @@
 import { NEPAL_DISTRICTS } from "@/lib/location-data";
-import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
+import { PREFERENCE_LABELS, STUDENT_STATUS_LABELS } from "@/lib/student-status";
 
 export type Option = { label: string; note?: string };
 
@@ -427,17 +427,26 @@ const ALL_KEYS = new Set(
 );
 
 /**
- * The preferences endpoint replaces the whole object, so carry over what other
- * screens saved and drop only earlier onboarding answers.
+ * What to save. The endpoint keeps every key it is not sent, so questions this
+ * status is not asked are sent as null to clear answers from an earlier run.
  */
-export function mergePreferences(
-  existing: Record<string, unknown>,
-  status: string,
-  answers: Answers,
-): Record<string, unknown> {
+export function onboardingPreferences(status: string, answers: Answers): Record<string, unknown> {
   return {
-    ...Object.fromEntries(Object.entries(existing).filter(([key]) => !ALL_KEYS.has(key))),
+    ...Object.fromEntries([...ALL_KEYS].map((key) => [key, null])),
     ...(status && { current_status: status }),
     ...answersFor(status, answers),
   };
+}
+
+/** Saved answers as [question, answer] pairs, worded the way the student was asked. */
+export function describePreferences(saved: Record<string, unknown>): [string, string][] {
+  const status = String(saved.current_status ?? "");
+  // Statuses from the old popup had other questions, so they get the plain names.
+  const asked = status && !(status in PATHS) ? [] : cardsFor(status).slice(1, 3).flatMap((card) => card.questions);
+  const labels = { ...PREFERENCE_LABELS, ...Object.fromEntries(asked.map(({ key, label }) => [key, label])) };
+  return Object.entries(labels).flatMap(([key, label]): [string, string][] => {
+    const value = [saved[key] ?? []].flat().join(", ");
+    if (!value) return [];
+    return [[label, key === "current_status" ? (STUDENT_STATUS_LABELS[value] ?? value) : value]];
+  });
 }

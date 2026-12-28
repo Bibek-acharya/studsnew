@@ -64,7 +64,7 @@ afterEach(() => {
 });
 
 describe("onboarding page", () => {
-  test("saves this path's answers and keeps preferences set elsewhere", async () => {
+  test("saves this path's answers and clears the ones it does not ask", async () => {
     profile({ preferences: { target_level: "Bachelor", goals: ["Find a job"] } });
     await render(<OnboardingFlow />);
 
@@ -86,17 +86,21 @@ describe("onboarding page", () => {
     await click("Next");
     await click("Skip");
 
-    expect(mockSavePreferences).toHaveBeenCalledWith({
+    const [saved] = mockSavePreferences.mock.calls[0];
+    expect(saved).toMatchObject({
       preference_role: "student",
       preference_flow: "onboarding",
       preferences: {
-        target_level: "Bachelor",
         current_status: "see",
         study_stage: "Appearing this year",
         district: "Kaski",
         notification_topics: ["SEE result", "Scholarships"],
+        goals: null,
+        heard_from: null,
       },
     });
+    // The server keeps what it is not sent, so another screen's answer must not appear at all.
+    expect(saved.preferences).not.toHaveProperty("target_level");
     expect(host.textContent).toContain("You’re all set!");
     expect(readDraft()).toBeNull();
   });
@@ -108,12 +112,11 @@ describe("onboarding page", () => {
     expect(readDraft()).toEqual({ card: 1, status: "plus_two", answers: { heard_from: "TikTok" } });
   });
 
-  test("does not save when existing preferences cannot be read", async () => {
+  test("shows an error when saving fails", async () => {
     writeDraft({ card: 5, status: "see", answers: {} });
-    mockGetProfile.mockRejectedValue(new Error("offline"));
+    mockSavePreferences.mockRejectedValue(new Error("offline"));
     await render(<OnboardingFlow />);
     await click("Skip");
-    expect(mockSavePreferences).not.toHaveBeenCalled();
     expect(host.querySelector("[role=alert]")).not.toBeNull();
   });
 

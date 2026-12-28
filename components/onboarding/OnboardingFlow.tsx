@@ -9,7 +9,7 @@ import { useAuth } from "@/services/AuthContext";
 import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
 import { clearDraft, readDraft, writeDraft } from "./draft";
 import QuestionField from "./QuestionField";
-import { answersFor, cardsFor, CARD_COUNT, mergePreferences, PATHS, type Answers } from "./questions";
+import { answersFor, cardsFor, CARD_COUNT, onboardingPreferences, PATHS, type Answers } from "./questions";
 
 const PRIMARY =
   "cursor-pointer rounded-[11px] border border-brand-blue bg-brand-blue text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60";
@@ -69,7 +69,7 @@ export default function OnboardingFlow() {
         const savedStatus = saved.current_status in PATHS ? saved.current_status : "";
         start(savedStatus, answersFor(savedStatus, saved), 1);
       })
-      // Nothing to prefill; saving reads the profile again before it writes.
+      // Prefilling is a convenience, so start blank without it.
       .catch(() => start("", {}, 1));
     return () => {
       active = false;
@@ -153,11 +153,10 @@ export default function OnboardingFlow() {
     setSaving(true);
     setError("");
     try {
-      const profile = await apiService.getProfile();
       await apiService.savePreferences({
         preference_role: "student",
         preference_flow: "onboarding",
-        preferences: mergePreferences(profile.data?.preferences?.preferences ?? {}, status, answers),
+        preferences: onboardingPreferences(status, answers),
       });
       if (user) setUser({ ...user, current_status: status || undefined });
       setCard("done");

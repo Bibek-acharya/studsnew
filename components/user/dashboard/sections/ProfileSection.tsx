@@ -1,6 +1,6 @@
 "use client";
 
-import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
+import { describePreferences } from "@/components/onboarding/questions";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useState, useMemo, useEffect } from "react";
 import {
@@ -52,6 +52,29 @@ interface EducationEntry {
   grade: string;
 }
 
+const TUITION_BUDGETS: Record<string, string> = {
+  "<50000": "Under Rs. 50,000",
+  "50000-200000": "Rs. 50,000 - 2,00,000",
+  "200000-500000": "Rs. 2,00,000 - 5,00,000",
+  "500000-1000000": "Rs. 5,00,000 - 10,00,000",
+  ">1000000": "Above Rs. 10,00,000",
+};
+const LIVING_BUDGETS: Record<string, string> = {
+  "<5000": "Under Rs. 5,000",
+  "5000-15000": "Rs. 5,000 - 15,000",
+  "15000-30000": "Rs. 15,000 - 30,000",
+  ">30000": "Above Rs. 30,000",
+};
+const LOAN_ANSWERS: Record<string, string> = { yes: "Yes", no: "No", maybe: "Maybe, depending on terms" };
+const YES_NO: Record<string, string> = { yes: "Yes", no: "No" };
+
+const optionsOf = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ));
+
 export default function ProfileSection() {
   const { user, setUser } = useAuth();
   const [profileTab, setProfileTab] = useState("personal");
@@ -84,9 +107,9 @@ export default function ProfileSection() {
     tuitionBudgetRange: "",
     livingExpenseBudget: "",
     fundingSources: [] as string[],
-    willingLoan: "yes",
-    scholarshipRequired: "yes",
-    scholarshipType: "Merit Based",
+    willingLoan: "",
+    scholarshipRequired: "",
+    scholarshipType: "",
     preferredField: "",
     targetLevel: "",
   });
@@ -338,21 +361,14 @@ export default function ProfileSection() {
 
         setRawPreferences(prefs);
         setBudgetFunding({
-          targetLevel:
-            prefs.target_level || prefs.course || prefs.education_level || "",
-          preferredField:
-            prefs.preferred_field || prefs.course || prefs.field || "",
-          tuitionBudgetRange:
-            prefs.tuition_budget_range ||
-            prefs.budget_range ||
-            prefs.budget ||
-            "",
+          targetLevel: prefs.target_level || "",
+          preferredField: prefs.preferred_field || "",
+          tuitionBudgetRange: prefs.tuition_budget_range || "",
           livingExpenseBudget: prefs.living_expense_budget || "",
           fundingSources: prefs.funding_sources || [],
-          willingLoan: prefs.willing_loan || "yes",
-          scholarshipRequired:
-            prefs.scholarship_required || prefs.scholarship || "No",
-          scholarshipType: prefs.scholarship_type || "Merit Based",
+          willingLoan: prefs.willing_loan || "",
+          scholarshipRequired: (prefs.scholarship_required || "").toLowerCase(),
+          scholarshipType: prefs.scholarship_type || "",
         });
 
         if (profile.image_url) {
@@ -380,6 +396,9 @@ export default function ProfileSection() {
       []
     );
   }, [selectedDistrict]);
+
+  // Shown as the phone number instead.
+  const savedAnswers = describePreferences({ ...rawPreferences, contact_number: null });
 
   // completion is set from backend dashboard stats in fetchProfileData
 
@@ -502,7 +521,7 @@ export default function ProfileSection() {
                     <div>
                       <p className="text-xs text-slate-500">Tuition Budget</p>
                       <p className="text-sm font-medium text-slate-800">
-                        {budgetFunding.tuitionBudgetRange}
+                        {TUITION_BUDGETS[budgetFunding.tuitionBudgetRange] || budgetFunding.tuitionBudgetRange}
                       </p>
                     </div>
                   )}
@@ -1217,23 +1236,11 @@ export default function ProfileSection() {
                             className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="">Select Range</option>
-                            <option value="<50000">Under Rs. 50,000</option>
-                            <option value="50000-200000">
-                              Rs. 50,000 - 2,00,000
-                            </option>
-                            <option value="200000-500000">
-                              Rs. 2,00,000 - 5,00,000
-                            </option>
-                            <option value="500000-1000000">
-                              Rs. 5,00,000 - 10,00,000
-                            </option>
-                            <option value=">1000000">
-                              Above Rs. 10,00,000
-                            </option>
+                            {optionsOf(TUITION_BUDGETS)}
                           </select>
                         ) : (
                           <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.tuitionBudgetRange || <span className="font-normal text-slate-400">–</span>}
+                            {TUITION_BUDGETS[budgetFunding.tuitionBudgetRange] || budgetFunding.tuitionBudgetRange || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1255,18 +1262,11 @@ export default function ProfileSection() {
                             className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
                             <option value="">Select Range</option>
-                            <option value="<5000">Under Rs. 5,000</option>
-                            <option value="5000-15000">
-                              Rs. 5,000 - 15,000
-                            </option>
-                            <option value="15000-30000">
-                              Rs. 15,000 - 30,000
-                            </option>
-                            <option value=">30000">Above Rs. 30,000</option>
+                            {optionsOf(LIVING_BUDGETS)}
                           </select>
                         ) : (
                           <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.livingExpenseBudget || <span className="font-normal text-slate-400">–</span>}
+                            {LIVING_BUDGETS[budgetFunding.livingExpenseBudget] || budgetFunding.livingExpenseBudget || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1342,15 +1342,12 @@ export default function ProfileSection() {
                             }
                             className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                            <option value="maybe">
-                              Maybe, depending on terms
-                            </option>
+                            <option value="">Select</option>
+                            {optionsOf(LOAN_ANSWERS)}
                           </select>
                         ) : (
                           <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.willingLoan || <span className="font-normal text-slate-400">–</span>}
+                            {LOAN_ANSWERS[budgetFunding.willingLoan] || budgetFunding.willingLoan || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1371,12 +1368,12 @@ export default function ProfileSection() {
                             }
                             className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
+                            <option value="">Select</option>
+                            {optionsOf(YES_NO)}
                           </select>
                         ) : (
                           <p className="flex min-h-[46px] w-full items-center break-words text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                            {budgetFunding.scholarshipRequired || <span className="font-normal text-slate-400">–</span>}
+                            {YES_NO[budgetFunding.scholarshipRequired] || budgetFunding.scholarshipRequired || <span className="font-normal text-slate-400">–</span>}
                           </p>
                         )}
                       </div>
@@ -1397,6 +1394,7 @@ export default function ProfileSection() {
                             }
                             className="h-[46px] w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                           >
+                            <option value="">Select</option>
                             <option>Merit Based</option>
                             <option>Need Based</option>
                             <option>Sports</option>
@@ -1465,56 +1463,19 @@ export default function ProfileSection() {
                     </div>
                   </div>
 
-                  {Object.keys(rawPreferences).length > 0 && (
+                  {savedAnswers.length > 0 && (
                     <div>
                       <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
                         <Award className="w-5 h-5 text-blue-600" />
                         Additional Preferences
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {Object.entries(rawPreferences)
-                          .filter(
-                            ([key]) =>
-                              ![
-                                "target_level",
-                                "preferred_field",
-                                "tuition_budget_range",
-                                "living_expense_budget",
-                                "funding_sources",
-                                "willing_loan",
-                                "scholarship_required",
-                                "scholarship_type",
-                                "onboarding_completed",
-                                "course",
-                                "field",
-                                "education_level",
-                                "budget",
-                                "budget_range",
-                                "scholarship",
-                                "contact_number",
-                              ].includes(key),
-                          )
-                          .map(([key, value]) => {
-                            const displayVal = (STUDENT_STATUS_LABELS[String(value)] ?? [value].flat().join(", "))
-                              .split("_")
-                              .map(
-                                (w) => w.charAt(0).toUpperCase() + w.slice(1),
-                              )
-                              .join(" ");
-                            return (
-                              <div
-                                key={key}
-                                className="border border-slate-200 rounded-md p-4"
-                              >
-                                <p className="text-xs font-semibold text-slate-500 mb-1 capitalize">
-                                  {key.replace(/_/g, " ")}
-                                </p>
-                                <p className="text-sm font-medium text-slate-800">
-                                  {displayVal}
-                                </p>
-                              </div>
-                            );
-                          })}
+                        {savedAnswers.map(([label, value]) => (
+                          <div key={label} className="border border-slate-200 rounded-md p-4">
+                            <p className="text-xs font-semibold text-slate-500 mb-1">{label}</p>
+                            <p className="text-sm font-medium text-slate-800">{value}</p>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}

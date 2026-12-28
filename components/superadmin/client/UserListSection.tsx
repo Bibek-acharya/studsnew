@@ -1,6 +1,6 @@
 "use client";
 
-import { STUDENT_STATUS_LABELS } from "@/lib/student-status";
+import { PREFERENCE_LABELS, STUDENT_STATUS_LABELS } from "@/lib/student-status";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import React, { useEffect, useState } from "react";
 import { Users, Search, Eye, Ban, Undo2, X } from "lucide-react";
@@ -48,47 +48,8 @@ function fmtPreferences(prefs: any): Record<string, string> {
   const p = prefs.preferences;
   const out: Record<string, string> = {};
 
-  const labels: Record<string, string> = {
-    current_status: "Current Status",
-    contact_number: "Contact",
-    school_type: "School Type",
-    recent_school_name: "School Name",
-    elective: "Elective",
-    province: "Province",
-    district: "District",
-    local_level: "Local Level",
-    interested_subject: "Interested Subject",
-    interested_city: "Interested City",
-    college_name: "College Name",
-    course: "Course",
-    college_type: "College Type",
-    interested_bachelor_course: "Interested Bachelor Course",
-    education_level: "Education Level",
-    target_exams: "Target Exams",
-    preferred_location: "Preferred Location",
-    interest: "Career Interest",
-    study_stage: "Study Stage",
-    stream: "Stream",
-    technical_field: "Technical Field",
-    technical_level: "Technical Level",
-    current_course: "Current Course",
-    university: "University",
-    current_activity: "Current Activity",
-    last_level: "Last Level Completed",
-    child_level: "Child's Level",
-    wants_to_join: "Wants to Join",
-    study_place: "Study Place",
-    interested_courses: "Interested Courses",
-    main_plan: "Main Plan",
-    goals: "Goals",
-    interested_countries: "Interested Countries",
-    priorities: "Priorities",
-    notification_topics: "Notification Topics",
-    heard_from: "Heard From",
-  };
-
   for (const [key, val] of Object.entries(p)) {
-    if (labels[key]) {
+    if (PREFERENCE_LABELS[key]) {
       let display = String(val ?? "-");
       if (key === "current_status") {
         const statusLabels: Record<string, string> = {
@@ -103,7 +64,7 @@ function fmtPreferences(prefs: any): Record<string, string> {
       } else if (Array.isArray(val)) {
         display = (val as string[]).join(", ");
       }
-      out[labels[key]] = display;
+      out[PREFERENCE_LABELS[key]] = display;
     }
   }
 

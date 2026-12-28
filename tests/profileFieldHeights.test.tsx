@@ -97,3 +97,23 @@ test("the documents tab shows the documents component", async () => {
   await tab(/Documents/);
   expect(box.textContent).toContain("documents tab");
 });
+
+test("saved answers show under their question, and unanswered ones are not made up", async () => {
+  const saved = profile.preferences.preferences as Record<string, unknown>;
+  Object.assign(saved, {
+    current_status: "bachelor", current_course: "BCA", district: "Kaski", goals: ["Find a job", "Study abroad"],
+    course: "Old popup course", tuition_budget_range: "<50000",
+  });
+  await act(async () => { root.render(<ProfileSection />); });
+  await flush();
+  await tab(/Budget/);
+  const shown = Object.fromEntries(Array.from(box.querySelectorAll(".p-4 > p:first-child")).map((p) => [p.textContent, p.nextElementSibling?.textContent]));
+  expect(shown).toEqual({
+    "Current Status": "Bachelor’s student", "Your course": "BCA", "Where is your college?": "Kaski",
+    "Your goals": "Find a job, Study abroad", Course: "Old popup course",
+  });
+  const values = readOnlyValues().map((v) => v.textContent);
+  // Only the tuition budget was answered of the eight.
+  expect(values.filter((v) => v !== "–")).toEqual(["Under Rs. 50,000"]);
+  expect(values).toHaveLength(8);
+});
