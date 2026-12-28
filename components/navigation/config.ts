@@ -1,5 +1,6 @@
 import {
   Award,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -123,7 +124,8 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Campus Feed", desc: "What students are posting right now.", href: "/campus-forum", icon: MessageSquare, color: "text-[#2433F5]" },
       { title: "Events", desc: "Fairs, webinars and deadlines.", href: "/events", icon: CalendarDays, color: "text-[#E0A32E]" },
-      { title: "Blogs & News", desc: "Guides, stories and education news.", href: "/news", icon: Newspaper, color: "text-[#2433F5]" },
+      { title: "Blogs", desc: "Guides, tips and student stories.", href: "/blogs", icon: BookOpen, color: "text-[#16A34A]" },
+      { title: "News", desc: "The latest education news and notices.", href: "/news", icon: Newspaper, color: "text-[#2433F5]" },
       { title: "Join our WhatsApp group", desc: "Ask questions, get answers fast.", href: "https://chat.whatsapp.com/HJOpX67y6eSKfKXWUaf1FB", icon: MessageCircle, color: "text-[#16A34A]" },
       { title: "Internships", desc: "Find internships and build real experience.", href: "/volunteer", icon: Briefcase, color: "text-[#2433F5]" },
       { title: "Become a Volunteer", desc: "Help students in your area.", href: "/volunteer", icon: HandHeart, color: "text-[#E0A32E]" },
