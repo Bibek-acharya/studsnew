@@ -3,6 +3,7 @@
 import { isMockTestExamPath } from "@/lib/mockTestAttempt";
 import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
+import { HIDDEN_BY_FULLSCREEN } from "@/lib/fullscreen";
 
 export default function FooterWrapper() {
   const pathname = usePathname();
@@ -13,7 +14,6 @@ export default function FooterWrapper() {
     pathname.startsWith("/institution-zone") ||
     pathname.startsWith("/user/dashboard") ||
     pathname.startsWith("/superadmin") ||
-    pathname.startsWith("/college-recommender") ||
     pathname.startsWith("/scholarship-recommender") ||
     pathname === "/login" ||
     pathname === "/register" ||
@@ -27,5 +27,5 @@ export default function FooterWrapper() {
     return null;
   }
 
-  return <Footer />;
+  return <div className={HIDDEN_BY_FULLSCREEN}><Footer /></div>;
 }

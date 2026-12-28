@@ -1,4 +1,4 @@
-import { apiRequest, type College, type CollegesResponse, type CollegeFilterCountsResponse, type CollegeRecommendation } from "./api";
+import { apiRequest, type College, type CollegesResponse, type CollegeFilterCountsResponse, type CollegeRecommendation, type CollegeRecommenderRequest } from "./api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -178,7 +178,7 @@ export const collegeApi = {
     });
   },
   async getCollegeRecommenderRecommendations(
-    payload: object,
+    payload: CollegeRecommenderRequest,
   ): Promise<{ data: { recommendations: CollegeRecommendation[] } }> {
     return apiRequest<{
       data: { recommendations: CollegeRecommendation[] };

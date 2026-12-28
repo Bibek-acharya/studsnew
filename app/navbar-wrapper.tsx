@@ -4,6 +4,7 @@ import { isMockTestExamPath } from "@/lib/mockTestAttempt";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 import EducationNavbar from "@/components/navigation/EducationNavbar";
+import { HIDDEN_BY_FULLSCREEN } from "@/lib/fullscreen";
 import { useAuth } from "@/services/AuthContext";
 import { routeMap } from "@/components/navigation/config";
 
@@ -44,10 +45,12 @@ export default function NavbarWrapper() {
   }
 
   return (
-    <EducationNavbar
-      user={user}
-      onLogout={handleLogout}
-      onNavigate={handleNavigate}
-    />
+    <div className={HIDDEN_BY_FULLSCREEN}>
+      <EducationNavbar
+        user={user}
+        onLogout={handleLogout}
+        onNavigate={handleNavigate}
+      />
+    </div>
   );
 }

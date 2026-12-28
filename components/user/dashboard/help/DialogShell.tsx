@@ -16,6 +16,8 @@ interface DialogShellProps {
   /** While true, Escape, the backdrop and the close button do nothing (e.g. mid-submit). */
   locked?: boolean;
   footer?: ReactNode;
+  /** `wide` fits a table; `side` is a full-height panel on the right. */
+  size?: "wide" | "side";
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export default function DialogShell({
   initialFocusRef,
   locked = false,
   footer,
+  size,
   children,
 }: DialogShellProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ export default function DialogShell({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(11,16,53,0.5)] p-4"
+      className={`fixed inset-0 z-50 flex bg-[rgba(11,16,53,0.5)] ${size === "side" ? "justify-end" : "items-center justify-center p-4"}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !locked) onClose();
       }}
@@ -97,7 +100,11 @@ export default function DialogShell({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-[calc(100dvh-32px)] w-full max-w-[540px] flex-col overflow-hidden rounded-[18px] bg-white text-[#0B1035] shadow-[0_30px_80px_rgba(11,16,53,0.35)] outline-none"
+        className={`flex w-full flex-col overflow-hidden bg-white text-[#0B1035] shadow-[0_30px_80px_rgba(11,16,53,0.35)] outline-none ${
+          size === "side"
+            ? "h-dvh max-w-[640px]"
+            : `max-h-[calc(100dvh-32px)] rounded-[18px] ${size === "wide" ? "max-w-[820px]" : "max-w-[540px]"}`
+        }`}
       >
         {title && <div className="flex items-center gap-3 border-b border-[#E4E7F2] py-[14px] pl-5 pr-4 pt-5 sm:pl-6">
           <div className="min-w-0 flex-1">{title}</div>

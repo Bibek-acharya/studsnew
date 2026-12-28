@@ -555,28 +555,59 @@ export interface CollegeFilterCountsResponse {
   };
 }
 
+/** The student's answers. Mirrors CollegeRecommenderRequest in the backend. */
+export interface CollegeRecommenderRequest {
+  level: string;
+  before: string;
+  goal: string;
+  work: string;
+  field: string;
+  like: string;
+  gpa: number;
+  budget: number;
+  aid: string;
+  province: string;
+  district: string;
+  stay: string;
+  trip: string;
+  shift: string;
+  type: string;
+  university: string;
+  care: string[];
+  must: string[];
+}
+
 export interface CollegeRecommendation {
-  tuition: string;
+  /** Negative for an institution account with no college row. */
   id: number;
+  institution_id?: number;
   name: string;
   location: string;
-  type?: string;
-  logo?: string;
-  verified?: boolean;
+  type: string;
+  logo: string;
+  verified: boolean;
+  affiliation: string;
+  rating: number;
+  reviews: number;
+  /** The best course for this student. */
+  course: string;
+  /** 0 when the college lists no fee. */
+  yearly_fee: number;
+  duration: string;
+  class_time: string;
+  can_apply: "yes" | "check" | "no";
+  hostel: boolean;
+  courses: { name: string; can_apply: "yes" | "check" | "no" }[];
   match_score: number;
-  reasons?: string[];
-  breakdown?: {
-    studentType: number;
-    preferredField: number;
-    location: number;
-    budget: number;
-    financialAid: number;
-    academicsVsCampus: number;
-    activities: number;
-    facilities: number;
-    reputation: number;
-    classSize?: number;
-    profileCompatibility?: number;
+  reasons: { ok: boolean; text: string }[];
+  /** Scores out of 100. Null when the college lists nothing for that part. */
+  breakdown: {
+    course: number;
+    fees: number | null;
+    place: number | null;
+    quality: number | null;
+    type: number;
+    campus: number | null;
   };
 }
 

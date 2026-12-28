@@ -206,6 +206,7 @@ export type {
   UniversityFilterCountsResponse,
   CollegeFilterCountsResponse,
   CollegeRecommendation,
+  CollegeRecommenderRequest,
   CollegePagination,
   CollegesResponse,
   ForumUser,
