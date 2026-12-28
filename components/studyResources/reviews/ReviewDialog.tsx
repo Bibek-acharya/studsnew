@@ -9,11 +9,11 @@ import {
   Lock,
   LogIn,
   MessageSquare,
-  Star,
   User,
   UserPlus,
   X,
 } from "lucide-react";
+import { Star } from "@phosphor-icons/react";
 import Modal from "@/components/ui/Modal";
 import {
   NEGATIVE_TAGS,
@@ -167,7 +167,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
   const back = encodeURIComponent(typeof window === "undefined" ? "/" : window.location.pathname);
 
   const starPicker = (value: number, onPick: (n: number) => void) => (
-    <div role="radiogroup" aria-label="Your rating" className="flex gap-2" onMouseLeave={() => setHover(0)}>
+    <div role="radiogroup" aria-label="Your rating" className="flex gap-1" onMouseLeave={() => setHover(0)}>
       {[1, 2, 3, 4, 5].map((n) => {
         const on = n <= (hover || value);
         return (
@@ -179,15 +179,12 @@ export default function ReviewDialog(props: ReviewDialogProps) {
             aria-label={`${n} star${n > 1 ? "s" : ""}`}
             onMouseEnter={() => setHover(n)}
             onClick={() => onPick(n)}
-            className={`flex h-[50px] w-[50px] cursor-pointer items-center justify-center rounded-[10px] border-2 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-[#2433F5] ${
-              value === n ? "border-[#E59A06]" : "border-transparent"
-            }`}
+            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-[#2433F5]`}
           >
             <Star
-              size={38}
-              strokeWidth={1.75}
-              className={on ? "text-[#D98206]" : "text-[#7C83A3]"}
-              fill={on ? "#FDB11C" : "#F1F2F9"}
+              size={28}
+              weight="fill"
+              className={on ? "text-[#F59E0B]" : "text-[#CDD2E4]"}
               aria-hidden="true"
             />
           </button>
@@ -196,7 +193,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
     </div>
   );
   const starLabel = (
-    <span className={`text-base ${shown ? "font-bold text-[#0B1035]" : "font-semibold text-[#5B6178]"}`}>
+    <span className={`text-sm ${shown ? "font-bold text-[#0B1035]" : "font-semibold text-[#5B6178]"}`}>
       {shown ? `${shown} of 5: ${STAR_WORDS[shown]}` : STAR_WORDS[0]}
     </span>
   );
@@ -207,16 +204,15 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       onClose={close}
       labelledBy={`${uid}-title`}
       describedBy={`${uid}-desc`}
-      size="md"
-      panelClassName="max-h-[88vh] overflow-y-auto rounded-2xl sm:p-8"
+      panelClassName="max-h-[88vh] overflow-y-auto"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={`${uid}-title`} className="m-0 text-[22px] font-bold text-[#0B1035]">
+          <h2 id={`${uid}-title`} className="m-0 text-lg font-bold text-[#0B1035]">
             {view === "rate" ? (data?.mine ? "Edit your rating" : `Rate this ${noun}`) : "Ratings and reviews"}
           </h2>
           <p id={`${uid}-desc`} className="m-0 mt-1 flex items-center gap-2 text-sm text-[#5B6178]">
-            <FileText size={16} className="shrink-0" aria-hidden="true" />
+            <FileText size={14} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{title}</span>
           </p>
         </div>
@@ -231,8 +227,8 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       </div>
 
       {view === "rate" && done && (
-        <div className="mt-6 flex flex-col items-center gap-3 text-center" role="status">
-          <h3 className="m-0 text-lg font-bold text-[#0B1035]">Thanks for rating!</h3>
+        <div className="mt-4 flex flex-col items-center gap-3 text-center" role="status">
+          <h3 className="m-0 text-sm font-bold text-[#0B1035]">Thanks for rating!</h3>
           <p className="m-0 text-sm text-[#5B6178]">
             Your {stars}-star rating now counts towards this {noun}&apos;s score.
           </p>
@@ -244,7 +240,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           <button
             type="button"
             onClick={() => setMode("reviews")}
-            className="h-11 rounded-lg bg-[#2433F5] px-6 text-sm font-semibold text-white hover:bg-[#1726C4]"
+            className="h-10 rounded-lg bg-[#2433F5] px-6 text-sm font-semibold text-white hover:bg-[#1726C4]"
           >
             See all ratings
           </button>
@@ -252,31 +248,31 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       )}
 
       {view === "rate" && !done && (
-        <div className="mt-6 flex flex-col gap-5">
+        <div className="mt-4 flex flex-col gap-4">
           <div className="flex flex-col gap-3">
-            <span className="text-base font-bold text-[#0B1035]">How would you rate this {noun}?</span>
+            <span className="text-sm font-bold text-[#0B1035]">How would you rate this {noun}?</span>
             {starPicker(stars, pickStars)}
             {starLabel}
           </div>
 
           {!signedIn && (
-            <div className="flex flex-col gap-2 border-t border-[#D5D9E8] pt-6">
-              <h3 className="m-0 flex items-center gap-2.5 text-base font-bold text-[#0B1035]">
-                <Lock size={18} className="text-[#2433F5]" aria-hidden="true" />
+            <div className="flex flex-col gap-2 border-t border-[#D5D9E8] pt-4">
+              <h3 className="m-0 flex items-center gap-2.5 text-sm font-bold text-[#0B1035]">
+                <Lock size={16} className="text-[#2433F5]" aria-hidden="true" />
                 Sign in to submit your rating
               </h3>
-              <p className="m-0 text-[15px] text-[#5B6178]">We&rsquo;ll keep your stars. You can add a review after.</p>
+              <p className="m-0 text-sm text-[#5B6178]">We&rsquo;ll keep your stars. You can add a review after.</p>
               <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Link
                   href="/register"
-                  className="flex h-12 items-center justify-center gap-2 rounded-[10px] border border-[#7C83A3] bg-white text-[15px] font-bold text-[#0B1035] no-underline hover:bg-[#EEF0F8]"
+                  className="flex h-10 items-center justify-center gap-2 rounded-md border border-[#7C83A3] bg-white text-sm font-bold text-[#0B1035] no-underline hover:bg-[#EEF0F8]"
                 >
                   <UserPlus size={18} aria-hidden="true" />
                   Create account
                 </Link>
                 <Link
                   href={`/login?redirect=${back}`}
-                  className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#2433F5] text-[15px] font-bold text-white no-underline hover:bg-[#1726C4]"
+                  className="flex h-10 items-center justify-center gap-2 rounded-md bg-[#2433F5] text-sm font-bold text-white no-underline hover:bg-[#1726C4]"
                 >
                   <LogIn size={18} aria-hidden="true" />
                   Sign in
@@ -345,7 +341,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
               type="button"
               onClick={submit}
               disabled={stars < 1 || saving}
-              className="h-12 rounded-[10px] bg-[#2433F5] text-[15px] font-bold text-white hover:bg-[#1726C4] disabled:cursor-not-allowed disabled:bg-[#CDD2E4]"
+              className="h-10 rounded-md bg-[#2433F5] text-sm font-bold text-white hover:bg-[#1726C4] disabled:cursor-not-allowed disabled:bg-[#CDD2E4]"
             >
               {saving ? "Saving…" : data?.mine ? "Update rating" : "Submit rating"}
             </button>
@@ -355,7 +351,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
               type="button"
               onClick={remove}
               disabled={saving}
-              className="min-h-11 border-0 bg-transparent text-sm font-semibold text-red-600 disabled:opacity-50"
+              className="min-h-10 border-0 bg-transparent text-sm font-semibold text-red-600 disabled:opacity-50"
             >
               Remove my rating
             </button>
@@ -363,7 +359,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           <button
             type="button"
             onClick={() => setMode("reviews")}
-            className="inline-flex min-h-11 items-center justify-center gap-2 border-0 bg-transparent text-[15px] font-bold text-[#5B6178] hover:text-[#2433F5]"
+            className="inline-flex min-h-10 items-center justify-center gap-2 border-0 bg-transparent text-sm font-bold text-[#5B6178] hover:text-[#2433F5]"
           >
             <BarChart2 size={18} aria-hidden="true" />
             See all ratings
@@ -372,7 +368,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       )}
 
       {view === "reviews" && (
-        <div className="mt-6 flex flex-col gap-5">
+        <div className="mt-4 flex flex-col gap-4">
           {loadError && (
             <p role="alert" className="m-0 text-sm font-medium text-red-600">
               {loadError}
@@ -387,8 +383,8 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           {summary && summary.count > 0 && (
             <div className="flex flex-wrap items-center gap-8">
               <div className="flex flex-col items-start gap-1">
-                <span className="text-5xl font-bold leading-none text-[#0B1035]">{summary.average.toFixed(1)}</span>
-                <StarRow value={summary.average} size={20} />
+                <span className="text-3xl font-bold leading-none text-[#0B1035]">{summary.average.toFixed(1)}</span>
+                <StarRow value={summary.average} size={16} />
                 <span className="text-sm text-[#5B6178]">
                   {summary.count} rating{summary.count === 1 ? "" : "s"}
                 </span>
@@ -411,8 +407,8 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           )}
 
           {data && (
-            <div className="flex flex-col gap-3 border-t border-[#D5D9E8] pt-5">
-              <span className="text-base font-bold text-[#0B1035]">
+            <div className="flex flex-col gap-3 border-t border-[#D5D9E8] pt-4">
+              <span className="text-sm font-bold text-[#0B1035]">
                 {data.mine ? "Your rating" : "Used this too? Add your rating"}
               </span>
               {starPicker(data.mine?.stars ?? 0, startRate)}
@@ -421,9 +417,9 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           )}
 
           {data && data.reviews.length > 0 && (
-            <div className="flex flex-col gap-4 border-t border-[#D5D9E8] pt-5">
-              <h3 className="m-0 flex items-center gap-2.5 text-base font-bold text-[#0B1035]">
-                <MessageSquare size={20} className="text-[#2433F5]" aria-hidden="true" />
+            <div className="flex flex-col gap-4 border-t border-[#D5D9E8] pt-4">
+              <h3 className="m-0 flex items-center gap-2.5 text-sm font-bold text-[#0B1035]">
+                <MessageSquare size={16} className="text-[#2433F5]" aria-hidden="true" />
                 What students say
               </h3>
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
@@ -437,7 +433,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           <button
             type="button"
             onClick={close}
-            className="h-12 self-end rounded-[10px] border border-[#CDD2E4] bg-white px-7 text-[15px] font-bold text-[#0B1035] hover:bg-[#EEF0F8]"
+            className="h-10 self-end rounded-md border border-[#CDD2E4] bg-white px-7 text-sm font-bold text-[#0B1035] hover:bg-[#EEF0F8]"
           >
             Close
           </button>
@@ -450,16 +446,16 @@ export default function ReviewDialog(props: ReviewDialogProps) {
 function ReviewItem({ review }: { review: ReviewEntry }) {
   return (
     <li className="flex gap-3.5">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#ECEEFF] text-[#2433F5]">
-        <User size={22} aria-hidden="true" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ECEEFF] text-[#2433F5]">
+        <User size={18} aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[15px] font-bold text-[#0B1035]">{review.mine ? "You" : review.author}<VerifiedBadge userId={review.user_id} /></span>
-          <StarRow value={review.stars} size={17} />
+          <span className="text-sm font-bold text-[#0B1035]">{review.mine ? "You" : review.author}<VerifiedBadge userId={review.user_id} /></span>
+          <StarRow value={review.stars} size={14} />
           <span className="sr-only">{review.stars} out of 5</span>
         </div>
-        {review.body && <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-[#2E3450]">{review.body}</p>}
+        {review.body && <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-[#2E3450]">{review.body}</p>}
       </div>
     </li>
   );

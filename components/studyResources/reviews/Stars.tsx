@@ -1,5 +1,5 @@
 import React from "react";
-import { Star } from "lucide-react";
+import { Star } from "@phosphor-icons/react";
 
 /** A read-only row of five stars, filled to the nearest half. */
 export function StarRow({
@@ -17,13 +17,13 @@ export function StarRow({
         const fill = value >= n - 0.25 ? "full" : value >= n - 0.75 ? "half" : "none";
         return (
           <span key={n} className="relative inline-flex" style={{ width: size, height: size }}>
-            <Star size={size} className="absolute inset-0 text-[#CDD2E4]" fill="currentColor" strokeWidth={0} />
+            <Star size={size} className="absolute inset-0 text-[#CDD2E4]" weight="fill" />
             {fill !== "none" && (
               <span
                 className="absolute inset-0 overflow-hidden"
                 style={{ width: fill === "half" ? "50%" : "100%" }}
               >
-                <Star size={size} className="text-[#F59E0B]" fill="currentColor" strokeWidth={0} />
+                <Star size={size} className="text-[#F59E0B]" weight="fill" />
               </span>
             )}
           </span>
