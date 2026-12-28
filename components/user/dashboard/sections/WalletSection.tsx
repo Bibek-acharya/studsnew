@@ -1,316 +1,402 @@
 "use client";
 
 /**
- * The wallet page: `grid-cols-1 lg:grid-cols-3` with the earn rail LAST in DOM
- * order (06 §2.3).
+ * The coins page: balance card and daily check-in, four tabs (earn, spend,
+ * history, how it works), then the lots by expiry.
  *
- * ## The second half of the header decision, in one place
- *
- * The chip shows the spendable balance whether or not anything can be bought
- * with it, because a number that is true and a surface that already exists beat
- * a hidden affordance waiting for a config flag. That choice obliges this page
- * to say the quiet part out loud, exactly once, where there is room for it:
- *
- * > Right now you can earn StudsTokens but not spend them yet.
- *
- * Three properties make that line safe, and each one is a decision:
- *
- * 1. **It is on the wallet page, not the header.** Repeating it on every page
- *    turns a state into a campaign (06 §1.5). One statement, one place.
- * 2. **It states a fact about the product, not about the student.** No red, no
- *    urgency, no countdown, nothing that reads as a fine or a loss. It is
- *    gray prose with an amber-free treatment because there is no clock running
- *    on it.
- * 3. **It does not deny the balance is real.** It sits under a live number. A
- *    student with 25 coins is told they have 25 coins, and separately told what
- *    those coins can and cannot do yet. Hiding the number or softening it to a
- *    dash would be the actual lie; this sentence is the honest version of the
- *    same information.
- *
- * The alternative considered and rejected: hide the chip and the page entirely
- * until `unlock_endpoint_enabled` is true. It fails asymmetrically. If the chip
- * is hidden, the day an admin flips the boolean there is no discoverable surface
- * anywhere on the site — the fix is a deploy to every page, and the first
- * student to see a price is the first to see the currency for the first time.
- * If the chip is already there, flipping the boolean changes what the existing
- * surface *does*, which is a far smaller change than introducing one.
- *
- * ## What is on the page
- *
- * Order follows 06 §2.3: the allowance, then the ledger beside the earn rail,
- * then the history. `lg:col-span-2` for the ledger so the per-lot expiry column
- * is not squeezed, `lg:col-span-1` for the rail, and the rail is the LAST child
- * so mobile stacks it below the balance where the reading order matches it.
+ * Every figure comes from the server, so no amount is typed in here.
  */
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { UPLOAD_RESOURCE_HREF } from "@/components/coins/earnLinks";
-import { Coins, Info, RefreshCw } from "lucide-react";
+import {
+  CircleDollarSign,
+  ClipboardList,
+  FileText,
+  Lock,
+  PlayCircle,
+  Plus,
+  RefreshCw,
+  Wallet,
+} from "lucide-react";
 import { useAuth } from "@/services/AuthContext";
+import EarnPanel from "@/components/coins/EarnPanel";
+import RedeemPanel from "@/components/coins/RedeemPanel";
+import { EARN_TASKS } from "@/components/coins/earnTasks";
 import StarterAllowanceCard from "@/components/coins/StarterAllowanceCard";
 import TransactionJournal from "@/components/coins/TransactionJournal";
 import WalletExpiryStamp from "@/components/coins/WalletExpiryStamp";
-import { AFFORDABLE_CATALOGUE_HREF } from "@/components/coins/EarnRoutes";
 import { SPEND_STATUS } from "@/components/coins/spendStatus";
 import { daysLeft } from "@/components/coins/expiry";
 import { fmtCoins } from "@/components/coins/useCoinState";
-import { coinsApi, type CoinBalance } from "@/services/coinsApi";
+import { coinRewardsApi, coinsApi, type CheckInStatus, type CoinBalance, type CoinSummary } from "@/services/coinsApi";
+import type { PublicCoinTable } from "@/services/publicCoinTable";
 
 type Phase = "loading" | "ready" | "error";
 
-/**
- * The one honest sentence about the gates.
- *
- * Moved to `components/coins/spendStatus.ts` and imported rather than declared
- * here, because the referral page shows a StudsToken figure too and two copies
- * of this sentence would be free to drift apart. A drift here is not a typo, it
- * is a promise the platform stops keeping. The wording is unchanged.
- *
- * "Not switched on yet" rather than a date, because nobody has committed to a
- * date and 09 §"What support must never promise" is explicit that there is no
- * commitment to when a gate flips. A date here would be invented, and it is the
- * single line on this page most likely to end up wrong.
- */
+const TABS = ["Earn coins", "Spend coins", "History", "How it works"] as const;
+type Tab = (typeof TABS)[number];
 
-export default function WalletSection() {
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "earned", label: "Earned" },
+  { id: "spent", label: "Spent" },
+] as const;
+
+const CARD = "rounded-[14px] border border-[#E4E7F2] bg-white p-5 sm:px-6";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2433F5]";
+
+const SPEND = [
+  { key: "study_resource", title: "Study notes", body: "Read and download the whole document.", href: "/user/dashboard/study-notes", Icon: FileText },
+  { key: "study_resource", title: "Past questions", body: "Read and download the whole paper.", href: "/user/dashboard/past-questions", Icon: FileText },
+  { key: "video", title: "Video lectures", body: "Watch the full lecture series.", href: "/user/dashboard/video-lectures", Icon: PlayCircle },
+  { key: "mock_test", title: "Mock tests", body: "Extra mock test attempts.", href: "/user/dashboard/mock-tests", Icon: ClipboardList },
+] as const;
+
+export default function WalletSection({ table = null }: { table?: PublicCoinTable | null }) {
   const { user } = useAuth();
   const [balance, setBalance] = useState<CoinBalance | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  const [tab, setTab] = useState<Tab>("Earn coins");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [summary, setSummary] = useState<CoinSummary | null>(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
-  /**
-   * A manual re-read, from the header's own button rather than from an effect.
-   *
-   * It is deliberately the same body as the mount read rather than a call to a
-   * shared helper: this is an event handler, where setting the loading phase
-   * first is correct and costs one render, whereas the same call inside the
-   * effect would be a synchronous cascade before anything has been drawn.
-   */
-  const refresh = useCallback(() => {
-    setPhase("loading");
-    void coinsApi.getBalance().then((next) => {
-      setBalance(next);
-      // null is the error branch, not an empty wallet. A student with a full
-      // wallet and a dropped connection is not a student with nothing.
-      setPhase(next ? "ready" : "error");
-    });
-  }, []);
+  const readSummary = useCallback(
+    () =>
+      coinRewardsApi.summary().then(
+        (next) => {
+          setSummary(next);
+          setSummaryFailed(false);
+        },
+        () => setSummaryFailed(true),
+      ),
+    [],
+  );
 
-  /**
-   * The read on mount.
-   *
-   * `phase` starts at `loading` rather than being set to it inside the effect: a
-   * setState in an effect body is a synchronous cascade, and there is nothing to
-   * render between mounting and the first response anyway. The result arrives in
-   * the promise, which is where a network response belongs.
-   */
+  const read = useCallback(
+    () =>
+      coinsApi.getBalance().then((next) => {
+        setBalance(next);
+        // null is the error branch, not an empty wallet.
+        setPhase(next ? "ready" : "error");
+      }),
+    [],
+  );
+
   useEffect(() => {
-    let active = true;
-    void coinsApi.getBalance().then((next) => {
-      if (!active) return;
-      setBalance(next);
-      setPhase(next ? "ready" : "error");
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void read();
+    void readSummary();
+  }, [read, readSummary]);
 
-  // Signed out there is no wallet to read, and the page is behind the dashboard
-  // middleware anyway. Render nothing rather than an empty balance of zero,
-  // which is the one figure this page must never invent.
+  const refresh = () => {
+    setPhase("loading");
+    void read();
+    void readSummary();
+  };
+
+  const reload = () => {
+    void read();
+    void readSummary();
+  };
+
+  const checkIn = async () => {
+    setClaiming(true);
+    setClaimError(null);
+    try {
+      await coinRewardsApi.checkIn();
+      reload();
+    } catch {
+      setClaimError("We could not check you in. Try again.");
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  // Signed out there is no wallet to read, and zero must never be invented.
   if (!user) return null;
 
+  const allowance = balance?.allowance;
+  const chargesNothing = table !== null && !Object.values(table.charges_apply).some(Boolean);
+
+  const summaryMissing = summaryFailed ? (
+    <p role="alert" className="text-sm text-red-700">
+      We could not load this.{" "}
+      <button type="button" onClick={() => void readSummary()} className={`font-bold underline ${FOCUS}`}>Try again</button>
+    </p>
+  ) : (
+    <div className="h-24 animate-pulse rounded-md bg-gray-100" />
+  );
+
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold text-gray-900">StudsTokens</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Your balance, where each part of it expires, and every transaction on
-          it.
-        </p>
-      </header>
+    <div className="flex flex-col gap-[22px]">
+      <h1 className="text-2xl font-bold text-[#0B1035]">Coins</h1>
 
-      <StarterAllowanceCard allowance={balance?.allowance ?? null} />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* The ledger. Two of three columns because it carries a per-lot expiry
-            column and a number column, and one column makes both unreadable. */}
+      <div className="flex flex-wrap gap-4">
+        {/* Darker than the design's amber so the white text stays readable. */}
         <section
-          aria-labelledby="wallet-balance-heading"
-          className="lg:col-span-2 rounded-md border border-gray-200 bg-white p-5"
+          aria-label="Your balance"
+          className="flex flex-[1_1_330px] flex-col gap-4 rounded-2xl bg-gradient-to-br from-[#92400E] to-[#B45309] px-6 py-6 text-white"
         >
-          <div className="flex items-start justify-between gap-3">
-            <h2
-              id="wallet-balance-heading"
-              className="text-base font-semibold text-gray-900"
-            >
-              StudsToken balance, by expiry
-            </h2>
-            {phase === "ready" && (
-              <button
-                type="button"
-                onClick={refresh}
-                aria-label="Refresh your StudsToken balance"
-                className="shrink-0 rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
-              >
-                <RefreshCw size={14} aria-hidden="true" />
-              </button>
-            )}
+          <div className="flex items-center gap-[18px]">
+            <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-white/20">
+              <CircleDollarSign size={30} aria-hidden="true" />
+            </span>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">Your balance</span>
+              <span className="text-4xl font-extrabold leading-tight tabular-nums">
+                {phase === "ready" && balance ? `${fmtCoins(balance.total_available)} coins` : "—"}
+              </span>
+              {summary && (
+                <span className="text-[13px]">
+                  {fmtCoins(summary.earned_total)} earned · {fmtCoins(summary.spent_total)} spent
+                </span>
+              )}
+            </div>
           </div>
-
-          {phase === "loading" && (
-            <div className="mt-4">
-              <div
-                className="h-8 w-24 animate-pulse rounded-md bg-gray-100"
-                aria-hidden="true"
-              />
-              <ul className="mt-4 space-y-2">
-                {Array.from({ length: 4 }, (_, index) => (
-                  <li
-                    key={index}
-                    data-testid="wallet-lot-skeleton"
-                    className="h-11 animate-pulse rounded-md bg-gray-100"
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {phase === "error" && (
-            <div
-              className="mt-4 rounded-md border border-red-200 bg-red-50 p-4"
-              role="alert"
-            >
-              <p className="text-sm font-semibold text-red-700">
-                We could not read your StudsToken balance.
-              </p>
-              <p className="mt-1 text-sm text-red-700">
-                Nothing has changed on your account. Try again.
-              </p>
-              <button
-                type="button"
-                onClick={refresh}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
-              >
-                <RefreshCw size={13} aria-hidden="true" />
-                Try again
-              </button>
-            </div>
-          )}
-
-          {phase === "ready" && balance && (
-            <Ledger balance={balance} />
-          )}
+          <dl className="m-0 grid grid-cols-3 gap-2.5 border-t border-white/25 pt-3.5">
+            {[
+              ["Day streak", summary ? String(summary.check_in.streak) : "—"],
+              ["Earned this week", summary ? fmtCoins(summary.earned_this_week) : "—"],
+              ["Unlocked", summary ? String(summary.unlocked_count) : "—"],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse justify-end gap-0.5">
+                <dt className="text-[11.5px]">{label}</dt>
+                <dd className="m-0 text-[17px] font-extrabold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
-        {/* The earn rail. LAST in DOM order on purpose: on mobile it stacks
-            below the balance, which is the order a student reads in — what you
-            have, then what to do about it. */}
-        <aside
-          aria-labelledby="wallet-earn-heading"
-          className="lg:col-span-1 rounded-md border border-gray-200 bg-gray-50 p-5"
-        >
-          <h2
-            id="wallet-earn-heading"
-            className="flex items-center gap-2 text-base font-semibold text-gray-900"
+        <section aria-labelledby="checkin-heading" className={`${CARD} flex flex-[2_1_460px] flex-col gap-4`}>
+          <h2 id="checkin-heading" className="text-base font-bold text-[#0B1035]">Daily check-in</h2>
+          {summary ? <CheckIn status={summary.check_in} busy={claiming} onClaim={() => void checkIn()} /> : summaryMissing}
+          {claimError && <p role="alert" className="text-sm text-red-700">{claimError}</p>}
+        </section>
+      </div>
+
+      <div role="tablist" aria-label="Coins" className="inline-flex flex-wrap gap-1 self-start rounded-xl bg-[#EEF0F6] p-[5px]">
+        {TABS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            onClick={() => setTab(name)}
+            className={`h-10 rounded-[9px] px-[18px] text-[15px] font-semibold ${FOCUS} ${
+              tab === name ? "bg-white text-[#0000F0] shadow-sm" : "text-[#5B6178]"
+            }`}
           >
-            <Coins size={16} className="text-gray-400" aria-hidden="true" />
-            Ways to earn
-          </h2>
+            {name}
+          </button>
+        ))}
+      </div>
 
-          {/*
-            The spend-status line. Info-tinted, not amber: amber means the clock
-            is running on the student's coins, and no clock is running here. This
-            is a neutral fact about the product, so it is neutral grey with an
-            information glyph. See the file header for why it is here at all.
-          */}
-          <p className="mt-3 flex items-start gap-2 rounded-md bg-white p-3 text-xs leading-5 text-gray-600">
-            <Info size={13} className="mt-0.5 shrink-0 text-gray-400" aria-hidden="true" />
-            <span>{SPEND_STATUS}</span>
-          </p>
+      {tab === "Earn coins" && (
+        <section role="tabpanel" aria-label={tab} className={`${CARD} flex flex-col gap-4`}>
+          {summary ? (
+            <EarnPanel summary={summary} onCheckIn={() => void checkIn()} onChanged={reload} />
+          ) : (
+            summaryMissing
+          )}
+        </section>
+      )}
 
-          {/*
-            The route list. No `EarnRoutes` here, deliberately: that component
-            takes its values from a 402 body's `ways_to_earn`, and this page has
-            no shortfall so it has no 402. Inventing the three figures here from
-            the launch values in the docs is exactly the drift `EarnRoutes`
-            exists to prevent — a student whose profile is already complete must
-            never be shown a profile route.
+      {tab === "Spend coins" && (
+        <div role="tabpanel" aria-label={tab} className="flex flex-wrap items-start gap-4">
+          <section className={`${CARD} flex flex-[1_1_440px] flex-col gap-3.5`}>
+            <div>
+              <h2 className="text-lg font-bold text-[#0B1035]">Unlock study resources</h2>
+              <p className="text-sm text-[#5B6178]">Spend coins on the material you need. What you unlock stays unlocked.</p>
+            </div>
+            {chargesNothing && (
+              <p className="rounded-xl bg-[#F8F9FC] p-3 text-xs leading-5 text-[#5B6178]">{SPEND_STATUS}</p>
+            )}
+            <ul className="flex flex-col gap-2.5">
+              {SPEND.map(({ key, title, body, href, Icon }) => (
+                <li key={title} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E4E7F2] px-4 py-3.5">
+                  <span className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] bg-[#EEF0FF] text-[#0000FF]">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <span className="flex min-w-[160px] flex-1 flex-col gap-0.5">
+                    <span className="text-[14.5px] font-bold text-[#0B1035]">{title}</span>
+                    <span className="text-[12.5px] text-[#5B6178]">{body}</span>
+                  </span>
+                  {table && table.charges_apply[key] && (
+                    <span className="inline-flex h-[26px] items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 text-[12.5px] font-extrabold text-[#B45309]">
+                      <CircleDollarSign size={13} aria-hidden="true" />
+                      {table.prices[key]} coins
+                    </span>
+                  )}
+                  <Link href={href} className={`inline-flex h-9 items-center rounded-[9px] bg-[#0000FF] px-4 text-[13.5px] font-bold text-white ${FOCUS}`}>
+                    Browse<span className="sr-only"> {title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {allowance?.granted_at && (
+            <div className="flex-[1_1_320px]">
+              <StarterAllowanceCard allowance={allowance} />
+            </div>
+          )}
+          <section className={`${CARD} flex flex-[1_1_100%] flex-col gap-3.5`}>
+            {summary && balance ? (
+              <RedeemPanel summary={summary} balance={balance.total_available} onChanged={reload} />
+            ) : (
+              summaryMissing
+            )}
+          </section>
+        </div>
+      )}
 
-            So this is navigation, not arithmetic: where each route lives, with
-            no number beside it. The referral route now has a page of its own at
-            `/user/dashboard/referral` — that is the one change the referral slice
-            made here. It did NOT replace this list with `EarnRoutes`, because the
-            blocker was never the absence of a referral page: it is the absence of
-            a 402 body, and this page has no shortfall and therefore no
-            `ways_to_earn`. Replacing the list would need the economy to answer a
-            question this page cannot ask.
-          */}
-          <ul className="mt-4 space-y-2">
-            {[
-              {
-                label: "Complete your profile",
-                href: "/user/dashboard/profile",
-                cta: "Open",
-              },
-              {
-                label: "Invite a friend",
-                href: "/user/dashboard/referral",
-                cta: "Invite",
-              },
-              {
-                label: "Upload a study resource",
-                href: UPLOAD_RESOURCE_HREF,
-                cta: "Upload",
-              },
-            ].map((route) => (
-              <li
-                key={route.label}
-                className="flex items-center justify-between gap-3 rounded-md bg-white p-3"
-              >
-                <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
-                  {route.label}
-                </span>
-                <Link
-                  href={route.href}
-                  className="shrink-0 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+      {tab === "History" && (
+        <section role="tabpanel" aria-label={tab} className={`${CARD} flex flex-col gap-3.5`}>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="min-w-[160px] flex-1 text-lg font-bold text-[#0B1035]">Coin history</h2>
+            <div className="flex gap-2">
+              {FILTERS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filter === id}
+                  onClick={() => setFilter(id)}
+                  className={`h-[34px] rounded-full border px-3.5 text-[13.5px] font-semibold ${FOCUS} ${
+                    filter === id ? "border-[#0000FF] bg-[#EEF0FF] text-[#0000FF]" : "border-[#E4E7F2] text-[#5B6178]"
+                  }`}
                 >
-                  {route.cta}
-                </Link>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <TransactionJournal filter={filter} />
+        </section>
+      )}
+
+      {tab === "How it works" && (
+        <section role="tabpanel" aria-label={tab} className={`${CARD} flex flex-col gap-4`}>
+          <h2 className="text-lg font-bold text-[#0B1035]">How coins work</h2>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {[
+              { title: "Earn", body: "Check in daily, finish your profile, upload notes, post on the campus feed, review your college or invite a friend.", Icon: Plus, tone: "bg-[#FEF3C7] text-[#B45309]" },
+              { title: "Unlock", body: "Spend coins on notes, past papers, video lectures and extra mock test attempts.", Icon: Lock, tone: "bg-[#EEF0FF] text-[#0000FF]" },
+              {
+                title: "Keep",
+                body: `Anything you unlock stays yours. ${
+                  table?.expiry.earned_days ? `Earned coins last ${table.expiry.earned_days} days.` : "Each balance above shows when it expires."
+                }`,
+                Icon: Wallet,
+                tone: "bg-[#E7F6EC] text-[#15803D]",
+              },
+            ].map(({ title, body, Icon, tone }) => (
+              <li key={title} className="flex flex-col gap-2 rounded-xl border border-[#E4E7F2] p-4">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${tone}`}>
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <span className="text-[15px] font-bold text-[#0B1035]">{title}</span>
+                <span className="text-[13px] leading-relaxed text-[#5B6178]">{body}</span>
               </li>
             ))}
           </ul>
+          {summary && (
+            <table className="w-full text-left text-[13.5px]">
+              <thead>
+                <tr className="border-b border-[#E4E7F2] text-[#5B6178]">
+                  <th scope="col" className="py-2 font-semibold">How you earn</th>
+                  <th scope="col" className="py-2 font-semibold">Coins</th>
+                  <th scope="col" className="py-2 font-semibold">Limit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.tasks.filter((task) => EARN_TASKS[task.code]).map((task) => (
+                  <tr key={task.code} className="border-b border-[#E4E7F2] last:border-b-0">
+                    <td className="py-2 text-[#0B1035]">{EARN_TASKS[task.code].title}</td>
+                    <td className="py-2 font-bold tabular-nums text-[#B45309]">{task.coins}</td>
+                    <td className="py-2 text-[#5B6178]">{EARN_TASKS[task.code].cap(task.limit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
-          <Link
-            href={AFFORDABLE_CATALOGUE_HREF}
-            className="mt-4 flex items-center justify-between gap-2 rounded-md bg-white p-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
-          >
-            Browse resources
-            <span className="text-gray-400" aria-hidden="true">
-              →
-            </span>
-          </Link>
-        </aside>
-      </div>
-
-      <section
-        aria-labelledby="wallet-history-heading"
-        className="rounded-md border border-gray-200 bg-white p-5"
-      >
-        <h2
-          id="wallet-history-heading"
-          className="text-base font-semibold text-gray-900"
-        >
-          Transaction history
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Every change to your balance, newest first.
-        </p>
-        <div className="mt-4">
-          <TransactionJournal />
+      <section aria-labelledby="wallet-balance-heading" className={CARD}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="wallet-balance-heading" className="text-base font-bold text-[#0B1035]">
+            Balance by expiry
+          </h2>
+          {phase === "ready" && (
+            <button type="button" onClick={refresh} aria-label="Refresh your coin balance" className={`rounded-md p-1.5 text-[#5B6178] hover:bg-[#EEF0F6] ${FOCUS}`}>
+              <RefreshCw size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
+        {phase === "loading" && (
+          <ul className="mt-4 space-y-2">
+            {Array.from({ length: 3 }, (_, index) => (
+              <li key={index} data-testid="wallet-lot-skeleton" className="h-11 animate-pulse rounded-md bg-gray-100" />
+            ))}
+          </ul>
+        )}
+        {phase === "error" && (
+          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-4" role="alert">
+            <p className="text-sm font-semibold text-red-700">We could not read your coin balance.</p>
+            <p className="mt-1 text-sm text-red-700">Nothing has changed on your account. Try again.</p>
+            <button type="button" onClick={refresh} className={`mt-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 ${FOCUS}`}>
+              <RefreshCw size={13} aria-hidden="true" />
+              Try again
+            </button>
+          </div>
+        )}
+        {phase === "ready" && balance && <Ledger balance={balance} />}
       </section>
     </div>
+  );
+}
+
+function CheckIn({ status, busy, onClaim }: { status: CheckInStatus; busy: boolean; onClaim: () => void }) {
+  const claimed = status.claimed_today;
+  const next = claimed ? status.day : status.day + 1;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 min-w-[200px] flex-1 text-sm text-[#5B6178]">
+          {claimed
+            ? `Checked in today. Day ${next} of 7 — come back tomorrow to keep the streak.`
+            : `Day ${next} of 7. Claim ${status.coins} coins now${next === 7 ? `, plus the ${status.bonus}-coin streak bonus` : ""}.`}
+        </p>
+        <button
+          type="button"
+          onClick={onClaim}
+          disabled={claimed || busy}
+          className={`h-10 rounded-[9px] bg-[#0000FF] px-5 text-sm font-bold text-white disabled:bg-[#EEF0F6] disabled:text-[#5B6178] ${FOCUS}`}
+        >
+          {claimed ? "Checked in" : busy ? "Checking in…" : "Check in"}
+        </button>
+      </div>
+      <ol className="m-0 grid grid-cols-7 gap-1.5 p-0">
+        {Array.from({ length: 7 }, (_, index) => {
+          const day = index + 1;
+          const done = day <= status.day;
+          const today = day === next;
+          return (
+            <li
+              key={day}
+              className={`flex flex-col items-center gap-1 rounded-lg border py-2 text-xs ${
+                done ? "border-[#B45309] bg-[#FEF3C7] text-[#92400E]" : today ? "border-[#0000FF] text-[#0000FF]" : "border-[#E4E7F2] text-[#5B6178]"
+              }`}
+            >
+              <span>{today && !claimed ? "Today" : `Day ${day}`}</span>
+              <span className="font-extrabold tabular-nums">{status.coins + (day === 7 ? status.bonus : 0)}</span>
+              {done && <span className="sr-only">claimed</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
@@ -348,17 +434,17 @@ function Ledger({ balance }: { balance: CoinBalance }) {
     return (
       <div className="mt-4">
         <p
-          className="text-3xl font-bold tabular-nums text-gray-900"
+          className="text-lg font-bold tabular-nums text-gray-900"
           aria-live="polite"
           aria-atomic="true"
         >
           0
           <span className="ml-2 text-sm font-semibold text-gray-500">
-            StudsTokens
+            coins
           </span>
         </p>
         <p className="mt-2 text-sm leading-6 text-gray-600">
-          You have no StudsTokens yet. Complete your profile, invite a friend, or
+          You have no coins yet. Complete your profile, invite a friend, or
           upload a study resource to start.
         </p>
       </div>
@@ -368,12 +454,12 @@ function Ledger({ balance }: { balance: CoinBalance }) {
   return (
     <div className="mt-4">
       <p
-        className="text-3xl font-bold tabular-nums text-gray-900"
+        className="text-lg font-bold tabular-nums text-gray-900"
         aria-live="polite"
         aria-atomic="true"
       >
         {fmtCoins(total)}
-        <span className="ml-2 text-sm font-semibold text-gray-500">StudsTokens</span>
+        <span className="ml-2 text-sm font-semibold text-gray-500">coins</span>
       </p>
 
       <ul className="mt-4">
@@ -389,7 +475,7 @@ function Ledger({ balance }: { balance: CoinBalance }) {
                 <span className="font-bold tabular-nums text-gray-900">
                   {fmtCoins(amount)}
                 </span>
-                <Coins size={13} className="text-gray-400" aria-hidden="true" />
+                <CircleDollarSign size={13} className="text-gray-400" aria-hidden="true" />
                 <span className="sr-only">coins</span>
                 {/*
                   The bucket name as a bucket name. "from your profile" and
@@ -429,7 +515,7 @@ function Ledger({ balance }: { balance: CoinBalance }) {
         <div className="mt-4 flex items-center justify-between gap-3 rounded-md bg-amber-50 p-3 ring-1 ring-amber-200">
           <span className="text-sm text-amber-700">
             <span className="font-bold tabular-nums">{fmtCoins(reserved)}</span>{" "}
-            StudsTokens held for invites
+            coins held for invites
           </span>
           <span className="shrink-0 text-xs font-semibold text-amber-700">
             Added after we confirm
@@ -444,7 +530,7 @@ function Ledger({ balance }: { balance: CoinBalance }) {
         the ledger as arbitrary.
       */}
       <p className="mt-4 border-t border-gray-100 pt-3 text-xs leading-5 text-gray-500">
-        We spend the StudsTokens that expire soonest first, so nothing is wasted.
+        We spend the coins that expire soonest first, so nothing is wasted.
       </p>
     </div>
   );

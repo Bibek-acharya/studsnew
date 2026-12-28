@@ -150,6 +150,7 @@ const SuperadminCreateJobSection = lazy(() => import("./SuperadminCreateJobSecti
 const SuperadminJobApplicantsSection = lazy(() => import("./SuperadminJobApplicantsSection"));
 const StudyResourcesSection = lazy(() => import("./StudyResourcesSection"));
 const PendingResourcesSection = lazy(() => import("./PendingResourcesSection"));
+const CoinRequestsSection = lazy(() => import("./CoinRequestsSection"));
 const MockTestsSection = lazy(() => import("./MockTestsSection"));
 const SuperadminMediaPressSection = lazy(
   () => import("./SuperadminMediaPressSection"),
@@ -243,6 +244,7 @@ type SectionType =
   | "superadmin-downloads"
   | "study-resources"
   | "review-queue"
+  | "coin-requests"
   | "mock-tests";
 
 interface NavChild {
@@ -439,6 +441,7 @@ const navItems: NavItemData[] = [
     children: [
       { section: "study-resources", label: "Documents & Videos" },
       { section: "review-queue", label: "Review Queue" },
+      { section: "coin-requests", label: "Coin Requests" },
       { section: "mock-tests", label: "Mock Tests" },
     ],
   },
@@ -712,6 +715,8 @@ function DashboardShellInner() {
         return <StudyResourcesSection />;
       case "review-queue":
         return <PendingResourcesSection />;
+      case "coin-requests":
+        return <CoinRequestsSection />;
       case "mock-tests":
         return <MockTestsSection />;
       case "create-universities":

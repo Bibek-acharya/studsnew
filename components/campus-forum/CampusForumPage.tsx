@@ -322,12 +322,20 @@ const PostCard: React.FC<{
 
       {commentsOpen && (
         <div className="mt-4 border-t border-gray-100 pt-4">
-            <CommentSection postId={post.id} comments={comments} totalCount={post.comment_count || 0} user={currentUser} onCommentAdded={onCommentAdded} onRequireLogin={onRequireLogin} />
+            <CommentSection postId={post.id} askerId={post.user_id} acceptedCommentId={post.accepted_comment_id} comments={comments} totalCount={post.comment_count || 0} user={currentUser} onCommentAdded={onCommentAdded} onRequireLogin={onRequireLogin} />
         </div>
       )}
     </div>
   );
 };
+
+/** Lets the person who asked mark one answer. The server re-checks both rules. */
+const AcceptContext = React.createContext<{
+  canAccept: boolean;
+  askerId?: number;
+  acceptedId?: number | null;
+  accept: (commentId: number) => void;
+}>({ canAccept: false, accept: () => {} });
 
 const CommentItem: React.FC<{
   comment: CommentData;
@@ -346,6 +354,7 @@ const CommentItem: React.FC<{
   const [replies, setReplies] = useState<CommentData[]>([]);
   const [loadingReplies, setLoadingReplies] = useState(false);
   const [localReplyCount, setLocalReplyCount] = useState(comment.reply_count || 0);
+  const { canAccept, askerId, acceptedId, accept } = React.useContext(AcceptContext);
 
   const handleLike = () => {
     if (isLiked) {
@@ -438,6 +447,9 @@ const CommentItem: React.FC<{
               <span className="text-[10px] text-slate-400 truncate">replying to <span className="font-semibold text-slate-600">@{comment.parent_user_name}</span></span>
             )}
             <span className="text-[10px] text-slate-400 shrink-0">{relativeTime(comment.created_at)}</span>
+            {acceptedId === comment.id && (
+              <span className="text-[10px] font-bold text-green-700 shrink-0">✓ Accepted answer</span>
+            )}
           </div>
           <p className="text-slate-700 mt-0.5 leading-relaxed">{comment.content}</p>
           <div className="flex items-center gap-3 mt-1.5">
@@ -453,6 +465,11 @@ const CommentItem: React.FC<{
             <button onClick={() => onReply(comment)} className="text-[10px] font-bold text-slate-400 hover:text-[#0000ff]">
               Reply
             </button>
+            {canAccept && acceptedId !== comment.id && comment.user_id !== askerId && (
+              <button onClick={() => accept(comment.id)} className="text-[10px] font-bold text-slate-400 hover:text-green-700">
+                Accept answer
+              </button>
+            )}
             <button className="text-[10px] font-bold text-slate-400 hover:text-[#0000ff]">
               Share
             </button>
@@ -495,12 +512,24 @@ const CommentItem: React.FC<{
 
 const CommentSection: React.FC<{
   postId: number;
+  askerId: number;
+  acceptedCommentId?: number | null;
   comments: CommentData[];
   totalCount?: number;
   user?: { first_name: string; last_name: string; image_url?: string } | null;
   onCommentAdded?: (postId: number) => void;
   onRequireLogin?: () => void;
-}> = ({ postId, comments, totalCount, user, onCommentAdded, onRequireLogin }) => {
+}> = ({ postId, askerId, acceptedCommentId, comments, totalCount, user, onCommentAdded, onRequireLogin }) => {
+  const { user: viewer } = useAuth();
+  const [acceptedId, setAcceptedId] = useState(acceptedCommentId);
+  const [acceptError, setAcceptError] = useState(false);
+  const accept = (commentId: number) => {
+    setAcceptError(false);
+    apiService.acceptForumAnswer(postId, commentId).then(
+      () => setAcceptedId(commentId),
+      () => setAcceptError(true),
+    );
+  };
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [replyTarget, setReplyTarget] = useState<CommentData | null>(null);
@@ -649,6 +678,9 @@ const CommentSection: React.FC<{
         </select>
       </div>
 
+      {acceptError && <p role="alert" className="text-[11px] text-red-600">We could not accept that answer. Try again.</p>}
+
+      <AcceptContext.Provider value={{ canAccept: viewer?.id === askerId, askerId, acceptedId, accept }}>
       <div className="space-y-4">
         {sortedComments.length === 0 ? (
           <p className="text-xs text-gray-400 text-center py-2">No comments yet. Be the first!</p>
@@ -665,6 +697,7 @@ const CommentSection: React.FC<{
           ))
         )}
       </div>
+      </AcceptContext.Provider>
     </div>
   );
 };

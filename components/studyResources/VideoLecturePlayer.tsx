@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
+import { coinRewardsApi } from "@/services/coinsApi";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -90,6 +91,16 @@ function StagePanel({
 export default function VideoLecturePlayer({
   lecture,
 }: VideoLecturePlayerProps) {
+  // Watched time for the video coin: the server counts the gaps between beats.
+  // shortcut: it counts wall-clock time, so 2x playback never reaches 90%.
+  const lastBeat = useRef(0);
+  const beat = (video: HTMLVideoElement, now = false) => {
+    if (!now && Date.now() - lastBeat.current < 10_000) return;
+    if (!Number.isFinite(video.duration)) return;
+    lastBeat.current = Date.now();
+    // A missed beat only delays a coin, so playback never hears about it.
+    coinRewardsApi.videoHeartbeat(lecture.id, video.duration).catch(() => {});
+  };
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -243,6 +254,9 @@ export default function VideoLecturePlayer({
               controls
               preload="metadata"
               playsInline
+              onPlay={(event) => beat(event.currentTarget, true)}
+              onTimeUpdate={(event) => beat(event.currentTarget)}
+              onEnded={(event) => beat(event.currentTarget, true)}
               onError={() =>
                 setSnapshot((prev) =>
                   prev?.key === snapshotKey

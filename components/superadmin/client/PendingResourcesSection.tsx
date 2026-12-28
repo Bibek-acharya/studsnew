@@ -37,7 +37,7 @@ import {
 } from "@/services/adminApprovalApi";
 
 /** Shown to the operator before they approve, so the coin move is never a surprise. */
-const AWARD_LABEL = "80 StudsTokens";
+const AWARD_LABEL = "upload coins (notes 40, past papers 25, five a week of each)";
 
 export default function PendingResourcesSection() {
   const [items, setItems] = useState<PendingResource[]>([]);
@@ -191,7 +191,7 @@ export default function PendingResourcesSection() {
                 : `${total} upload${total === 1 ? "" : "s"} awaiting review.`}
           </p>
           <p className="text-sm text-gray-600">
-            Approving publishes the resource and credits the uploader {AWARD_LABEL}. Rejecting
+            Approving publishes the resource and credits the uploader any {AWARD_LABEL}. Rejecting
             asks for a reason, because the uploader is shown it.
           </p>
         </div>
@@ -322,7 +322,7 @@ export default function PendingResourcesSection() {
                         onClick={() => setConfirming(r)}
                         className="rounded border border-emerald-700 px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50"
                       >
-                        Approve · +{AWARD_LABEL}
+                        Approve
                       </button>
                       <button
                         type="button"
@@ -411,7 +411,7 @@ function ConfirmDialog({
           Approve and publish &quot;{resource.title}&quot;?
         </h3>
         <p className="mt-2 text-sm text-gray-700">
-          Open the file first if you have not read it. The uploader gets {AWARD_LABEL} and it appears in the public catalogue.
+          Open the file first if you have not read it. The uploader gets any {AWARD_LABEL} and it appears in the public catalogue.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button

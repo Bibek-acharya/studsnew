@@ -93,7 +93,11 @@ function describe(row: CoinTransaction): string {
   return REASON_TEXT[row.reason_code] ?? row.reason_code ?? "Adjustment";
 }
 
-export default function TransactionJournal() {
+export default function TransactionJournal({
+  filter = "all",
+}: {
+  filter?: "all" | "earned" | "spent";
+}) {
   const [rows, setRows] = useState<CoinTransaction[]>([]);
   // Opaque. Whatever the server sent, handed back verbatim, never inspected.
   const [cursor, setCursor] = useState("");
@@ -238,10 +242,20 @@ export default function TransactionJournal() {
     );
   }
 
+  // Filtered over what is loaded; "Load more" stays available below.
+  const shown = rows.filter((row) =>
+    filter === "earned" ? row.amount > 0 : filter === "spent" ? row.amount < 0 : true,
+  );
+
   return (
     <div>
+      {shown.length === 0 && (
+        <p className="py-6 text-center text-sm text-gray-600">
+          Nothing {filter} {hasMore ? "in these entries. Load more to look further back." : "yet."}
+        </p>
+      )}
       <ul className="divide-y divide-gray-100">
-        {rows.map((row) => {
+        {shown.map((row) => {
           const credit = row.amount > 0;
           const debit = row.amount < 0;
           const when = formatWhen(row.created_at);

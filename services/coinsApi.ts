@@ -744,3 +744,65 @@ export const coinsApi = {
 };
 
 export type { InsufficientCoinsData as InsufficientCoinsPayload };
+
+export interface CheckInStatus {
+  day: number;
+  streak: number;
+  claimed_today: boolean;
+  coins: number;
+  bonus: number;
+}
+
+export interface EarnTaskStatus {
+  code: string;
+  coins: number;
+  progress: number;
+  /** 0 means no limit. */
+  limit: number;
+}
+
+export interface Redemption {
+  id: number;
+  reward: string;
+  cost: number;
+  status: "pending" | "fulfilled";
+  delivery: string;
+  created_at: string;
+}
+
+export interface CoinSummary {
+  earned_total: number;
+  spent_total: number;
+  earned_this_week: number;
+  unlocked_count: number;
+  check_in: CheckInStatus;
+  tasks: EarnTaskStatus[];
+  rewards: { code: string; price: number }[];
+  redemptions: Redemption[];
+  verification: { status: "" | "pending" | "approved" | "rejected"; note: string };
+  prices: { study_resource: number; video: number; mock_test: number };
+}
+
+async function coinsPost<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+  const payload = await apiRequest<unknown>(`/api/v1/coins${path}`, {
+    method: "POST",
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+    headers,
+  });
+  return unwrapData(payload) as T;
+}
+
+export const coinRewardsApi = {
+  summary: async (): Promise<CoinSummary> =>
+    unwrapData(await apiRequest<unknown>("/api/v1/coins/summary")) as unknown as CoinSummary,
+  checkIn: () => coinsPost<CheckInStatus>("/check-in"),
+  redeem: (reward: string, note: string, idempotencyKey: string) =>
+    coinsPost<Redemption>("/redeem", { reward, note }, { "Idempotency-Key": idempotencyKey }),
+  submitVerification: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return coinsPost<{ status: string }>("/verification", form);
+  },
+  videoHeartbeat: (resourceId: number, duration: number) =>
+    coinsPost<{ completed: boolean; coins: number }>(`/videos/${resourceId}/heartbeat`, { duration }),
+};

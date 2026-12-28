@@ -671,6 +671,7 @@ export interface ForumPost {
   comment_count: number;
   is_liked?: boolean;
   is_disliked?: boolean;
+  accepted_comment_id?: number | null;
   is_saved?: boolean;
   created_at: string;
   CreatedAt?: string;

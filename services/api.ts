@@ -552,6 +552,8 @@ export const apiService = {
     studyResourcesApi.listStudyResources(params),
   getStudyResource: (id: number | string) =>
     studyResourcesApi.getStudyResource(id),
+  acceptForumAnswer: (postId: number, commentId: number) =>
+    apiRequest<unknown>(`/api/v1/forum/posts/${postId}/comments/${commentId}/accept`, { method: "POST" }),
   createStudyResource: (form: FormData) =>
     studyResourcesApi.createStudyResource(form),
   adminListStudyResources: () => studyResourcesApi.adminListStudyResources(),
