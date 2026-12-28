@@ -64,6 +64,13 @@ test("pages past the third are locked, and a short balance opens the coins pop-u
   expect(document.body.textContent).toContain("You need 15 more coins");
 
   await click(button("Unlock · 20 coins"));
+  expect(document.body.textContent).toContain("Unlock this document?");
+  expect(unlock).not.toHaveBeenCalled();
+  await click(button("Not now"));
+  expect(unlock).not.toHaveBeenCalled();
+
+  await click(button("Unlock · 20 coins"));
+  await click(button("Confirm unlock"));
   expect(unlock).toHaveBeenCalledTimes(1);
   expect(document.body.textContent).toContain("Coins on StudSphere");
   expect(document.body.textContent).toContain("Upload a study resource");

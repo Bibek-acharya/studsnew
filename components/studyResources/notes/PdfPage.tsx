@@ -1,31 +1,24 @@
 "use client";
 
 /**
- * One PDF page drawn onto a canvas with pdf.js. Used instead of the browser's own
+ * The PDF's pages drawn onto stacked canvases with pdf.js. Used instead of the browser's own
  * PDF viewer, whose toolbar (download, print, annotate) cannot be hidden in every
  * browser and would hand out the sample as a file.
  */
 import React, { useEffect, useRef, useState } from "react";
 
-export default function PdfPage({
+export default function PdfPages({
   blob,
-  page,
   zoom,
-  bottomSpace = 0,
   onLoaded,
   onError,
 }: {
   blob: Blob;
-  page: number;
   /** Percent of the fitted width. */
   zoom: number;
-  /** Room left under the page for the unlock panel. */
-  bottomSpace?: number;
   onLoaded: (pageCount: number) => void;
   onError: () => void;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<import("pdfjs-dist").PDFDocumentProxy | null>(null);
 
   useEffect(() => {
@@ -57,13 +50,47 @@ export default function PdfPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blob]);
 
+  return (
+    <>
+      {doc &&
+        Array.from({ length: doc.numPages }, (_, i) => (
+          <PdfSheet key={i} doc={doc} page={i + 1} zoom={zoom} />
+        ))}
+    </>
+  );
+}
+
+function PdfSheet({
+  doc,
+  page,
+  zoom,
+}: {
+  doc: import("pdfjs-dist").PDFDocumentProxy;
+  page: number;
+  zoom: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
+      root: box.parentElement,
+      rootMargin: "100% 0px",
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const box = boxRef.current;
-    if (!doc || !canvas || !box) return;
+    if (!canvas || !box) return;
     let task: import("pdfjs-dist").RenderTask | null = null;
     let cancelled = false;
-    void doc.getPage(Math.min(Math.max(1, page), doc.numPages)).then((pg) => {
+    void doc.getPage(page).then((pg) => {
       if (cancelled) return;
       const base = pg.getViewport({ scale: 1 });
       // The design board's sheet is 620px wide, or whatever fits.
@@ -71,10 +98,12 @@ export default function PdfPage({
       const scale = Math.max(0.1, fit * (zoom / 100));
       const ratio = window.devicePixelRatio || 1;
       const viewport = pg.getViewport({ scale: scale * ratio });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
       canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
       canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
+      // Off-screen sheets keep their size but drop the bitmap, so long files stay light.
+      canvas.width = near ? Math.floor(viewport.width) : 0;
+      canvas.height = near ? Math.floor(viewport.height) : 0;
+      if (!near) return;
       task = pg.render({ canvas, viewport });
       task.promise.catch(() => {
         /* a newer render replaced this one */
@@ -84,16 +113,15 @@ export default function PdfPage({
       cancelled = true;
       task?.cancel();
     };
-  }, [doc, page, zoom]);
+  }, [doc, page, zoom, near]);
 
   return (
-    <div ref={boxRef} className="h-full w-full overflow-auto">
+    <div ref={boxRef} data-page={page} className="w-full pt-7">
       <canvas
         ref={canvasRef}
         onContextMenu={(e) => e.preventDefault()}
-        className="mx-auto my-7 block rounded bg-white shadow-[0_4px_18px_rgba(11,16,53,0.12)]"
+        className="mx-auto block min-h-[200px] rounded bg-white shadow-[0_4px_18px_rgba(11,16,53,0.12)]"
       />
-      <div style={{ height: bottomSpace }} aria-hidden="true" />
     </div>
   );
 }

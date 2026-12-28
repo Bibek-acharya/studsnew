@@ -3,7 +3,7 @@
 /** The design board's lock system: page rail, preview strip, locked page,
  *  unlock panel, coins pop-up and toast. */
 import Link from "next/link";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Check,
   ChevronRight,
@@ -31,8 +31,14 @@ export function PageRail({
   page: number;
   onSelect: (page: number) => void;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  // Follows the reader as they scroll the document.
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [page]);
   return (
     <nav
+      ref={navRef}
       aria-label="Pages"
       className="hidden w-[170px] flex-none flex-col items-center gap-3.5 overflow-y-auto border-r border-[#E4E7F2] bg-[#F4F5FA] pb-[26px] pt-4 sm:flex"
     >
@@ -118,7 +124,7 @@ export function LockedPage({
   onUnlock: () => void;
 }) {
   return (
-    <div className="flex h-full w-full flex-col items-center overflow-auto p-7">
+    <div data-page={page} className="flex w-full flex-col items-center px-7 pt-7">
       <article
         className="box-border flex min-h-[877px] w-[620px] max-w-full flex-none flex-col rounded bg-white px-[60px] py-14 shadow-[0_4px_18px_rgba(11,16,53,0.12)]"
         style={{ zoom: zoom / 100 }}
@@ -137,7 +143,6 @@ export function LockedPage({
           <span className="text-[13px]">{note}</span>
         </div>
       </article>
-      <div className="h-[205px] flex-none" aria-hidden="true" />
     </div>
   );
 }
